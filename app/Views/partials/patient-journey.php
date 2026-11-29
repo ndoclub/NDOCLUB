@@ -1,6 +1,7 @@
 <?php
 /**
- * Aba "Jornada" da ficha do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada; 12.1: aprovação e consultas).
+ * Aba "Jornada" da ficha do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada; 12.1: aprovação e consultas;
+ * 12.2: proposta de valor da renovação com aprovação do Gabriel).
  * Recebe: $p (paciente), $j (Journey::forPatient), $id, $planStatus, $renew, $planRow
  * Só o admin vê. Nada daqui vai para o app do paciente.
  */
@@ -14,7 +15,7 @@ $hasPlan = !empty($p['plan_id']);
 $active = $p['status'] === 'active';
 $exited = $p['status'] === 'inactive' && !empty($p['exit_reason']);
 $back = PatientController::ficha($id, 'jornada');
-$kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Consulta', 'saida' => 'Saída', 'volta' => 'Volta', 'renovou' => 'Renovação', 'nota' => 'Observação', 'entrada' => 'Entrada', 'bonus' => 'Mês bônus'];
+$kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Consulta', 'saida' => 'Saída', 'volta' => 'Volta', 'renovou' => 'Renovação', 'nota' => 'Observação', 'entrada' => 'Entrada', 'bonus' => 'Mês bônus', 'valor' => 'Valor'];
 $en = $j['entry'];
 $team = $j['team'];
 $next = $j['nextConsult'] ?? null;
@@ -114,6 +115,44 @@ $next = $j['nextConsult'] ?? null;
             <div><dt>Diferença</dt><dd class="num"><?= $rj['diff'] > 0 ? '<span class="tag warn">' . e(money($rj['diff'])) . ' abaixo da tabela</span>' : ($rj['diff'] < 0 ? e(money(abs($rj['diff']))) . ' acima da tabela' : 'Na tabela') ?></dd></div>
         </dl>
         <?php if ($rj['diff'] > 0): ?><p class="hint">Quem paga abaixo da tabela sobe de <?= (int) $cfg['raise_min'] ?>% a <?= (int) $cfg['raise_max'] ?>% na renovação (referência do Gabriel): de <?= e(money($rj['min'])) ?> a <?= e(money($rj['max'])) ?>. Quem decide o valor é você, no campo "Valor combinado" do Resumo ou no Renovar.</p><?php endif; ?>
+
+        <?php $vv = $j['value']; if ($vv['enabled'] && $active): ?>
+        <?php ob_start(); ?>
+            <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/valor')) ?>">
+                <?= csrf_field() ?>
+                <div class="field"><label for="vp<?= $id ?>">Valor proposto (R$)</label><input class="input" id="vp<?= $id ?>" name="value" inputmode="decimal" placeholder="Ex.: 450,00" required></div>
+                <div class="field"><label for="vb<?= $id ?>">Quem propõe</label>
+                    <select id="vb<?= $id ?>" name="by"><option value="">-</option><?php foreach ($team as $n): ?><option value="<?= e($n) ?>"><?= e($n) ?></option><?php endforeach; ?></select></div>
+                <button class="btn btn-sm" type="submit">Enviar para aprovação</button>
+            </form>
+        <?php $valueForm = ob_get_clean(); ?>
+        <div class="jr-value" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+            <h4 style="margin:0 0 8px;font-size:.95rem">Aprovação do <?= e($cfg['who']['aprovar']) ?></h4>
+            <?php if (!$vv['ready']): ?>
+                <p class="hint">Para enviar o valor para aprovação, importe o arquivo <code>database/atualizacao_12_2_aprovacoes.sql</code> no phpMyAdmin.</p>
+            <?php elseif ($vv['state'] === 'waiting'): ?>
+                <p style="margin:0 0 8px"><span class="tag warn">Esperando aprovação</span> Valor proposto: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
+                    <span class="small muted">enviado em <?= e(fmt_date(substr((string) $vv['asked_on'], 0, 10))) ?><?= $vv['by'] ? ' por ' . e($vv['by']) : '' ?></span></p>
+                <p class="hint" style="margin:0 0 8px">Não ofereça o valor ao paciente antes da aprovação. Está na aba Aprovação da Jornada.</p>
+                <details class="jr-pass"><summary class="small">Enviar outro valor…</summary><?= $valueForm ?></details>
+                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/valor/retirar')) ?>" data-confirm="Retirar a proposta de valor?" style="margin-top:6px">
+                    <?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Retirar a proposta</button>
+                </form>
+            <?php elseif ($vv['state'] === 'adjust'): ?>
+                <p style="margin:0 0 8px"><span class="tag bad">Ajuste pedido</span> <?= e($cfg['who']['aprovar']) ?> não aprovou <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>.</p>
+                <?php if (!empty($vv['note'])): ?><p class="small" style="margin:0 0 8px">Recado: <?= e($vv['note']) ?></p><?php endif; ?>
+                <?= $valueForm ?>
+            <?php elseif ($vv['state'] === 'approved'): ?>
+                <p style="margin:0 0 8px"><span class="tag ok">Aprovado</span> Valor da renovação: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
+                    <span class="small muted">aprovado em <?= e(fmt_date(substr((string) $vv['decided_on'], 0, 10))) ?></span></p>
+                <p class="hint" style="margin:0 0 8px">Já aparece como sugestão no botão Renovar (aba Plano e financeiro). Pode oferecer ao paciente.</p>
+                <details class="jr-pass"><summary class="small">Propor outro valor…</summary><?= $valueForm ?></details>
+            <?php else: ?>
+                <p class="hint" style="margin:0 0 8px">Vai mudar o valor na renovação? Envie o valor proposto para o <?= e($cfg['who']['aprovar']) ?> aprovar antes de falar com o paciente. Se continuar o mesmo, não precisa.</p>
+                <?= $valueForm ?>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
     </div>
     <?php endif; ?>
 </div>

@@ -5,9 +5,9 @@ use App\Services\Journey;
 
 /**
  * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
- * Atualização 12.1: Aprovação do Gabriel e "Adiar para…").
- * Cinco abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Aprovação (plano ou dieta esperando o
- * Gabriel), Renovações (quem está perto de vencer e em que ponto está) e Vencidos (plano venceu e ninguém decidiu).
+ * Atualização 12.1: Aprovação do Gabriel e "Adiar para…"; 12.2: aprovações de treino, dossiê e valor da renovação).
+ * Cinco abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Aprovação (plano, dieta, treino, dossiê
+ * ou valor da renovação esperando o Gabriel), Renovações (quem está perto de vencer e em que ponto está) e Vencidos (plano venceu e ninguém decidiu).
  * O sistema só lembra e registra; nunca manda mensagem.
  */
 $plural = fn(int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
@@ -139,17 +139,26 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
     <?php endif; ?>
 
 <?php elseif ($aba === 'aprovacao'): ?>
-    <p class="muted small" style="margin:0 0 12px">Plano (ou dieta, no Escalável) <strong>montado e esperando o <?= e($cfg['who']['aprovar']) ?></strong>. Aprovar libera o plano; Pedir ajuste devolve a etapa de montar para quem montou, com o seu recado. Vale para todos os planos, inclusive a dieta do Escalável.</p>
+    <p class="muted small" style="margin:0 0 12px">O que a equipe preparou e está <strong>esperando o <?= e($cfg['who']['aprovar']) ?></strong>: plano e dieta (sempre), treino, dossiê e valor da renovação (liga e desliga em Ajustes). Aprovar libera; Pedir ajuste devolve para quem fez, com o seu recado.</p>
     <?php if (!$approvals): ?>
-        <div class="panel"><p class="muted" style="margin:0">Nada esperando aprovação agora. O pedido aparece aqui quando a Lara ou a Nívia concluem "Plano montado" (ou "Dieta montada").</p></div>
+        <div class="panel"><p class="muted" style="margin:0">Nada esperando aprovação agora. O pedido aparece aqui quando alguém conclui "Plano montado", "Dieta montada", "Treino montado" ou "Dossiê pronto", ou envia um valor de renovação.</p></div>
     <?php else: ?>
         <div class="jr-list">
         <?php foreach ($approvals as $r): $pid = (int) $r['user_id']; $tid = (int) $r['id']; $dd = days_until(substr((string) $r['due_on'], 0, 10)); ?>
             <div class="jr-row<?= $dd < 0 ? ' is-late' : ($dd === 0 ? ' is-today' : '') ?>">
                 <div class="jr-main">
                     <a class="jr-patient" href="<?= e(url(PatientController::ficha($pid, 'jornada', 'entrada'))) ?>"><?= e($r['patient']) ?></a> <span class="small muted">· <?= e($r['plan_name'] ?? '-') ?></span>
-                    <strong class="jr-title"><?= $r['what'] === 'dieta' ? 'Aprovar a dieta' : 'Aprovar o plano' ?></strong>
-                    <span class="small muted jr-hint"><?= $r['built_on'] ? 'Montado em ' . e(fmt_date((string) $r['built_on'])) . ($r['built_by'] ? ' por ' . e($r['built_by']) : '') . '.' : '' ?><?= $r['adjusted'] ? ' Já houve pedido de ajuste: ' . e($r['adjusted']) : '' ?></span>
+                    <strong class="jr-title">Aprovar <?= ['plano' => 'o plano', 'dieta' => 'a dieta', 'treino' => 'o treino', 'dossiê' => 'o dossiê', 'valor da renovação' => 'o valor da renovação'][$r['what']] ?? e($r['what']) ?></strong>
+                    <?php if ($r['value']): $vv = $r['value']; ?>
+                        <span class="small jr-hint">Proposto: <strong class="num"><?= $vv['proposed'] !== null ? e(money($vv['proposed'])) : '-' ?></strong>
+                            <?php if ($vv['now'] !== null): ?> · atual <?= e(money($vv['now'])) ?><?= $vv['pct'] !== null ? ' (' . ($vv['pct'] > 0 ? '+' : '') . (int) $vv['pct'] . '%)' : '' ?><?php endif; ?>
+                            <?php if ($vv['table'] !== null): ?> · tabela <?= e(money($vv['table'])) ?><?php endif; ?>
+                            · referência do Gabriel <?= (int) $vv['min'] ?>% a <?= (int) $vv['max'] ?>%
+                        </span>
+                        <span class="small muted jr-hint"><?= $r['built_on'] ? 'Enviado em ' . e(fmt_date(substr((string) $r['built_on'], 0, 10))) . ($r['built_by'] ? ' por ' . e($r['built_by']) : '') . '.' : '' ?><?= $r['adjusted'] ? ' Já houve pedido de ajuste: ' . e($r['adjusted']) : '' ?></span>
+                    <?php else: ?>
+                        <span class="small muted jr-hint"><?= $r['built_on'] ? ($r['what'] === 'dossiê' ? 'Pronto em ' : 'Montado em ') . e(fmt_date(substr((string) $r['built_on'], 0, 10))) . ($r['built_by'] ? ' por ' . e($r['built_by']) : '') . '.' : '' ?><?= $r['adjusted'] ? ' Já houve pedido de ajuste: ' . e($r['adjusted']) : '' ?></span>
+                    <?php endif; ?>
                 </div>
                 <div class="jr-due">
                     <?php if ($dd < 0): ?><span class="tag bad">Atrasada há <?= (int) abs($dd) ?> <?= abs($dd) === 1 ? 'dia' : 'dias' ?></span><?php elseif ($dd === 0): ?><span class="tag warn">Hoje</span><?php else: ?><span class="tag">Em <?= (int) $dd ?> <?= $dd === 1 ? 'dia' : 'dias' ?></span><?php endif; ?>

@@ -66,11 +66,15 @@ final class Plans
     }
 
     /**
-     * Valor sugerido na próxima renovação: o valor combinado do paciente; se ele só estava mantendo
-     * o valor antigo (reajuste), o novo valor do plano.
+     * Valor sugerido na próxima renovação: o valor que o Gabriel aprovou na Jornada (se houver); senão o valor combinado do
+     * paciente; se ele só estava mantendo o valor antigo (reajuste), o novo valor do plano.
      */
     public static function renewalSuggestion(int $userId): array
     {
+        $approved = Journey::approvedValue($userId); // valor que o Gabriel aprovou na Jornada (Atualização 12.2)
+        if ($approved) {
+            return ['amount' => $approved['amount'], 'currency' => 'BRL'];
+        }
         $i = self::priceInfoFor($userId);
         if ($i['source'] === 'reajuste') {
             return ['amount' => $i['planPrice'], 'currency' => 'BRL'];

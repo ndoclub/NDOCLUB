@@ -506,7 +506,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 | **Cadastrar no Welts (check-in)** | Lara | 1 dia |
 | **1ª consulta** (todos, menos Escalável) | Gabriel | o dia que já veio combinado (conversão do lead ou *Dia da 1ª consulta* no cadastro); sem dia combinado, o sistema sugere 2 dias depois da abertura e você ajusta. **Fecha sozinha** quando a consulta é registrada em *Acompanhamento > Consultas* *(12.1: a tarefa "Agendar a 1ª consulta" saiu)* |
 | **Plano montado** | Lara | 1 dia útil depois da consulta. Ao concluir, o Gabriel recebe o pedido de aprovação |
-| **Treino montado** (só plano **com treino**) | Gabriel | 2 dias úteis depois da consulta (fim de semana não conta) |
+| **Treino montado** (só plano **com treino**) | quem monta o treino (padrão: Gabriel; escolha em *Ajustes*) | 2 dias úteis depois da consulta (fim de semana não conta). *(12.2: se quem monta não for o Gabriel, ele aprova depois)* |
 | **Formulário do paciente** (só **Escalável**, no lugar da consulta) | Lara | 2 dias. Você informa o dia que chegou e ela **fecha sozinha** |
 | **Dieta montada** (só Escalável) | Lara | 2 dias úteis depois do formulário. Ao concluir, o Gabriel recebe o pedido de aprovação |
 | **Aprovação do Gabriel** *(12.1)* | Gabriel | no mesmo dia útil em que o plano (ou a dieta) é montado. **Aprovar** libera o próximo passo; **Pedir ajuste** devolve a etapa para quem montou (aba **Aprovação** da Jornada) |
@@ -560,6 +560,41 @@ As quatro últimas (**aprovação, liberar, confirmar o acesso**, e o plano/diet
 **Combinados que adotei (confirme com o Gabriel):** (1) o retorno nasce só em plano com 3 ou mais consultas; (2) a Isabela cuida dos retornos (mesma pessoa do contato); (3) a aprovação vale para todos os planos, inclusive a dieta do Escalável; (4) o mês bônus empurra o vencimento, então as datas **estimadas** do dossiê e da última consulta andam junto (quem já marcou o dia da última consulta não muda); (5) pacientes que já estavam com retorno vencido antes de a Jornada começar ficam como "anterior ao sistema" (não aparecem como atrasados); (6) a rota interna de "pagamento avulso" continua no código, **sem botão** na tela.
 
 **Segurança e LGPD:** só administrador; todas as ações novas usam o token de segurança (CSRF); a linha do tempo continua sem editar nem apagar (os adiamentos, aprovações, pedidos de ajuste e o mês bônus ficam registrados nela e na auditoria); nada disso aparece no app do paciente.
+
+### Atualização 12.2 (Aprovações do Gabriel: treino, dossiê e valor da renovação)
+**Esta atualização TEM SQL, mas só para o valor da renovação.** No phpMyAdmin, clique no banco `nodaysoffclub` > aba **Importar** > escolha `database/atualizacao_12_2_aprovacoes.sql` > **Executar**, **antes de abrir o sistema** (ela precisa do arquivo 12 já importado). Pode rodar mais de uma vez sem problema. Depois, **Ctrl + F5** (o app passa para a versão `ndo-v25`).
+**Ordem dos SQLs de quem já tinha o sistema:** 05 → 06 → 07 → 08 → 08.1 → 09 → 09.2 → 11 → 12 → 12.1 → **12.2**. Se abrir o sistema sem importar o SQL, nada quebra: a aprovação do **treino** e a do **dossiê** funcionam do mesmo jeito; só o envio do **valor da renovação** avisa que falta importar o arquivo.
+
+**A ideia:** a equipe prepara, o Gabriel confere **antes de ir para o paciente**. O que já existia (plano e dieta da Entrada) continua **sempre** passando pela aprovação. Agora você escolhe o que mais precisa de aprovação, ligando e desligando em **Jornada > Ajustes > Aprovações do Gabriel** (as três começam **ligadas**).
+
+| O que passa pela aprovação | Quando o pedido aparece | Pedir ajuste faz |
+|---|---|---|
+| **Plano e dieta** (Entrada) *(12.1, sempre)* | quando "Plano montado" (ou "Dieta montada", no Escalável) é concluído | a etapa volta para quem montou, com o recado |
+| **Treino montado** *(interruptor)* | quando "Treino montado" é concluído | o treino volta para quem montou, com o recado |
+| **Dossiê pronto (Gamma)** *(interruptor)* | quando o dossiê é concluído | o dossiê volta para quem fez, com o recado |
+| **Valor da renovação** *(interruptor)* | quando a equipe **envia o valor proposto** na ficha | a proposta volta para a equipe com o recado e uma tarefa "Ajustar o valor da renovação" |
+
+**Como funciona**
+- Tudo cai na aba **Aprovação** da Jornada (e também em **Tarefas**, como as outras): para cada pedido você vê o paciente, o que foi feito, por quem e quando, com **Aprovar** e **Pedir ajuste…**.
+- **Pedir ajuste:** escreva o recado. A etapa volta para a pessoa com prazo de **hoje** (e o sistema respeita esse prazo). Quando ela concluir de novo, **o mesmo pedido** volta para o Gabriel (não duplica).
+- **Nova aprovação:** se uma etapa já aprovada for reaberta e refeita, o pedido volta sozinho (a linha do tempo explica).
+- **Ninguém aprova o que ele mesmo fez:** se quem concluiu a etapa é a própria pessoa que aprova (Jornada > Ajustes > "Quem aprova"), o sistema **não** pede aprovação. Por isso o treino, que no documento do Gabriel é dele, só pede aprovação quando você coloca outra pessoa em **Ajustes > Montar o treino**.
+- **Ligar depois:** ao ligar um interruptor, o que já estava pronto **antes** não pede aprovação; vale daqui para frente. Desligar faz os pedidos abertos daquele item deixarem de valer (o histórico fica).
+- **Treino e liberação são independentes:** o treino esperando aprovação **não** trava a tarefa "Liberar o plano". Se quiser, aprove o treino antes de liberar.
+
+**Valor da renovação (o passo a passo)**
+1. Na ficha, **aba Jornada > "Valor na renovação"**, digite o **valor proposto** (em R$), escolha **quem propõe** e clique em **Enviar para aprovação**. Aparece a referência do Gabriel (de 10% a 25%, ajustável) e a diferença sobre o valor atual.
+2. O Gabriel vê o pedido em *Jornada > Aprovação*, com o valor atual, o da tabela, a diferença em % e a referência. **Aprova** ou **pede ajuste**.
+3. **Enquanto espera, não ofereça o valor ao paciente.** O botão **Renovar** continua sugerindo o valor da tabela; o valor proposto **não** aparece lá.
+4. **Aprovado:** o valor passa a ser a **sugestão do botão Renovar** (você ainda pode mudar na hora) e a ficha mostra "Aprovado". Dá para **propor outro valor** (volta a esperar) ou usar **Retirar a proposta**.
+5. Renovar fecha o ciclo: a aprovação é **do ciclo**, então no ciclo novo o valor começa do zero.
+Só vale para paciente **ativo, com plano e pagando em reais**. Com o interruptor desligado, o bloco some da ficha e o envio é recusado.
+
+**Combinados que adotei (confirme com o Gabriel):** (1) o aprovador é um nome só (*Jornada > Ajustes > Quem aprova*, padrão Gabriel) para plano, dieta, treino, dossiê e valor; (2) quem manda o valor proposto é escolhido na equipe (opcional); (3) o prazo do pedido é o **mesmo dia útil** em que a etapa foi concluída (como na aprovação do plano); (4) quem monta o treino começa igual a quem faz as consultas (Gabriel), então a aprovação do treino só aparece quando você escolher outra pessoa.
+
+**Importante (login por pessoa):** hoje só existe o login de administrador. Até a **Atualização 10 (Equipe e perfis)**, a aprovação é um **combinado da equipe**: o sistema registra o pedido, o recado e a decisão, mas **não impede** que outra pessoa clique em Aprovar. Com o login por pessoa, só o Gabriel (ou quem você definir) poderá aprovar.
+
+**Segurança e LGPD:** só administrador; todas as ações usam o token de segurança (CSRF); pedidos, recados, decisões e valores propostos ficam na linha do tempo e na auditoria; **nada disso aparece no app do paciente** (existe teste automático). A exclusão LGPD do paciente apaga junto o ciclo e as propostas de valor.
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -926,6 +961,22 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Contato de renovação:** em um paciente Premium ou Escalável que vence em 20 dias aparece **Contato de renovação** para 15 dias antes do fim. **Adiar para…** muda o prazo. A ficha não tem mais "Resposta da renovação".
 - [ ] **Privacidade:** entrar como paciente e abrir a Jornada, a aprovação ou o mês bônus → bloqueado. O app do paciente não mostra nada disso.
 
+### E12.2. Aprovações do Gabriel: treino, dossiê e valor da renovação
+> Antes: importou `database/atualizacao_12_2_aprovacoes.sql` no phpMyAdmin (depois do 12.1) e deu Ctrl + F5 (versão `ndo-v25`). Use a janela anônima, entrando como administrador.
+- [ ] **Banco:** o import terminou sem erro e a conferência final lista 6 colunas (se der erro, copie a mensagem e me envie).
+- [ ] **Ajustes:** em *Jornada > Ajustes* aparecem **Montar o treino**, **Quem aprova** e o bloco **Aprovações do Gabriel** com 3 interruptores ligados.
+- [ ] **Treino:** em *Ajustes* escolha outra pessoa (ex.: Nívia) em **Montar o treino**. Num paciente de plano **com treino**, registre a 1ª consulta, conclua **Treino montado**: o pedido aparece em *Jornada > Aprovação* ("Aprovar o treino"). **Pedir ajuste** (com recado): o treino volta para a Nívia com prazo de hoje. Conclua de novo: o mesmo pedido volta. **Aprovar**.
+- [ ] **Mesmo nome:** deixe o Gabriel em *Montar o treino* e conclua o treino: **não** nasce pedido de aprovação.
+- [ ] **Dossiê:** conclua **Dossiê pronto** de um paciente Premium: aparece "Aprovar o dossiê". Repita **Pedir ajuste** e **Aprovar**.
+- [ ] **Interruptor:** desligue o do dossiê, salve e conclua outro dossiê: não pede aprovação. Ligue de novo: o que já estava pronto antes **não** pede aprovação.
+- [ ] **Valor da renovação:** na ficha (aba **Jornada**), em **Valor na renovação**, envie um valor proposto: aparece "Esperando aprovação" e o pedido na aba *Aprovação*, com valor atual, tabela, diferença em % e referência. O botão **Renovar** continua com o valor da tabela.
+- [ ] **Ajuste do valor:** peça ajuste com um recado: a ficha mostra "Ajuste pedido" com o recado e há a tarefa **Ajustar o valor da renovação** com **Abrir a proposta**. Envie um valor novo: volta para o Gabriel.
+- [ ] **Aprovado:** aprove o valor: a ficha mostra "Aprovado" e o **Renovar já vem com o valor aprovado**. Renove: no ciclo novo a aprovação recomeça do zero.
+- [ ] **Retirar:** envie outro valor e use **Retirar a proposta**: o pedido deixa de valer.
+- [ ] **Plano e dieta:** com os 3 interruptores desligados, "Plano montado" ainda pede a aprovação do Gabriel.
+- [ ] **Sem o SQL (opcional, só se quiser ver):** sem importar o arquivo, o treino e o dossiê funcionam e o envio do valor avisa para importar.
+- [ ] **Privacidade:** entrar como paciente e tentar abrir a Jornada, a aprovação ou enviar um valor → bloqueado. O app do paciente não mostra nada disso.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -938,12 +989,12 @@ Ideal: faça no celular e depois no computador.
 - [ ] No navegador, abrir uma imagem de perfil em janela anônima (sem login) → bloqueado.
 - [ ] Trocar para `'debug' => false` em `config/config.php` → erros não mostram detalhes na tela.
 
-> **Como foi testado aqui:** o código passou por uma bateria automática de **2649 verificações** (login,
+> **Como foi testado aqui:** o código passou por uma bateria automática de **2758 verificações** (login,
 > primeiro acesso, pontos, limites diários, ranking, loja, moderação, admin, planos e valores,
 > perfil esportivo, lista de pacientes (status, ordenação, filtros, consultas, responsáveis), importação por planilha (modelo, prévia, duplicados, erros, "Paciente desde", arquivos quebrados, acesso dos importados, lote de 500), painel gerencial (períodos, cartões, gráficos, carteira, crescimento, equipe e alertas conferidos contra um cálculo independente), aniversários (janelas, 29/02, autorização, mensagem editável, privacidade), cadastro com sexo, CPF (dígitos, duplicado), Instagram e endereço (Brasil e exterior), importação v4 e gráfico por sexo (conferido contra cálculo independente), ficha em abas (cada coisa na aba certa, cada botão volta para a aba certa, privacidade) e menu em grupos, tela Pacientes nova (indicadores conferidos contra o Painel e o banco, atalhos e contagens, "Em atraso", busca por CPF e WhatsApp, paginação, lote, tabela sem valores, parâmetros estranhos na URL, cores e frase do painel), Painel mais limpo (Operação primeiro, cartões de tarefa conferidos contra o banco, pontos de atenção iguais aos alertas, quatro números iguais ao Insights, rótulos do gráfico sem sobreposição, abas da carteira, endereços antigos, venda cancelada saindo do Vendido), CRM / Leads (cadastro e validações, duplicados por e-mail, telefone em qualquer formato, Instagram e paciente, linha do tempo que só ganha linhas, próximo retorno, "Não contatar" e autorização, filtros e indicadores conferidos contra o banco, origens e etapas editáveis, exclusão LGPD, auditoria, acesso só do administrador, escape de HTML), CRM Follow-up 09.4 (colunas por prazo conferidas contra o banco, reagendar com data/tipo/responsável preservados, tarefas de reativação, limite de 40 por coluna, alertas do Painel e do menu, mensagens de WhatsApp por tipo de retorno), CRM evoluído 09.2 (indicadores comerciais conferidos contra cálculo independente, atribuição em lote, estados do follow-up, ficha, perdidos e cadência de reativação 20/30/45 com datas, reabrir, conversão em paciente com resumo antes de gravar, duplicidade, vínculo com paciente existente, venda e parcelas no Financeiro, transação única, reenvio sem duplicar, moedas, segurança e escape de HTML), Jornada do paciente 11 (tarefas por tipo de plano com prazos conferidos contra datas calculadas à parte, só nascer perto do prazo, respostas de renovação e suas validações, ciclo novo ao renovar, Vencido × Inativo × Desativado, saída com motivo e pausa, voltar renovando ou pela edição, bloqueio do app ao inativar, "anterior ao sistema", ajustes e nomes dos responsáveis, linha do tempo que só cresce, alertas do Painel e do menu conferidos contra o banco, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada do paciente 12 (Entrada para paciente novo, voltou e aberta à mão, cadeia de tarefas com prazos em dias úteis conferidos contra um cálculo independente, fechamento e reabertura sozinhos conforme a consulta e o formulário, Escalável, plano com treino, passar uma, várias e todas as tarefas de uma pessoa, plantão, atletas ligado e desligado, atrasos por pessoa no Painel, renomear e desativar Responsável, Novo paciente e conversão de lead, import ausente simulado, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada 12.1 (ficha só leitura × edição, renovar por plano, mês bônus sem Financeiro, consultas presencial/online, retorno sugerido com "Adiar para…" um a um e em lote, "Consulta atrasada" só para a equipe, aprovação do Gabriel com pedido de ajuste para plano e dieta, contato de renovação em todos os planos, tarefas antigas escondidas, banco sem o SQL 12.1 simulado, segurança e CSRF; também conferida no Chrome, computador e celular), financeiro (cadastro com pagamento, cartão automático em dia útil, taxas e líquido, Pix para cobrar, comprovantes, cancelamento, moedas, recebíveis), privacidade dos valores e das provas, segurança e CSRF),
 > rodando com o PHP 8 e uma cópia do banco em SQLite. O **import real no MySQL do XAMPP não pôde
 > ser executado nesse ambiente** — por isso o passo 4/5 da instalação (e, para quem já tinha o banco, os
-> arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql` e `atualizacao_12_1_ajustes.sql`) é o primeiro teste a fazer.
+> arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql` e `atualizacao_12_2_aprovacoes.sql`) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 
 ---
@@ -988,6 +1039,7 @@ Ideal: faça no celular e depois no computador.
 | **Jornada do paciente, parte 1 (Atualização 11)**: tarefas geradas sozinhas pelo plano e pelo vencimento (dossiê, última consulta, contato de renovação, sair do grupo), resposta de renovação, **Vencido × Inativo** com motivo e pausa, ficha com linha do tempo, Painel e menu com alerta | ✅ **Neste MVP** (atualização 11) |
 | **Jornada do paciente, parte 2 (Atualização 12)**: **Entrada** só de paciente novo (grupo, Welts, 1ª consulta, plano/treino/dieta, liberar e confirmar o acesso), plano com treino, responsável flexível (passar uma, várias ou todas as tarefas, plantão opcional) e atraso visível por pessoa | ✅ **Neste MVP** (atualização 12) |
 | **Jornada, 12.1 (ajustes do Gabriel)**: ficha só leitura × edição, "Paciente desde", renovar escolhendo o plano, **mês bônus**, consultas presencial/online com **retorno** ajustável ("Adiar para…"), **aprovação do Gabriel** (plano e dieta), contato de renovação 15 dias antes para todos os planos | ✅ **Neste MVP** (atualização 12.1) |
+| **Jornada, 12.2 (aprovações do Gabriel)**: pedidos de aprovação para **treino**, **dossiê** e **valor da renovação** (além de plano e dieta), com interruptores em Ajustes, **Pedir ajuste** que devolve para quem fez, nova aprovação se a etapa for refeita, "ninguém aprova o que ele mesmo fez" e proposta de valor que vira a sugestão do Renovar | ✅ **Neste MVP** (atualização 12.2) |
 | Jornada, parte 3 (**Modo Babá** com revisão a cada 4 semanas e **Rotina**: check-in de sábado sim, sábado não, às 9h; usa o mesmo jeito flexível de responsável; **quem renova não passa pelo Modo Babá**: segue contato semanal, check-in e novo dossiê) | ⏭️ Próxima rodada (Atualização 13) |
 | **Botão SOS** no app (o que o paciente faz, quem recebe, meta de resposta e aviso de que não é emergência; precisa do paciente com acesso ao app) | ⏭️ Peça à parte, a definir com o Gabriel |
 | CRM 09.5 Bloco Comercial no Painel e filtros dos indicadores por período, origem, responsável e modalidade | ⏭️ Próxima rodada (atualização 09, por etapas) |

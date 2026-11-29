@@ -101,7 +101,9 @@ $dueKept = $st === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;
                     <input class="input" type="date" id="on<?= $tid ?>" name="on" required max="<?= e(today()) ?>">
                     <button class="btn btn-sm" type="submit">Formulário chegou</button>
                 </form>
-            <?php elseif ($t['code'] === 'entrada_aprovar'): ?>
+            <?php elseif ($t['code'] === 'valor_ajustar'): ?>
+                <a class="btn btn-sm" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($pid, 'jornada', 'valor-renovacao'))) ?>">Abrir a proposta</a>
+            <?php elseif (Journey::isApproval((string) $t['code'])): ?>
                 <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/aprovar')) ?>">
                     <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
                     <button class="btn btn-sm" type="submit">Aprovar</button>

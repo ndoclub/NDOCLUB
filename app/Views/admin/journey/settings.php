@@ -1,6 +1,8 @@
 <?php
-/** Ajustes da Jornada do paciente (Atualizações 11, 12 e 12.1). Os números padrão são os do documento do Gabriel. */
+/** Ajustes da Jornada do paciente (Atualizações 11, 12, 12.1 e 12.2). Os números padrão são os do documento do Gabriel. */
 $v = fn(string $k, $d) => old($k, (string) $d);
+// interruptor ligado: o que veio do formulário (se deu erro) ou o que está salvo
+$apr = fn(string $k): bool => !empty($GLOBALS['NDO_OLD']) ? !empty(old('apr_' . $k)) : !empty($cfg['apr'][$k]);
 ?>
 <div class="page-head"><h2>Ajustes da Jornada</h2><a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/jornada')) ?>">Voltar à Jornada</a></div>
 <form method="post" action="<?= e(url('/admin/jornada/ajustes')) ?>" style="max-width:760px">
@@ -51,13 +53,29 @@ $v = fn(string $k, $d) => old($k, (string) $d);
             <div class="field"><label for="who_contato">Contatos de renovação, retornos de consulta e recontato</label><input class="input" id="who_contato" name="who_contato" list="team-names" maxlength="40" value="<?= e($v('who_contato', $cfg['who']['contato'])) ?>" required></div>
             <div class="field"><label for="who_suporte">Sair do grupo</label><input class="input" id="who_suporte" name="who_suporte" list="team-names" maxlength="40" value="<?= e($v('who_suporte', $cfg['who']['suporte'])) ?>" required></div>
             <div class="field"><label for="who_grupo">Grupo no WhatsApp e Welts (Entrada)</label><input class="input" id="who_grupo" name="who_grupo" list="team-names" maxlength="40" value="<?= e($v('who_grupo', $cfg['who']['grupo'])) ?>" required></div>
-            <div class="field"><label for="who_consulta">Consultas, treino e liberar o plano (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>" required></div>
+            <div class="field"><label for="who_consulta">Consultas e liberar o plano (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>" required></div>
             <div class="field"><label for="who_plano">Montar o plano e a dieta (Entrada)</label><input class="input" id="who_plano" name="who_plano" list="team-names" maxlength="40" value="<?= e($v('who_plano', $cfg['who']['plano'])) ?>" required>
                 <p class="hint">Quem estiver disponível pode pegar: use "Passar…" na tarefa.</p></div>
-            <div class="field"><label for="who_aprovar">Aprovar o plano e a dieta (Entrada)</label><input class="input" id="who_aprovar" name="who_aprovar" list="team-names" maxlength="40" value="<?= e($v('who_aprovar', $cfg['who']['aprovar'])) ?>" required>
-                <p class="hint">Vale para todos os planos, inclusive a dieta do Escalável. Fica na aba Aprovação da Jornada.</p></div>
+            <div class="field"><label for="who_treino">Montar o treino (Entrada, plano com treino)</label><input class="input" id="who_treino" name="who_treino" list="team-names" maxlength="40" value="<?= e($v('who_treino', $cfg['who']['treino'])) ?>" required>
+                <p class="hint">Se for o próprio aprovador, o sistema não pede aprovação (ninguém aprova o que ele mesmo fez).</p></div>
+            <div class="field"><label for="who_aprovar">Quem aprova (plano, dieta, treino, dossiê e valor)</label><input class="input" id="who_aprovar" name="who_aprovar" list="team-names" maxlength="40" value="<?= e($v('who_aprovar', $cfg['who']['aprovar'])) ?>" required>
+                <p class="hint">Fica na aba Aprovação da Jornada.</p></div>
         </div>
         <p class="hint">A <strong>confirmação D+1</strong> (e, depois, os contatos do Modo Babá) não têm nome fixo: vão para o Responsável da ficha do paciente; sem ele, para o plantão da semana (definido na própria Jornada); sem plantão, ficam sem responsável e aparecem para todos.</p>
+    </div>
+
+    <div class="panel">
+        <h3>Aprovações do <?= e($cfg['who']['aprovar']) ?></h3>
+        <p class="muted small" style="margin-top:0">O plano e a dieta da Entrada <strong>sempre</strong> passam pela aprovação. Aqui você escolhe o que mais precisa de aprovação antes de ir para o paciente. A equipe conclui a etapa, o pedido aparece na aba Aprovação da Jornada e, aprovado, segue; com ajuste pedido, volta para quem fez. Ao ligar um item, o que já estava pronto antes não pede aprovação.</p>
+        <input type="hidden" name="apr_present" value="1">
+        <div class="form-grid">
+            <div class="field"><label class="checkbox"><input type="checkbox" name="apr_treino" value="1"<?= $apr('treino') ? ' checked' : '' ?>><span>Treino montado</span></label>
+                <p class="hint">Quando alguém (que não seja o aprovador) conclui o treino do plano com treino.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="apr_dossie" value="1"<?= $apr('dossie') ? ' checked' : '' ?>><span>Dossiê pronto (Gamma)</span></label>
+                <p class="hint">Quando o dossiê é concluído, antes da última consulta.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="apr_reajuste" value="1"<?= $apr('reajuste') ? ' checked' : '' ?>><span>Valor da renovação</span></label>
+                <p class="hint">A equipe envia o valor proposto na ficha (aba Jornada); só depois de aprovado ele aparece como sugestão no Renovar.</p></div>
+        </div>
     </div>
 
     <div class="form-actions"><button class="btn" type="submit">Salvar ajustes</button></div>

@@ -5,7 +5,8 @@ use App\Core\DB;
 
 /**
  * Jornada do paciente: Renovação e Saída (Atualização 11), Entrada do paciente novo (Atualização 12) e,
- * na Atualização 12.1, aprovação do Gabriel, consulta de retorno com prazo ajustável e "Adiar para…".
+ * na Atualização 12.1, aprovação do Gabriel, consulta de retorno com prazo ajustável e "Adiar para…" e, na 12.2,
+ * aprovações configuráveis do Gabriel (treino, dossiê e valor da renovação, além do plano e da dieta).
  *
  * A Jornada é uma lista de TAREFAS que o sistema gera sozinho a partir das datas do paciente
  * (vencimento, plano, consultas) e das respostas que o time registra. Cada tarefa tem gatilho, prazo e
@@ -55,7 +56,7 @@ final class Journey
     public const TASKS = [
         'dossie'            => ['Dossiê pronto (Gamma)', 'Antes e depois, gordura perdida e evolução no período. Fica pronto antes da última consulta.', 'dossie'],
         'ultima_consulta'   => ['Última consulta: apresentar o dossiê', 'O Gabriel apresenta o dossiê e conversa sobre a renovação. Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'ultima'],
-        'contato_renovacao' => ['Contato de renovação', 'Falar com o paciente sobre a renovação (gerar o link e confirmar o pagamento). O paciente pediu mais tempo? Use "Adiar para…".', 'contato'],
+        'contato_renovacao' => ['Contato de renovação', 'Falar com o paciente sobre a renovação (gerar o link e confirmar o pagamento). Mudou o valor? Envie a proposta para o Gabriel aprovar antes de oferecer (ficha, aba Jornada, "Valor na renovação"). O paciente pediu mais tempo? Use "Adiar para…".', 'contato'],
         'atualizar_plano'   => ['Registrar a renovação (plano, valor e datas)', 'Quando o pagamento cair, use "Renovar" na ficha (aba Plano e financeiro). Esta tarefa fecha sozinha.', 'contato'],
         'sair_grupo'        => ['Remover o paciente do grupo, sair e apagar o grupo', 'O plano venceu sem renovar. O paciente fica em "Vencidos" até o time decidir.', 'suporte'],
         'recontato_pausa'   => ['Recontato da pausa', 'O paciente pediu uma pausa. Ver se quer voltar.', 'contato'],
@@ -65,16 +66,37 @@ final class Journey
         'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma.', 'grupo'],
         'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. O dia já vem da conversão do lead (ou de "Dia da 1ª consulta" na ficha). Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
         'entrada_plano'    => ['Plano montado', 'Lara ou Nívia montam. Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
-        'entrada_treino'   => ['Treino montado (plano com treino)', 'O Gabriel monta em até 2 dias úteis depois da consulta (fim de semana não conta).', 'consulta'],
+        'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
         'entrada_form'     => ['Formulário do paciente (Escalável)', 'Enviar o formulário e receber de volta. Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
         'entrada_dieta'    => ['Dieta montada (Escalável)', 'Pronta em até 2 dias úteis depois do formulário. Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
         'entrada_aprovar'  => ['Aprovação do Gabriel (plano ou dieta)', 'O Gabriel confere o que foi montado e aprova, ou pede ajuste. Só depois o plano é liberado. Use a aba Aprovação da Jornada.', 'aprovar'],
         'entrada_liberar'  => ['Liberar o plano no WebDiet e avisar no grupo', 'Mandar também as orientações de suplementação e os materiais. O dia da liberação calcula a confirmação D+1 (e, depois, o Modo Babá e o 1º check-in).', 'consulta'],
+        'aprovar_treino'   => ['Aprovação do Gabriel: treino', 'O Gabriel confere o treino montado e aprova, ou pede ajuste. Só depois o treino é liberado ao paciente. Use a aba Aprovação da Jornada.', 'aprovar'],
+        'aprovar_dossie'   => ['Aprovação do Gabriel: dossiê', 'O Gabriel confere o dossiê (Gamma) antes da última consulta e aprova, ou pede ajuste. Use a aba Aprovação da Jornada.', 'aprovar'],
+        'aprovar_reajuste' => ['Aprovação do Gabriel: valor da renovação', 'O Gabriel confere o valor proposto para a renovação e aprova, ou pede ajuste. Só depois o valor é oferecido ao paciente. Use a aba Aprovação da Jornada.', 'aprovar'],
+        'valor_ajustar'    => ['Ajustar o valor da renovação (pedido do Gabriel)', 'O Gabriel pediu ajuste no valor proposto. Abra "Valor na renovação" na ficha (aba Jornada) e envie um valor novo para aprovação.', 'contato'],
         'entrada_acesso'   => ['Confirmar o acesso (D+1)', 'Perguntar se conseguiu acessar, abrir e ver o plano e se ficou alguma dúvida. Sem resposta em 24h, novo contato. Não conseguiu acessar: resolver no mesmo dia.', 'cuidador'],
     ];
 
     /** As tarefas da Entrada, na ordem em que aparecem no checklist. */
-    public const ENTRY_CODES = ['entrada_grupo', 'entrada_welts', 'entrada_consulta', 'entrada_plano', 'entrada_treino', 'entrada_form', 'entrada_dieta', 'entrada_aprovar', 'entrada_liberar', 'entrada_acesso'];
+    public const ENTRY_CODES = ['entrada_grupo', 'entrada_welts', 'entrada_consulta', 'entrada_plano', 'entrada_treino', 'aprovar_treino', 'entrada_form', 'entrada_dieta', 'entrada_aprovar', 'entrada_liberar', 'entrada_acesso'];
+
+    /**
+     * Aprovações do Gabriel (Atualização 12.2): código da tarefa de aprovação => etapas que ele confere, interruptor dos Ajustes
+     * (null = sempre vale) e nome curto do que é aprovado. O pedido nasce quando a etapa é concluída por alguém que não é o próprio aprovador.
+     */
+    public const APPROVALS = [
+        'entrada_aprovar'  => ['steps' => ['entrada_plano', 'entrada_dieta'], 'switch' => null,        'what' => 'plano'],
+        'aprovar_treino'   => ['steps' => ['entrada_treino'],               'switch' => 'treino',    'what' => 'treino'],
+        'aprovar_dossie'   => ['steps' => ['dossie'],                       'switch' => 'dossie',    'what' => 'dossiê'],
+        'aprovar_reajuste' => ['steps' => [],                               'switch' => 'reajuste',  'what' => 'valor da renovação'],
+    ];
+
+    /** A tarefa é um pedido de aprovação do Gabriel? */
+    public static function isApproval(string $code): bool
+    {
+        return isset(self::APPROVALS[$code]);
+    }
 
     /** Tarefas da Entrada que o sistema fecha e reabre sozinho, conforme o dado (dia marcado, consulta registrada). */
     public const ENTRY_AUTO = ['entrada_consulta', 'entrada_form'];
@@ -89,7 +111,7 @@ final class Journey
     public const HORIZON_DAYS = 30;
 
     /** Versão das regras de geração das tarefas: quando muda, a primeira visita força uma conciliação (tarefas antigas deixam de valer). */
-    public const RULES = '12.1';
+    public const RULES = '12.2';
 
     /** Dados de uma tarefa: [título, dica, quem faz]. Aceita as de retorno (retorno_2, retorno_3...) e não quebra com tarefa antiga que não existe mais. */
     public static function meta(string $code): array
@@ -153,7 +175,15 @@ final class Journey
                 'aprovar' => $who('journey_who_approve', 'Gabriel'),
                 'consulta' => $who('journey_who_consult', 'Gabriel'),
                 'plano'   => $who('journey_who_plan', 'Lara'),
+                'treino'  => $who('journey_who_training', $who('journey_who_consult', 'Gabriel')),
             ],
+            // aprovações do Gabriel (12.2): ligadas por padrão; "since" = dia em que foram ligadas (não pede aprovação do que já estava pronto)
+            'apr' => [
+                'treino'   => (string) Settings::get('journey_apr_treino', '1') !== '0',
+                'dossie'   => (string) Settings::get('journey_apr_dossie', '1') !== '0',
+                'reajuste' => (string) Settings::get('journey_apr_reajuste', '1') !== '0',
+            ],
+            'apr_since' => trim((string) Settings::get('journey_apr_since', '')),
         ];
     }
 
@@ -478,6 +508,50 @@ final class Journey
         return ['want' => $want, 'done' => $done];
     }
 
+    /** Dois nomes de equipe são da mesma pessoa? (sem diferenciar maiúsculas) */
+    private static function sameName(?string $a, ?string $b): bool
+    {
+        return mb_strtolower(trim((string) $a)) === mb_strtolower(trim((string) $b));
+    }
+
+    /**
+     * Pedidos de aprovação que deveriam estar abertos agora (Atualização 12.2): código => [prazo, só nasce perto do prazo?, sem "anterior"].
+     *  - treino e dossiê: a etapa foi concluída por alguém que não é o próprio aprovador (o Gabriel não aprova o que ele mesmo fez);
+     *  - valor da renovação: há uma proposta esperando ("waiting"); se o Gabriel pediu ajuste, a equipe recebe a tarefa de ajustar.
+     * $cur = tarefas do ciclo atual, por código. Interruptores em Jornada > Ajustes.
+     */
+    public static function approvalWant(array $cfg, ?array $cyc, array $cur): array
+    {
+        $out = [];
+        $approver = (string) ($cfg['who']['aprovar'] ?? '');
+        foreach (['aprovar_treino' => ['entrada_treino', 'treino'], 'aprovar_dossie' => ['dossie', 'dossie']] as $code => [$step, $sw]) {
+            if (empty($cfg['apr'][$sw])) {
+                continue;
+            }
+            $s = $cur[$step] ?? null;
+            if (!$s || $s['status'] !== 'done' || empty($s['done_at'])) {
+                continue;
+            }
+            $on = substr((string) $s['done_at'], 0, 10);
+            if (($cfg['apr_since'] ?? '') !== '' && $on < $cfg['apr_since']) {
+                continue; // já estava pronto antes de ligar a aprovação
+            }
+            if (self::sameName((string) ($s['assignee'] ?? ''), $approver)) {
+                continue; // quem montou é o próprio aprovador
+            }
+            $out[$code] = [self::addBusinessDays($on, 0), false, true];
+        }
+        if (!empty($cfg['apr']['reajuste']) && $cyc) {
+            $state = $cyc['value_state'] ?? null;
+            if ($state === 'waiting') {
+                $out['aprovar_reajuste'] = [self::addBusinessDays(substr((string) ($cyc['value_asked_on'] ?? today()), 0, 10), 0), false, true];
+            } elseif ($state === 'adjust') {
+                $out['valor_ajustar'] = [self::addBusinessDays(substr((string) ($cyc['value_decided_on'] ?? today()), 0, 10), 0), false, true];
+            }
+        }
+        return $out;
+    }
+
     private static function reconcileUser(array $u, array $cfg, array $mine, array $cycRows, array $heldByCycle): void
     {
         $uid = (int) $u['id'];
@@ -534,6 +608,23 @@ final class Journey
             $want = array_merge($want, $e['want']);
             $entryDone = $e['done'];
         }
+        // Aprovações do Gabriel (12.2): se a etapa foi refeita depois da aprovação, o pedido volta; depois, o que deve estar aberto agora
+        foreach (self::APPROVALS as $acode => $def) {
+            $a = $cur[$acode] ?? null;
+            if (!$a || $acode === 'entrada_aprovar' || $a['status'] !== 'done' || empty($a['done_at'])) {
+                continue;
+            }
+            foreach ($def['steps'] as $sc) {
+                $st = $cur[$sc] ?? null;
+                if ($st && $st['status'] === 'done' && !empty($st['done_at']) && (string) $st['done_at'] > (string) $a['done_at']) {
+                    DB::run("UPDATE journey_tasks SET status = 'pending', note = NULL, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [now(), (int) $a['id']]);
+                    self::log($uid, $cycle, $acode, 'tarefa', 'Nova aprovação pedida: ' . self::meta($sc)[0] . ' foi refeito depois da aprovação.');
+                    $cur[$acode]['status'] = 'pending';
+                    break;
+                }
+            }
+        }
+        $want = array_merge($want, self::approvalWant($cfg, $cyc, $cur));
         $horizon = self::addDays($today, self::HORIZON_DAYS);
 
         // Consulta registrada fecha sozinha a última consulta e os retornos
@@ -680,9 +771,21 @@ final class Journey
         if ($t['code'] === 'entrada_consulta') {
             return ['err' => 'Esta tarefa fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).'];
         }
+        if ($t['code'] === 'valor_ajustar') {
+            return ['err' => 'Esta tarefa fecha sozinha quando você envia o valor novo (ficha, aba Jornada, "Valor na renovação").'];
+        }
         $note = mb_substr(trim($note), 0, 255);
-        if ($note === '' && $t['code'] === 'entrada_aprovar') {
+        if ($note === '' && self::isApproval((string) $t['code'])) {
             $note = 'Aprovado';
+        }
+        if ($t['code'] === 'aprovar_reajuste') {
+            // aprovar o valor: a proposta passa a "aprovada" (e vira a sugestão do botão Renovar)
+            try {
+                self::upsertCycle((int) $t['user_id'], (int) $t['cycle'], ['value_state' => 'approved', 'value_decided_on' => today()]);
+            } catch (\PDOException $e) {
+                error_log('[Jornada] valor: ' . $e->getMessage());
+                return ['err' => 'Importe o arquivo database/atualizacao_12_2_aprovacoes.sql no phpMyAdmin e tente de novo.'];
+            }
         }
         self::setStatus($taskId, 'done', $note !== '' ? $note : null, $by);
         self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Concluída: ' . (self::meta((string) $t['code'])[0]) . ($note !== '' ? ' (' . $note . ')' : ''), $by);
@@ -691,6 +794,14 @@ final class Journey
             $extra = ' A confirmação D+1 foi marcada para ' . fmt_date(self::addDays(today(), 1)) . '.';
         } elseif ($t['code'] === 'entrada_aprovar') {
             $extra = ' Aprovado: a tarefa de liberar o plano já foi criada.';
+        } elseif ($t['code'] === 'aprovar_reajuste') {
+            $ap = self::approvedValue((int) $t['user_id']);
+            if ($ap) {
+                self::log((int) $t['user_id'], (int) $t['cycle'], 'aprovar_reajuste', 'valor', 'Valor da renovação aprovado: ' . money($ap['amount']) . '.', $by);
+                $extra = ' O valor aprovado (' . money($ap['amount']) . ') já aparece como sugestão no botão Renovar.';
+            }
+        } elseif (self::isApproval((string) $t['code'])) {
+            $extra = ' Aprovado.';
         } elseif ($t['code'] === 'entrada_acesso') {
             self::log((int) $t['user_id'], (int) $t['cycle'], null, 'entrada', 'Entrada concluída: acesso confirmado.', $by);
             $extra = ' A Entrada deste paciente está completa.';
@@ -723,6 +834,13 @@ final class Journey
         }
         if (in_array($t['code'], self::AUTO_DONE, true)) {
             return ['err' => 'Esta tarefa se fecha sozinha (resposta registrada ou renovação). Para mudar, registre a resposta de novo na ficha.'];
+        }
+        if ($t['code'] === 'aprovar_reajuste') {
+            try {
+                self::upsertCycle((int) $t['user_id'], (int) $t['cycle'], ['value_state' => 'waiting', 'value_decided_on' => null]); // o valor volta a esperar o Gabriel
+            } catch (\PDOException $e) {
+                error_log('[Jornada] valor: ' . $e->getMessage());
+            }
         }
         DB::run("UPDATE journey_tasks SET status = 'pending', note = NULL, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [now(), $taskId]);
         self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Reaberta: ' . (self::meta((string) $t['code'])[0]), $by);
@@ -1213,24 +1331,50 @@ final class Journey
 
     // ------------------------------------------------------------------ aprovação do Gabriel (Atualização 12.1)
 
-    /** Pedidos de aprovação em aberto: plano (ou dieta, no Escalável) montado e esperando o Gabriel. */
+    /** Pedidos de aprovação em aberto: plano, dieta, treino, dossiê ou valor da renovação esperando o Gabriel. */
     public static function approvals(): array
     {
+        $codes = array_keys(self::APPROVALS);
+        $in = implode(',', array_fill(0, count($codes), '?'));
         $rows = DB::all(
             "SELECT t.*, u.name AS patient, u.phone, pl.name AS plan_name, pl.journey_type AS jtype
                FROM journey_tasks t JOIN users u ON u.id = t.user_id LEFT JOIN plans pl ON pl.id = u.plan_id
-              WHERE t.code = 'entrada_aprovar' AND t.status = 'pending' AND u.role = 'patient' AND u.status = 'active'
-              ORDER BY t.due_on ASC, u.name ASC, t.id ASC"
+              WHERE t.code IN ($in) AND t.status = 'pending' AND u.role = 'patient' AND u.status = 'active'
+              ORDER BY t.due_on ASC, u.name ASC, t.id ASC",
+            $codes
         );
         foreach ($rows as &$r) {
-            $step = DB::one(
-                "SELECT t.code, t.done_at, t.assignee FROM journey_tasks t WHERE t.user_id = ? AND t.cycle = ? AND t.code IN ('entrada_plano', 'entrada_dieta') AND t.status = 'done' ORDER BY t.done_at DESC LIMIT 1",
-                [(int) $r['user_id'], (int) $r['cycle']]
-            );
-            $r['what'] = ($step['code'] ?? '') === 'entrada_dieta' ? 'dieta' : 'plano';
-            $r['built_on'] = $step['done_at'] ?? null;
-            $r['built_by'] = $step['assignee'] ?? null;
-            $adj = DB::one("SELECT summary, happened_at FROM journey_events WHERE user_id = ? AND cycle = ? AND code = 'entrada_aprovar' AND summary LIKE 'Ajuste pedido%' ORDER BY happened_at DESC, id DESC LIMIT 1", [(int) $r['user_id'], (int) $r['cycle']]);
+            $code = (string) $r['code'];
+            $def = self::APPROVALS[$code];
+            $r['value'] = null;
+            $r['what'] = $def['what'];
+            $r['built_on'] = null;
+            $r['built_by'] = null;
+            if ($def['steps']) {
+                $stIn = implode(',', array_fill(0, count($def['steps']), '?'));
+                $step = DB::one(
+                    "SELECT t.code, t.done_at, t.assignee FROM journey_tasks t WHERE t.user_id = ? AND t.cycle = ? AND t.code IN ($stIn) AND t.status = 'done' ORDER BY t.done_at DESC LIMIT 1",
+                    array_merge([(int) $r['user_id'], (int) $r['cycle']], $def['steps'])
+                );
+                if ($code === 'entrada_aprovar') {
+                    $r['what'] = ($step['code'] ?? '') === 'entrada_dieta' ? 'dieta' : 'plano';
+                }
+                $r['built_on'] = $step['done_at'] ?? null;
+                $r['built_by'] = $step['assignee'] ?? null;
+            } else {
+                $cyc = DB::one('SELECT * FROM journey_cycles WHERE user_id = ? AND cycle = ?', [(int) $r['user_id'], (int) $r['cycle']]);
+                $price = Plans::priceInfoFor((int) $r['user_id']);
+                $now = $price['amount'];
+                $prop = isset($cyc['value_proposed']) && $cyc['value_proposed'] !== null ? (float) $cyc['value_proposed'] : null;
+                $r['built_on'] = $cyc['value_asked_on'] ?? null;
+                $r['built_by'] = ($cyc['value_by'] ?? '') !== '' ? $cyc['value_by'] : null;
+                $r['value'] = [
+                    'now' => $now, 'table' => $price['planPrice'], 'proposed' => $prop,
+                    'pct' => ($now !== null && $now > 0 && $prop !== null) ? round(($prop / $now - 1) * 100) : null,
+                    'min' => (int) self::cfg()['raise_min'], 'max' => (int) self::cfg()['raise_max'],
+                ];
+            }
+            $adj = DB::one("SELECT summary, happened_at FROM journey_events WHERE user_id = ? AND cycle = ? AND code = ? AND summary LIKE 'Ajuste pedido%' ORDER BY happened_at DESC, id DESC LIMIT 1", [(int) $r['user_id'], (int) $r['cycle'], $code]);
             $r['adjusted'] = $adj['summary'] ?? null;
         }
         unset($r);
@@ -1238,13 +1382,14 @@ final class Journey
     }
 
     /**
-     * "Pedir ajuste": o Gabriel não aprovou. A etapa de montar (plano ou dieta) volta para a pessoa com o recado e prazo de hoje;
-     * quando ela concluir de novo, o pedido de aprovação volta para o Gabriel.
+     * "Pedir ajuste": o Gabriel não aprovou. A etapa que foi montada (plano, dieta, treino ou dossiê) volta para a pessoa com o recado
+     * e prazo de hoje; quando ela concluir de novo, o pedido de aprovação volta para o Gabriel. No valor da renovação, a proposta
+     * volta para a equipe com o recado e uma tarefa para enviar o valor novo.
      */
     public static function requestAdjust(int $taskId, string $text, ?int $by): array
     {
         $t = DB::one('SELECT t.*, u.name FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.id = ?', [$taskId]);
-        if (!$t || $t['code'] !== 'entrada_aprovar') {
+        if (!$t || !self::isApproval((string) $t['code'])) {
             return ['err' => 'Pedido de aprovação não encontrado.'];
         }
         if ($t['status'] !== 'pending') {
@@ -1256,16 +1401,126 @@ final class Journey
         }
         $uid = (int) $t['user_id'];
         $cycle = (int) $t['cycle'];
-        $step = DB::one("SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code IN ('entrada_plano', 'entrada_dieta') AND status = 'done' ORDER BY done_at DESC, id DESC LIMIT 1", [$uid, $cycle]);
+        if ($t['code'] === 'aprovar_reajuste') {
+            try {
+                self::upsertCycle($uid, $cycle, ['value_state' => 'adjust', 'value_note' => $text, 'value_decided_on' => today()]);
+            } catch (\PDOException $e) {
+                error_log('[Jornada] valor: ' . $e->getMessage());
+                return ['err' => 'Importe o arquivo database/atualizacao_12_2_aprovacoes.sql no phpMyAdmin e tente de novo.'];
+            }
+            self::setStatus($taskId, 'skipped', 'Aguardando o ajuste.');
+            self::log($uid, $cycle, 'aprovar_reajuste', 'valor', 'Ajuste pedido: ' . $text . ' (o valor proposto voltou para a equipe).', $by);
+            self::syncUser($uid);
+            return ['ok' => 'Ajuste pedido: a equipe recebeu a tarefa de enviar um valor novo.', 'user_id' => $uid];
+        }
+        $steps = self::APPROVALS[$t['code']]['steps'];
+        $in = implode(',', array_fill(0, count($steps), '?'));
+        $step = DB::one("SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code IN ($in) AND status = 'done' ORDER BY done_at DESC, id DESC LIMIT 1", array_merge([$uid, $cycle], $steps));
         if (!$step) {
-            return ['err' => 'Não achei a etapa de montar o plano (ou a dieta) deste paciente.'];
+            return ['err' => 'Não achei a etapa que foi montada (' . self::APPROVALS[$t['code']]['what'] . ') deste paciente.'];
         }
         DB::run("UPDATE journey_tasks SET status = 'pending', due_on = ?, note = ?, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [today(), 'Ajuste pedido: ' . $text, now(), (int) $step['id']]);
         self::setManualDue((int) $step['id'], today()); // o prazo de hoje não volta para o antigo
         self::setStatus($taskId, 'skipped', 'Aguardando o ajuste.');
-        self::log($uid, $cycle, 'entrada_aprovar', 'tarefa', 'Ajuste pedido: ' . $text . ' (' . self::meta((string) $step['code'])[0] . ' voltou para ' . ($step['assignee'] ?: 'a equipe') . ').', $by);
+        self::log($uid, $cycle, (string) $t['code'], 'tarefa', 'Ajuste pedido: ' . $text . ' (' . self::meta((string) $step['code'])[0] . ' voltou para ' . ($step['assignee'] ?: 'a equipe') . ').', $by);
         self::syncUser($uid);
         return ['ok' => 'Ajuste pedido: ' . ($step['assignee'] ?: 'a equipe') . ' recebeu de volta a tarefa "' . self::meta((string) $step['code'])[0] . '".', 'user_id' => $uid];
+    }
+
+    // ------------------------------------------------------------------ valor da renovação com aprovação (Atualização 12.2)
+
+    /** As colunas novas do SQL 12.2 existem? (sem elas, a proposta de valor avisa para importar o arquivo) */
+    public static function valueReady(): bool
+    {
+        static $ok = null;
+        if ($ok === null) {
+            try {
+                DB::one('SELECT value_state FROM journey_cycles LIMIT 1');
+                $ok = true;
+            } catch (\Throwable $e) {
+                $ok = false;
+            }
+        }
+        return $ok;
+    }
+
+    /** Valor da renovação já aprovado pelo Gabriel neste ciclo, ou null. Alimenta a sugestão do botão Renovar. */
+    public static function approvedValue(int $userId): ?array
+    {
+        if (!self::valueReady()) {
+            return null;
+        }
+        try {
+            $cycle = (int) DB::val('SELECT COUNT(*) FROM renewals WHERE user_id = ?', [$userId]);
+            $c = DB::one('SELECT value_proposed, value_state, value_decided_on, value_by FROM journey_cycles WHERE user_id = ? AND cycle = ?', [$userId, $cycle]);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if (!$c || ($c['value_state'] ?? null) !== 'approved' || $c['value_proposed'] === null) {
+            return null;
+        }
+        return ['amount' => (float) $c['value_proposed'], 'on' => $c['value_decided_on'], 'by' => $c['value_by']];
+    }
+
+    /**
+     * Envia o valor da renovação para o Gabriel aprovar antes de oferecer ao paciente.
+     * Vale para pacientes ativos com plano pagando em R$. Uma proposta nova substitui a anterior (e pede aprovação de novo).
+     */
+    public static function proposeValue(int $userId, string $raw, string $byName, ?int $by): array
+    {
+        $cfg = self::cfg();
+        if (empty($cfg['apr']['reajuste'])) {
+            return ['err' => 'A aprovação do valor da renovação está desligada em Jornada > Ajustes.'];
+        }
+        if (!self::valueReady()) {
+            return ['err' => 'Importe o arquivo database/atualizacao_12_2_aprovacoes.sql no phpMyAdmin e tente de novo.'];
+        }
+        $u = self::patientRow($userId);
+        if (!$u || $u['status'] !== 'active' || empty($u['plan_id'])) {
+            return ['err' => 'O valor da renovação vale para paciente ativo com plano.'];
+        }
+        $price = Plans::priceInfoFor($userId);
+        if ($price['currency'] !== 'BRL') {
+            return ['err' => 'A proposta de valor vale para quem paga em reais.'];
+        }
+        $amount = parse_money($raw);
+        if ($amount === null || $amount === false || $amount <= 0) {
+            return ['err' => 'Informe o valor proposto em reais (ex.: 450 ou 450,00).'];
+        }
+        $byName = trim($byName);
+        if ($byName !== '' && !self::validTeamName($byName)) {
+            return ['err' => 'Escolha quem está propondo na lista da equipe.'];
+        }
+        $byName = $byName !== '' ? self::teamName($byName) : '';
+        $cycle = (int) $u['cyc'];
+        self::upsertCycle($userId, $cycle, ['value_proposed' => $amount, 'value_state' => 'waiting', 'value_note' => null, 'value_by' => $byName !== '' ? $byName : null, 'value_asked_on' => today(), 'value_decided_on' => null]);
+        // proposta nova: o pedido volta para o Gabriel (mesmo que o anterior já tivesse sido aprovado) e a tarefa de ajustar sai da lista
+        DB::run("UPDATE journey_tasks SET status = 'skipped', note = ?, done_at = NULL, done_by = NULL, updated_at = ? WHERE user_id = ? AND cycle = ? AND code IN ('aprovar_reajuste', 'valor_ajustar') AND status IN ('done', 'pending')", ['Valor novo enviado.', now(), $userId, $cycle]);
+        $pct = ($price['amount'] !== null && $price['amount'] > 0) ? ' (' . (round(($amount / $price['amount'] - 1) * 100) >= 0 ? '+' : '') . round(($amount / $price['amount'] - 1) * 100) . '% sobre ' . money($price['amount']) . ')' : '';
+        self::log($userId, $cycle, 'aprovar_reajuste', 'valor', 'Valor da renovação proposto: ' . money($amount) . $pct . ', esperando o ' . $cfg['who']['aprovar'] . '.' . ($byName !== '' ? ' Proposto por ' . $byName . '.' : ''), $by);
+        self::syncUser($userId);
+        return ['ok' => 'Valor enviado para o ' . $cfg['who']['aprovar'] . ' aprovar (aba Aprovação da Jornada).', 'user_id' => $userId];
+    }
+
+    /** Retira a proposta de valor (quem propôs desistiu). Fica na linha do tempo. */
+    public static function withdrawValue(int $userId, ?int $by): array
+    {
+        if (!self::valueReady()) {
+            return ['err' => 'Importe o arquivo database/atualizacao_12_2_aprovacoes.sql no phpMyAdmin e tente de novo.'];
+        }
+        $u = self::patientRow($userId);
+        if (!$u) {
+            return ['err' => 'Paciente não encontrado.'];
+        }
+        $cycle = (int) $u['cyc'];
+        $c = DB::one('SELECT value_state FROM journey_cycles WHERE user_id = ? AND cycle = ?', [$userId, $cycle]);
+        if (!$c || !in_array($c['value_state'] ?? null, ['waiting', 'adjust', 'approved'], true)) {
+            return ['err' => 'Não há proposta de valor para retirar.'];
+        }
+        self::upsertCycle($userId, $cycle, ['value_proposed' => null, 'value_state' => null, 'value_note' => null, 'value_by' => null, 'value_asked_on' => null, 'value_decided_on' => null]);
+        self::log($userId, $cycle, 'aprovar_reajuste', 'valor', 'Proposta de valor da renovação retirada.', $by);
+        self::syncUser($userId);
+        return ['ok' => 'Proposta de valor retirada.', 'user_id' => $userId];
     }
 
     // ------------------------------------------------------------------ troca de responsável
@@ -1725,7 +1980,15 @@ final class Journey
         } catch (\Throwable $e) {
             $nextConsult = null;
         }
+        $value = [
+            'enabled' => !empty($cfg['apr']['reajuste']), 'ready' => self::valueReady(),
+            'state' => $cyc['value_state'] ?? null,
+            'proposed' => (isset($cyc['value_proposed']) && $cyc['value_proposed'] !== null) ? (float) $cyc['value_proposed'] : null,
+            'by' => $cyc['value_by'] ?? null, 'note' => $cyc['value_note'] ?? null,
+            'asked_on' => $cyc['value_asked_on'] ?? null, 'decided_on' => $cyc['value_decided_on'] ?? null,
+        ];
         return [
+            'value' => $value,
             'nextConsult' => $nextConsult,
             'u' => $u, 'cfg' => $cfg, 'cycle' => $cycle, 'cyc' => $cyc, 'type' => $type, 'typeLabel' => self::TYPES[$type],
             'withConsults' => $withConsults, 'last' => $lc, 'interval' => $u ? self::interval((int) $u['dur'], $cota) : null,
