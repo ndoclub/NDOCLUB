@@ -20,7 +20,8 @@ use App\Core\DB;
  * - Só o admin vê. Nada daqui vai para o app do paciente.
  *
  * Quem recebe cada tarefa (Atualização 12), sem escala fixa:
- *  - tarefa "de função" (grupo, consulta, plano...): o nome definido em Ajustes (Lara, Gabriel, Isabela...);
+ *  - tarefa "de função" (grupo, consulta, plano...): o nome definido em Ajustes; em branco, a tarefa fica sem nome e aparece para a
+ *    equipe toda (a Atualização 13.2 tirou os nomes fixos: assistentes e estagiários se organizam pelo manual da equipe);
  *  - tarefa "de cuidado" (confirmar acesso e, depois, o Modo Babá): o Responsável da ficha do paciente; sem ele,
  *    o plantão da semana; sem plantão, fica "sem responsável" e aparece para todos (nunca some);
  *  - qualquer pessoa pode passar uma tarefa (ou várias) para outra; a tarefa passada fica "travada" nessa pessoa.
@@ -66,7 +67,7 @@ final class Journey
         'entrada_grupo'    => ['Criar o grupo VIP no WhatsApp e mandar as boas-vindas', 'Nome padrão: ACOMPANHAMENTO PREMIUM – Nome do paciente. Membros: paciente, número comercial e número de suporte. Nas boas-vindas: o que acontece até a consulta, como funciona o suporte e o horário de atendimento.', 'grupo'],
         'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma.', 'grupo'],
         'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. O dia já vem da conversão do lead (ou de "Dia da 1ª consulta" na ficha). Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
-        'entrada_plano'    => ['Plano montado', 'Lara ou Nívia montam. Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
+        'entrada_plano'    => ['Plano montado', 'Quem monta é definido em Ajustes; sem nome fixo, quem da equipe estiver disponível pega (use "Passar…"). Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
         'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
         'entrada_form'     => ['Formulário do paciente (Escalável)', 'Enviar o formulário e receber de volta. Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
         'entrada_dieta'    => ['Dieta montada (Escalável)', 'Pronta em até 2 dias úteis depois do formulário. Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
@@ -157,7 +158,8 @@ final class Journey
     public static function cfg(): array
     {
         $n = fn(string $k, int $d, int $min, int $max): int => max($min, min($max, (int) Settings::get($k, $d)));
-        $who = fn(string $k, string $d): string => trim((string) Settings::get($k, $d)) ?: $d;
+        // nome em branco vale: a tarefa fica sem nome e aparece para a equipe toda. Só a aprovação precisa de nome (padrão Gabriel).
+        $who = fn(string $k, string $d): string => trim((string) Settings::get($k, $d));
         return [
             'start'    => (string) Settings::get('journey_start_on', today()),
             'window'   => $n('journey_window', 75, 15, 365),
@@ -171,17 +173,19 @@ final class Journey
             'duty'     => trim((string) Settings::get('journey_duty', '')),
             'duty_on'  => trim((string) Settings::get('journey_duty_on', '')),
             'who' => [
-                'dossie'  => $who('journey_who_dossie', 'Kauanny'),
+                // sem nome fixo para assistentes e estagiários (13.2); só o que é do nutricionista (consultas, aprovação e a conversa
+                // direta do 14º dia) e o "Suporte" (uma função, não uma pessoa) começam preenchidos
+                'dossie'  => $who('journey_who_dossie', ''),
                 'ultima'  => $who('journey_who_ultima', 'Gabriel'),
-                'contato' => $who('journey_who_contact', 'Isabela'),
+                'contato' => $who('journey_who_contact', ''),
                 'suporte' => $who('journey_who_support', 'Suporte'),
-                'grupo'   => $who('journey_who_group', 'Lara'),
-                'aprovar' => $who('journey_who_approve', 'Gabriel'),
+                'grupo'   => $who('journey_who_group', ''),
+                'aprovar' => $who('journey_who_approve', 'Gabriel') ?: 'Gabriel',
                 'consulta' => $who('journey_who_consult', 'Gabriel'),
-                'plano'   => $who('journey_who_plan', 'Lara'),
-                'treino'  => $who('journey_who_training', $who('journey_who_consult', 'Gabriel')),
-                'atleta'  => $who('journey_who_athlete', 'Nívia'),
-                'laranja' => $who('journey_who_orange', 'Lara'),
+                'plano'   => $who('journey_who_plan', ''),
+                'treino'  => $who('journey_who_training', '') ?: $who('journey_who_consult', 'Gabriel'),
+                'atleta'  => $who('journey_who_athlete', ''),
+                'laranja' => $who('journey_who_orange', ''),
                 'vermelho' => $who('journey_who_red', 'Gabriel'),
             ],
             // aprovações do Gabriel (12.2): ligadas por padrão; "since" = dia em que foram ligadas (não pede aprovação do que já estava pronto)
@@ -201,6 +205,7 @@ final class Journey
             'ck_ref'     => trim((string) Settings::get('journey_checkin_ref', '')),
             'care_since' => trim((string) Settings::get('journey_care_since', '')),
             'athlete_on' => (string) Settings::get('journey_athlete_on', '1') !== '0',
+            'athlete_since' => trim((string) Settings::get('journey_athlete_since', '')),
         ];
     }
 
@@ -238,18 +243,22 @@ final class Journey
     {
         $key = self::meta($code)[2] ?? 'contato';
         if ($key === 'cuidador') {
-            // atleta: SEMPRE a pessoa dos Ajustes (Nívia), mesmo com Responsável na ficha. Ela vê como foram os treinos e as provas do
-            // fim de semana e deixa combinada a semana seguinte (Modo Babá, check-in, contato da sexta e confirmação D+1)
-            if (!empty($cfg['athlete_on']) && !empty($u['is_athlete']) && (JourneyCare::isCare($code) || $code === 'entrada_acesso')) {
-                return $cfg['who']['atleta'];
-            }
+            // atleta é paciente como os outros aqui (13.2): o treino dele tem rotina própria (at1 e at2, chave "atleta")
             $r = trim((string) ($u['resp_name'] ?? ''));
             if ($r !== '') {
                 return $r;
             }
             return $cfg['duty'] !== '' ? $cfg['duty'] : null;
         }
-        return $cfg['who'][$key] ?? null;
+        $name = trim((string) ($cfg['who'][$key] ?? ''));
+        return $name !== '' ? $name : null; // em branco = sem nome fixo: aparece para a equipe toda
+    }
+
+    /** Nome para mostrar em texto corrido ("a equipe" quando não há nome fixo). */
+    public static function whoLabel(?string $name): string
+    {
+        $n = trim((string) $name);
+        return $n !== '' ? $n : 'a equipe';
     }
 
     /** Equipe: quem pode receber tarefa. Responsáveis ativos + nomes dos Ajustes + quem já tem tarefa aberta. */
@@ -882,7 +891,7 @@ final class Journey
         } elseif ($reply === 'yes') {
             $extra = ' Registrado: o paciente respondeu.';
         } elseif ($reply === 'no') {
-            $extra = ' Registrado: sem resposta. O escalonamento conta a partir de hoje (4 dias: Suporte; 7 dias: ' . self::cfg()['who']['laranja'] . '; 14 dias: ' . self::cfg()['who']['vermelho'] . ').';
+            $extra = ' Registrado: sem resposta. O escalonamento conta a partir de hoje (4 dias: ' . self::whoLabel(self::cfg()['who']['suporte']) . '; 7 dias: ' . self::whoLabel(self::cfg()['who']['laranja']) . '; 14 dias: ' . self::whoLabel(self::cfg()['who']['vermelho']) . ').';
         }
         self::syncUser((int) $t['user_id']); // encadeia a próxima etapa da Entrada
         return ['ok' => 'Tarefa concluída: ' . $t['name'] . '.' . $extra, 'user_id' => (int) $t['user_id']];
@@ -1042,7 +1051,7 @@ final class Journey
         $contact = $by_code['contato_renovacao'] ?? null;
         if (in_array($answer, ['data_combinada', 'vai_pensar'], true)) {
             $due = $answer === 'data_combinada' ? $agreedOn : self::addDays($nextConsult, -$cfg['d_contato']);
-            $who = $cfg['who']['contato'];
+            $who = $cfg['who']['contato'] !== '' ? $cfg['who']['contato'] : null;
             if ($contact) {
                 if ((int) ($contact['assignee_manual'] ?? 0) === 1) {
                     $who = (string) $contact['assignee']; // alguém passou esta tarefa para outra pessoa: continua com ela
@@ -1992,7 +2001,7 @@ final class Journey
             $key = [0 => null, 1 => 'suporte', 2 => 'laranja', 3 => 'vermelho'][$lvl];
             $rows[] = [
                 'id' => $id, 'name' => $u['name'], 'plan' => $u['plan_name'], 'phone' => $u['phone'] ?? null, 'since' => $E, 'days' => $days, 'level' => $lvl,
-                'who' => $key ? $cfg['who'][$key] : null, 'resp' => $u['resp_name'], 'last' => $lastAt ? substr($lastAt, 0, 10) : null,
+                'who' => $key ? (trim((string) $cfg['who'][$key]) ?: null) : null, 'resp' => $u['resp_name'], 'last' => $lastAt ? substr($lastAt, 0, 10) : null,
                 'open' => $open, 'phoneUrl' => !empty($u['phone']) ? wa_phone_url((string) $u['phone']) : null,
             ];
         }
@@ -2196,6 +2205,7 @@ final class Journey
             $pend = array_values(array_filter($careTasks, fn($t) => $t['status'] === 'pending'));
             $past = array_values(array_filter($careTasks, fn($t) => $t['status'] !== 'pending' && $t['status'] !== 'prior'));
             usort($past, fn($a, $b) => strcmp((string) $b['due_on'], (string) $a['due_on']));
+            $care['is_athlete'] = (int) DB::val('SELECT COALESCE(MAX(is_athlete), 0) FROM athlete_profiles WHERE user_id = ?', [$userId]) === 1;
             $care['tasks'] = $pend;
             $care['past'] = array_slice($past, 0, 8);
             $care['pastMore'] = max(0, count($past) - 8);

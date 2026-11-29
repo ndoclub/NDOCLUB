@@ -22,7 +22,7 @@ final class JourneyController
     public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'baba' => 'Modo Babá', 'semresposta' => 'Sem resposta', 'aprovacao' => 'Aprovação', 'renovacoes' => 'Renovações', 'vencidos' => 'Vencidos'];
 
     /** Filtro por tipo na aba Tarefas (Atualização 13): código da sigla => nome. */
-    public const TIPOS = ['bb' => 'Modo Babá', 'ck' => 'Check-in', 'ct' => 'Contato da semana', 'ni' => 'Aniversário', 'es' => 'Sem resposta'];
+    public const TIPOS = ['bb' => 'Modo Babá', 'ck' => 'Check-in', 'ct' => 'Contato da semana', 'ni' => 'Aniversário', 'es' => 'Sem resposta', 'at' => 'Treino dos atletas'];
 
     /** Mostra o resultado de uma ação (['ok' => ...] ou ['err' => ...]) como aviso. */
     private function say(array $r): void
@@ -331,17 +331,25 @@ final class JourneyController
         // campos da Atualização 12: se o formulário não trouxer o campo, mantém o valor atual
         $dEntry = array_key_exists('d_entry', $_POST) ? $int('d_entry', 0, 7, 'Prazo do grupo e do Welts') : $cur['d_entry'];
         $dAgenda = array_key_exists('d_agenda', $_POST) ? $int('d_agenda', 0, 14, 'Prazo sugerido para a 1ª consulta e o formulário') : $cur['d_agenda'];
+        // "Deixar sem nome fixo": limpa o nome de quem faz o que é de assistente e estagiário (grupo, plano, dossiê, contatos, atletas e
+        // o 7º dia). A aprovação, as consultas, o Suporte e o 14º dia (conversa direta) continuam como estão.
+        $clearNames = isset($_POST['clear_names']);
+        if ($clearNames) {
+            foreach (['dossie', 'contato', 'grupo', 'plano', 'atleta', 'laranja'] as $k) {
+                $_POST['who_' . $k] = '';
+            }
+        }
+        // nome em branco vale (a tarefa aparece para a equipe toda); preenchido, precisa de pelo menos 2 letras
+        $name = function (string $k, string $label) use (&$errors): string {
+            $v = trim(mb_substr(input('who_' . $k), 0, 40));
+            if ($v !== '' && mb_strlen($v) < 2) {
+                $errors[] = 'Quem faz — ' . $label . ': escreva o nome (pelo menos 2 letras) ou deixe em branco para a equipe toda.';
+            }
+            return $v;
+        };
         $whoNames = [];
-        foreach (['atleta' => 'Atletas (Modo Babá e rotina)', 'laranja' => 'Sem resposta há 7 dias', 'vermelho' => 'Sem resposta há 14 dias'] as $k => $label) {
-            if (!array_key_exists('who_' . $k, $_POST)) {
-                $whoNames[$k] = $cur['who'][$k];
-                continue;
-            }
-            $v = mb_substr(input('who_' . $k), 0, 40);
-            if (mb_strlen($v) < 2) {
-                $errors[] = 'Quem faz — ' . $label . ': informe o nome.';
-            }
-            $whoNames[$k] = $v;
+        foreach (['atleta' => 'Treino dos atletas', 'laranja' => 'Sem resposta há 7 dias', 'vermelho' => 'Sem resposta há 14 dias'] as $k => $label) {
+            $whoNames[$k] = array_key_exists('who_' . $k, $_POST) ? $name($k, $label) : $cur['who'][$k];
         }
         $ckRef = $cur['ck_ref'];
         if (array_key_exists('ck_ref', $_POST)) {
@@ -352,14 +360,14 @@ final class JourneyController
         }
         $who = [];
         foreach (['dossie' => 'Dossiê', 'ultima' => 'Última consulta', 'contato' => 'Contatos e agendamento', 'suporte' => 'Suporte',
-                  'grupo' => 'Grupo e Welts', 'aprovar' => 'Aprovação do Gabriel', 'consulta' => 'Consultas e liberação do plano', 'plano' => 'Plano e dieta', 'treino' => 'Montar o treino'] as $k => $label) {
+                  'grupo' => 'Grupo e Welts', 'aprovar' => 'Quem aprova', 'consulta' => 'Consultas e liberação do plano', 'plano' => 'Plano e dieta', 'treino' => 'Montar o treino'] as $k => $label) {
             if (!array_key_exists('who_' . $k, $_POST) && isset($cur['who'][$k])) {
                 $who[$k] = $cur['who'][$k];
                 continue;
             }
-            $v = mb_substr(input('who_' . $k), 0, 40);
-            if (mb_strlen($v) < 2) {
-                $errors[] = 'Quem faz — ' . $label . ': informe o nome (ou "Suporte").';
+            $v = $name($k, $label);
+            if ($k === 'aprovar' && $v === '') {
+                $errors[] = 'Quem aprova: informe o nome. O pedido de aprovação precisa de alguém.';
             }
             $who[$k] = $v;
         }
@@ -411,6 +419,9 @@ final class JourneyController
                 Settings::set('journey_' . $key . '_on', $on ? '1' : '0');
             }
             Settings::set('journey_athlete_on', isset($_POST['care_athlete']) ? '1' : '0');
+            if (isset($_POST['care_athlete']) && empty($cur['athlete_on'])) {
+                Settings::set('journey_athlete_since', today()); // o treino dos atletas só vale daqui para frente (sem mexer nos outros itens)
+            }
             if ($turnedOn) {
                 Settings::set('journey_care_since', today());
             }
@@ -423,7 +434,7 @@ final class JourneyController
         Settings::set('journey_days_schedule', (string) $dAgenda);
         Journey::sync(true); // prazos e responsáveis novos valem já para as tarefas abertas
         Audit::log((int) Auth::id(), 'settings_update', 'settings', null, 'Ajustes da Jornada');
-        flash('ok', 'Ajustes da Jornada salvos.');
+        flash('ok', $clearNames ? 'Ajustes salvos. As tarefas de assistentes e estagiários ficaram sem nome fixo: aparecem para a equipe toda.' : 'Ajustes da Jornada salvos.');
         redirect('/admin/jornada/ajustes');
     }
 

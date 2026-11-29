@@ -63,7 +63,7 @@ $next = $j['nextConsult'] ?? null;
                 <button class="btn btn-sm" type="submit">Salvar</button>
             </form>
             <p class="hint" style="margin-top:4px"><?= $en['escalavel']
-                ? 'Escalável: a Lara monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
+                ? 'Escalável: a equipe monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
                 : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.' ?></p>
             <?php endif; ?>
             <?php if ($en['tasks']): ?>
@@ -99,6 +99,14 @@ $next = $j['nextConsult'] ?? null;
             </dd></div>
             <?php if ($ck['kind'] === 'bi'): ?>
             <div><dt>Contato da semana (sexta)</dt><dd><?= !empty($cfg['care']['routine']) && $ca['contact']['next'] ? e(fmt_date($ca['contact']['next'])) : '<span class="muted">-</span>' ?><br><span class="small muted">só nas semanas sem check-in<?= empty($ck['escalavel']) ? ' e depois do Modo Babá' : '' ?></span></dd></div>
+            <?php endif; ?>
+            <?php if (!empty($ca['is_athlete'])): ?>
+            <div class="jr-wide"><dt>Treino do atleta</dt><dd>
+                <?php if (empty($cfg['athlete_on'])): ?><span class="muted">Desligado nos Ajustes</span>
+                <?php else: ?>Segunda: coletar os treinos e as provas do fim de semana. Até quinta: enviar as orientações de treino ou o plano de prova.
+                    <br><span class="small muted">Quem faz: <?= e(\App\Services\Journey::whoLabel($cfg['who']['atleta'])) ?><?= trim((string) $cfg['who']['atleta']) === '' ? ' (a tarefa aparece para todos)' : '' ?>. Os contatos do Modo Babá, do check-in e da sexta seguem o Responsável da ficha.</span>
+                <?php endif; ?>
+            </dd></div>
             <?php endif; ?>
             <div><dt>Resposta</dt><dd>
                 <?php if ($sl['since']): ?><span class="tag <?= $sl['level'] > 0 ? e($lvlTag[$sl['level']]) : 'warn' ?>">Sem resposta há <?= (int) $sl['days'] ?> <?= $sl['days'] === 1 ? 'dia' : 'dias' ?></span>
@@ -157,7 +165,7 @@ $next = $j['nextConsult'] ?? null;
             <div class="field"><label for="lc">Marcar o dia da última consulta</label><input class="input" type="date" id="lc" name="last_consult_on" value="<?= e((string) ($cyc['last_consult_on'] ?? '')) ?>"></div>
             <button class="btn btn-sm" type="submit">Salvar</button>
         </form>
-        <p class="hint">Quem agenda é a Isabela. Em branco, o sistema estima: começo do plano + (consultas − 1) × intervalo. O dossiê é pedido <?= (int) $cfg['d_dossie'] ?> dias antes desse dia. O Gabriel esticou o retorno (recesso, viagem)? É só marcar o dia novo: a data é uma sugestão, não uma regra. Depois da consulta, o contato de renovação nasce <?= (int) $cfg['d_contato'] ?> dias antes do fim do plano.</p>
+        <p class="hint">A equipe agenda e marca aqui o dia combinado. Em branco, o sistema estima: começo do plano + (consultas − 1) × intervalo. O dossiê é pedido <?= (int) $cfg['d_dossie'] ?> dias antes desse dia. O Gabriel esticou o retorno (recesso, viagem)? É só marcar o dia novo: a data é uma sugestão, não uma regra. Depois da consulta, o contato de renovação nasce <?= (int) $cfg['d_contato'] ?> dias antes do fim do plano.</p>
     </div>
     <?php endif; ?>
 

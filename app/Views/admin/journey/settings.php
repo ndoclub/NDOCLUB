@@ -47,23 +47,24 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
 
     <div class="panel">
         <h3>Quem faz cada tarefa</h3>
-        <p class="muted small" style="margin-top:0">É o nome que aparece na tarefa. Escolha alguém da lista (os Responsáveis cadastrados) ou escreva outro nome. Mudar aqui muda também as tarefas abertas que ninguém passou para outra pessoa. Por enquanto a equipe não entra no sistema com login próprio: cada um filtra pelo seu nome na Jornada.</p>
+        <p class="muted small" style="margin-top:0">Não precisa ter nome. <strong>Em branco, a tarefa aparece para a equipe toda</strong> (assistentes, estagiários e quem mais estiver no time) e quem for fazer usa "Passar…" para assumir; quem faz o quê fica no manual da equipe. Se preferir, escolha alguém da lista (os Responsáveis cadastrados) ou escreva um nome: ele aparece na tarefa e vale também para as tarefas abertas que ninguém passou para outra pessoa. Por enquanto a equipe não entra no sistema com login próprio.</p>
+        <p class="muted small" style="margin:0 0 10px">Já tinha nomes escritos aqui? O botão <strong>Salvar e deixar sem nome fixo</strong>, no fim da página, limpa o nome do dossiê, dos contatos, do grupo, do plano, dos atletas e do 7º dia sem resposta. A aprovação, as consultas, o Suporte e o 14º dia continuam como estão.</p>
         <datalist id="team-names"><?php foreach ($team as $n): ?><option value="<?= e($n) ?>"><?php endforeach; ?></datalist>
         <div class="form-grid">
-            <div class="field"><label for="who_dossie">Dossiê</label><input class="input" id="who_dossie" name="who_dossie" list="team-names" maxlength="40" value="<?= e($v('who_dossie', $cfg['who']['dossie'])) ?>" required></div>
-            <div class="field"><label for="who_ultima">Última consulta</label><input class="input" id="who_ultima" name="who_ultima" list="team-names" maxlength="40" value="<?= e($v('who_ultima', $cfg['who']['ultima'])) ?>" required></div>
-            <div class="field"><label for="who_contato">Contatos de renovação, retornos de consulta e recontato</label><input class="input" id="who_contato" name="who_contato" list="team-names" maxlength="40" value="<?= e($v('who_contato', $cfg['who']['contato'])) ?>" required></div>
-            <div class="field"><label for="who_suporte">Sair do grupo</label><input class="input" id="who_suporte" name="who_suporte" list="team-names" maxlength="40" value="<?= e($v('who_suporte', $cfg['who']['suporte'])) ?>" required></div>
-            <div class="field"><label for="who_grupo">Grupo no WhatsApp e Welts (Entrada)</label><input class="input" id="who_grupo" name="who_grupo" list="team-names" maxlength="40" value="<?= e($v('who_grupo', $cfg['who']['grupo'])) ?>" required></div>
-            <div class="field"><label for="who_consulta">Consultas e liberar o plano (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>" required></div>
-            <div class="field"><label for="who_plano">Montar o plano e a dieta (Entrada)</label><input class="input" id="who_plano" name="who_plano" list="team-names" maxlength="40" value="<?= e($v('who_plano', $cfg['who']['plano'])) ?>" required>
+            <div class="field"><label for="who_dossie">Dossiê (montar)</label><input class="input" id="who_dossie" name="who_dossie" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_dossie', $cfg['who']['dossie'])) ?>"></div>
+            <div class="field"><label for="who_ultima">Última consulta</label><input class="input" id="who_ultima" name="who_ultima" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_ultima', $cfg['who']['ultima'])) ?>"></div>
+            <div class="field"><label for="who_contato">Contatos de renovação, retornos de consulta e recontato</label><input class="input" id="who_contato" name="who_contato" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_contato', $cfg['who']['contato'])) ?>"></div>
+            <div class="field"><label for="who_suporte">Sair do grupo, aniversário e 4º dia sem resposta</label><input class="input" id="who_suporte" name="who_suporte" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_suporte', $cfg['who']['suporte'])) ?>"></div>
+            <div class="field"><label for="who_grupo">Grupo no WhatsApp e Welts (Entrada)</label><input class="input" id="who_grupo" name="who_grupo" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_grupo', $cfg['who']['grupo'])) ?>"></div>
+            <div class="field"><label for="who_consulta">Consultas e liberar o plano (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>"></div>
+            <div class="field"><label for="who_plano">Montar o plano e a dieta (Entrada)</label><input class="input" id="who_plano" name="who_plano" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_plano', $cfg['who']['plano'])) ?>">
                 <p class="hint">Quem estiver disponível pode pegar: use "Passar…" na tarefa.</p></div>
-            <div class="field"><label for="who_treino">Montar o treino (Entrada, plano com treino)</label><input class="input" id="who_treino" name="who_treino" list="team-names" maxlength="40" value="<?= e($v('who_treino', $cfg['who']['treino'])) ?>" required>
-                <p class="hint">Se for o próprio aprovador, o sistema não pede aprovação (ninguém aprova o que ele mesmo fez).</p></div>
+            <div class="field"><label for="who_treino">Montar o treino (Entrada, plano com treino)</label><input class="input" id="who_treino" name="who_treino" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_treino', $cfg['who']['treino'])) ?>">
+                <p class="hint">Em branco, vale o mesmo nome das consultas. Se for o próprio aprovador, o sistema não pede aprovação (ninguém aprova o que ele mesmo fez).</p></div>
             <div class="field"><label for="who_aprovar">Quem aprova (plano, dieta, treino, dossiê e valor)</label><input class="input" id="who_aprovar" name="who_aprovar" list="team-names" maxlength="40" value="<?= e($v('who_aprovar', $cfg['who']['aprovar'])) ?>" required>
                 <p class="hint">Fica na aba Aprovação da Jornada.</p></div>
         </div>
-        <p class="hint">A <strong>confirmação D+1</strong> (e, depois, os contatos do Modo Babá) não têm nome fixo: vão para o Responsável da ficha do paciente; sem ele, para o plantão da semana (definido na própria Jornada); sem plantão, ficam sem responsável e aparecem para todos.</p>
+        <p class="hint">A <strong>confirmação D+1</strong>, o Modo Babá, o check-in e o contato da sexta não têm nome fixo: vão para o Responsável da ficha do paciente (atleta também); sem ele, para o plantão da semana (definido na própria Jornada); sem plantão, ficam sem responsável e aparecem para todos.</p>
     </div>
 
     <div class="panel">
@@ -92,18 +93,18 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_niver" value="1"<?= $care('niver') ? ' checked' : '' ?>><span>Mensagem de aniversário como tarefa</span></label>
                 <p class="hint">Vira tarefa no dia do aniversário (a mensagem pronta é a de Aniversariantes). A tarefa mostra se o paciente autorizou receber mensagens.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_esc" value="1"<?= $care('esc') ? ' checked' : '' ?>><span>Escalonar quem não responde</span></label>
-                <p class="hint">Sem resposta há 4 dias: <?= e($cfg['who']['suporte']) ?>. Há 7 dias: <?= e($cfg['who']['laranja']) ?> (às quintas-feiras). Há 14 dias: <?= e($cfg['who']['vermelho']) ?>. Acaba quando alguém registra que o paciente respondeu.</p></div>
-            <div class="field"><label class="checkbox"><input type="checkbox" name="care_athlete" value="1"<?= $care('athlete') ? ' checked' : '' ?>><span>Atletas com a responsável dos atletas</span></label>
-                <p class="hint">Os contatos dos atletas (Modo Babá, check-in, contato da sexta e confirmação D+1) vão sempre para a pessoa abaixo, mesmo que a ficha tenha um Responsável: ela vê como foram os treinos e as provas do fim de semana e combina a semana seguinte. Desligado, volta o Responsável da ficha.</p></div>
+                <p class="hint">Sem resposta há 4 dias: <?= e(\App\Services\Journey::whoLabel($cfg['who']['suporte'])) ?>. Há 7 dias: <?= e(\App\Services\Journey::whoLabel($cfg['who']['laranja'])) ?> (às quintas-feiras). Há 14 dias: <?= e(\App\Services\Journey::whoLabel($cfg['who']['vermelho'])) ?>. Acaba quando alguém registra que o paciente respondeu.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="care_athlete" value="1"<?= $care('athlete') ? ' checked' : '' ?>><span>Treino dos atletas (segunda e quinta)</span></label>
+                <p class="hint">Para quem tem a chave "É atleta" na ficha: toda <strong>segunda</strong> vira uma tarefa para coletar os treinos e as provas do fim de semana e, até a <strong>quinta</strong>, outra para enviar as orientações de treino da semana ou o plano de prova. Os contatos do atleta no Modo Babá, no check-in e na sexta seguem o Responsável da ficha, como os dos outros pacientes. Na Entrada, só começa depois da liberação do plano.</p></div>
         </div>
         <div class="form-grid">
-            <div class="field"><label for="who_atleta">Atletas: quem faz os contatos</label><input class="input" id="who_atleta" name="who_atleta" list="team-names" maxlength="40" value="<?= e($v('who_atleta', $cfg['who']['atleta'])) ?>" required></div>
-            <div class="field"><label for="who_laranja">Sem resposta há 7 dias</label><input class="input" id="who_laranja" name="who_laranja" list="team-names" maxlength="40" value="<?= e($v('who_laranja', $cfg['who']['laranja'])) ?>" required></div>
-            <div class="field"><label for="who_vermelho">Sem resposta há 14 dias</label><input class="input" id="who_vermelho" name="who_vermelho" list="team-names" maxlength="40" value="<?= e($v('who_vermelho', $cfg['who']['vermelho'])) ?>" required></div>
+            <div class="field"><label for="who_atleta">Treino dos atletas: quem coleta e envia</label><input class="input" id="who_atleta" name="who_atleta" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_atleta', $cfg['who']['atleta'])) ?>"></div>
+            <div class="field"><label for="who_laranja">Sem resposta há 7 dias</label><input class="input" id="who_laranja" name="who_laranja" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_laranja', $cfg['who']['laranja'])) ?>"></div>
+            <div class="field"><label for="who_vermelho">Sem resposta há 14 dias</label><input class="input" id="who_vermelho" name="who_vermelho" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_vermelho', $cfg['who']['vermelho'])) ?>"></div>
             <div class="field"><label for="ck_ref">Sábado de referência do check-in</label><input class="input" type="date" id="ck_ref" name="ck_ref" value="<?= e($v('ck_ref', $refShown)) ?>" required>
                 <p class="hint">Só vale para quem já era paciente antes do sistema: o check-in cai neste sábado e de 14 em 14 dias. Precisa ser um sábado. Quem já fez um check-in segue a própria sequência.</p></div>
         </div>
     </div>
 
-    <div class="form-actions"><button class="btn" type="submit">Salvar ajustes</button></div>
+    <div class="form-actions"><button class="btn" type="submit">Salvar ajustes</button> <button class="btn btn-ghost" type="submit" name="clear_names" value="1" formnovalidate>Salvar e deixar sem nome fixo</button></div>
 </form>

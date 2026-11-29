@@ -12,8 +12,12 @@ namespace App\Services;
  *    (a cada 30 dias, de 28 em 28 dias na grade) é a REAVALIAÇÃO COM FOTOS.
  *  - ROTINA (fase 3): depois do Modo Babá, contato na sexta das semanas SEM check-in (nunca os dois na mesma semana).
  *  - ANIVERSÁRIO: tarefa no dia (a mensagem pronta é a mesma da tela Aniversários).
- *  - ESCALONAMENTO: sem resposta há 4 dias (Suporte), 7 dias (Lara, às quintas) e 14 dias (Gabriel). O sistema só sabe que o paciente
- *    sumiu porque a equipe registra, em cada contato, "Respondeu" ou "Sem resposta".
+ *  - ESCALONAMENTO: sem resposta há 4 dias (Suporte), 7 dias (às quintas, por quem os Ajustes indicarem; sem nome, a equipe) e 14 dias
+ *    (conversa direta, por padrão o Gabriel). O sistema só sabe que o paciente sumiu porque a equipe registra, em cada contato,
+ *    "Respondeu" ou "Sem resposta".
+ *  - TREINO DOS ATLETAS (13.2): toda segunda alguém coleta os treinos e as provas do fim de semana (at1) e, até a quinta, envia as
+ *    orientações de treino da semana ou o plano de prova (at2). É uma rotina à parte: os contatos do Modo Babá, do check-in e da sexta
+ *    do atleta seguem o Responsável da ficha (ou o plantão), como os de qualquer paciente. Quem faz vem dos Ajustes; em branco, a equipe.
  *
  * As tarefas recorrentes só nascem numa janela curta (poucos dias à frente) e, passado o prazo, "vencem" sozinhas: o próximo contato
  * já vale. Assim a lista nunca vira uma pilha de contatos de semanas atrás. O que não foi feito fica na linha do tempo.
@@ -27,6 +31,8 @@ namespace App\Services;
  *   ct_AAAAMMDD   contato de sexta da rotina
  *   ni_AAAA       mensagem de aniversário do ano
  *   es1_AAAAMMDD, es2_..., es3_...   escalonamento (amarelo, laranja, vermelho); a data é o início do silêncio
+ *   at1_AAAAMMDD  atleta, segunda: coletar os treinos e as provas do fim de semana
+ *   at2_AAAAMMDD  atleta, quinta: enviar as orientações de treino ou o plano de prova
  */
 final class JourneyCare
 {
@@ -40,7 +46,7 @@ final class JourneyCare
     /** Tarefa recorrente só nasce até tantos dias à frente. */
     public const AHEAD = 7;
     /** Dias depois do prazo em que cada tarefa recorrente "vence" sozinha (o próximo já vale). */
-    public const EXPIRE = ['bb' => 3, 'ck' => 6, 'cm' => 6, 'ct' => 6, 'ni' => 1];
+    public const EXPIRE = ['bb' => 3, 'ck' => 6, 'cm' => 6, 'ct' => 6, 'ni' => 1, 'at' => 3];
     /** Nível => dias sem resposta. */
     public const LEVELS = [1 => 4, 2 => 7, 3 => 14];
     public const LEVEL_NAMES = [0 => 'Em dia', 1 => 'Amarelo', 2 => 'Laranja', 3 => 'Vermelho'];
@@ -86,7 +92,7 @@ final class JourneyCare
 
     // ------------------------------------------------------------------ códigos
 
-    /** Tipo da tarefa: bb, ck, cm, ct, ni, es (ou null se não é desta parte da Jornada). */
+    /** Tipo da tarefa: bb, ck, cm, ct, ni, es, at (ou null se não é desta parte da Jornada). */
     public static function kind(string $code): ?string
     {
         if (preg_match('/^bb[1-8]$/', $code)) {
@@ -100,6 +106,9 @@ final class JourneyCare
         }
         if (preg_match('/^es[123]_\d{8}$/', $code)) {
             return 'es';
+        }
+        if (preg_match('/^at[12]_\d{8}$/', $code)) {
+            return 'at';
         }
         return null;
     }
@@ -118,7 +127,7 @@ final class JourneyCare
     /** Dia da grade que está no código (ck_20261205 = 2026-12-05); null para códigos sem dia. */
     public static function codeDate(string $code): ?string
     {
-        return preg_match('/^(?:ck|cm|ct|es[123])_(\d{8})$/', $code, $m) ? self::dashed($m[1]) : null;
+        return preg_match('/^(?:ck|cm|ct|es[123]|at[12])_(\d{8})$/', $code, $m) ? self::dashed($m[1]) : null;
     }
 
     /** Nível do escalonamento de uma tarefa es1/es2/es3 (1 a 3), ou 0. */
@@ -138,6 +147,12 @@ final class JourneyCare
                 'cuidador',
             ];
         }
+        if (preg_match('/^at1_\d{8}$/', $code)) {
+            return ['Atleta: coletar os treinos do fim de semana', 'Segunda-feira: pedir ao atleta como foram os treinos e as provas do fim de semana e o que está programado para a semana.', 'atleta'];
+        }
+        if (preg_match('/^at2_\d{8}$/', $code)) {
+            return ['Atleta: enviar as orientações de treino ou o plano de prova', 'Até quinta-feira: montar e enviar as orientações de treino da semana ou o plano da prova.', 'atleta'];
+        }
         switch (self::kind($code)) {
             case 'ck':
                 return ['Check-in quinzenal (sábado, 9h)', 'Um sábado sim, um não, às 9h. Conferir as respostas do paciente e ajustar o plano se o check-in pedir. Registre se o paciente respondeu.', 'cuidador'];
@@ -153,7 +168,7 @@ final class JourneyCare
                     return ['Sem resposta há ' . self::LEVELS[1] . ' dias: tentar de novo', 'O paciente não respondeu aos contatos. Tente de novo por outro caminho (ligação, áudio, mensagem direta). Some sozinha quando o paciente responde.', 'suporte'];
                 }
                 if ($lvl === 2) {
-                    return ['Sem resposta há ' . self::LEVELS[2] . ' dias: contato da quinta-feira', 'Segundo nível do escalonamento: contato às quintas-feiras, por quem está indicado em Ajustes. Some sozinha quando o paciente responde.', 'laranja'];
+                    return ['Sem resposta há ' . self::LEVELS[2] . ' dias: contato da quinta-feira', 'Segundo nível do escalonamento: contato às quintas-feiras, por quem está indicado em Ajustes (sem nome, a equipe). Some sozinha quando o paciente responde.', 'laranja'];
                 }
                 return ['Sem resposta há ' . self::LEVELS[3] . ' dias: conversa direta', 'Terceiro nível do escalonamento: quem está indicado em Ajustes (por padrão, o Gabriel) fala diretamente com o paciente. Some sozinha quando o paciente responde.', 'vermelho'];
         }
@@ -444,9 +459,11 @@ final class JourneyCare
         $c = $cfg['care'] ?? [];
         $since = (string) ($cfg['care_since'] ?? '');
         // primeiro dia da janela de cada tipo: alguns dias para trás, mas nunca antes do dia em que o recurso foi ligado
-        $lo = function (string $kind) use ($today, $since): string {
+        $aSince = (string) ($cfg['athlete_since'] ?? '');
+        $lo = function (string $kind) use ($today, $since, $aSince): string {
             $d = self::add($today, -self::EXPIRE[$kind]);
-            return ($since !== '' && $since > $d) ? $since : $d;
+            $from = $kind === 'at' ? max($since, $aSince) : $since; // o treino dos atletas tem o próprio "ligado em"
+            return ($from !== '' && $from > $d) ? $from : $d;
         };
         $hi = self::add($today, self::AHEAD);
         $put = function (string $code, string $due, bool $noPrior = false) use (&$want): void {
@@ -494,6 +511,21 @@ final class JourneyCare
             return $want;
         }
         $R = $x['R'];
+
+        // Treino dos atletas (13.2): segunda coleta os treinos do fim de semana, até a quinta vão as orientações ou o plano de prova.
+        // Só para atleta com plano em andamento; na Entrada, só depois da liberação do plano.
+        if (!empty($cfg['athlete_on']) && !empty($u['is_athlete'])) {
+            for ($d = $lo('at'); $d <= $hi; $d = self::add($d, 1)) {
+                $dw = self::dow($d);
+                if (($dw !== 1 && $dw !== 4) || $d > $R || $d < $x['planStart']) {
+                    continue;
+                }
+                if ($x['entry'] && ($x['rel'] === null || $d <= $x['rel'])) {
+                    continue;
+                }
+                $put(($dw === 1 ? 'at1_' : 'at2_') . self::nodash($d), $d);
+            }
+        }
 
         // Modo Babá de entrada: terça e sexta, 8 contatos
         if (!empty($c['baba']) && $x['S'] !== null) {
@@ -623,7 +655,7 @@ final class JourneyCare
             $days = max(0, self::diff($today, $E));
             $lvl = self::level($days);
             $key = [0 => null, 1 => 'suporte', 2 => 'laranja', 3 => 'vermelho'][$lvl];
-            $out['silence'] = ['since' => $E, 'days' => $days, 'level' => $lvl, 'who' => $key ? ($cfg['who'][$key] ?? null) : null];
+            $out['silence'] = ['since' => $E, 'days' => $days, 'level' => $lvl, 'who' => $key ? (trim((string) ($cfg['who'][$key] ?? '')) ?: null) : null];
         }
         return $out;
     }
