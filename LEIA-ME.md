@@ -667,6 +667,17 @@ Pacientes de demonstração úteis: **Ana** (nível Ouro, 21 dias seguidos, trei
 | Tela em branco | PHP antigo | Use PHP 8.1+ (`php -v` no terminal do XAMPP). |
 | Upload de foto falha | Extensão GD desligada | Em `php.ini` habilite `extension=gd` e reinicie o Apache. |
 
+### Limpar a massa de teste (opcional: apagar os pacientes de teste e deixar só um de exemplo)
+
+Serve para tirar a "bagunça" dos pacientes de teste antes de cadastrar os de verdade. **Apaga todos os pacientes, menos um**, e tudo que é deles (plano, pagamentos e parcelas, consultas, Jornada, pontos, check-ins, treinos, dieta, medidas, posts, comentários e resgates). **Não mexe** no seu login de administrador, no CRM (leads, etapas, origens, conversões), nos Planos, Responsáveis, Modalidades, Taxas do cartão, Loja, Regras de pontos nem nas Configurações. **Não tem desfazer**, então siga a ordem:
+
+1. **Backup:** phpMyAdmin > banco `nodaysoffclub` > aba **Exportar** > **Executar** e guarde o arquivo `.sql`.
+2. **Prévia (não apaga nada):** abra `database/limpar_teste_1_previa.sql` no VS Code, copie tudo, cole na aba **SQL** do phpMyAdmin (banco `nodaysoffclub`) e clique em **Executar**. Na linha `SET @manter_id`, o e-mail padrão é `ana.teste@exemplo.com` (o paciente que **fica**); troque se quiser outro. Confira o resultado: `paciente_que_fica` tem que mostrar o nome dele (se aparecer "NÃO ENCONTRADO", o e-mail está errado) e `pacientes_a_apagar` mostra quantos vão embora.
+3. **Apagar:** aba **Importar** > escolha `database/limpar_teste_2_apagar.sql` > **Executar**. Se você trocou o e-mail no passo 2, troque o **mesmo** e-mail na linha `SET @manter_id` desse arquivo antes de importar. Se o e-mail não existir, nada é apagado.
+4. Abra **Pacientes** no painel e confira: deve sobrar só o paciente de exemplo.
+
+Observações: se você enviou fotos, PDFs ou comprovantes nos testes, os arquivos ficam soltos nas pastas `storage/uploads` e `storage/private` (não aparecem em lugar nenhum; pode apagar o conteúdo das pastas, menos o `.gitkeep`, se o paciente que ficou não tiver arquivos). Leads que já viraram paciente continuam no CRM como "Convertido", só perdem o vínculo com a ficha apagada. Ao fim do `limpar_teste_2_apagar.sql` há 3 comandos opcionais comentados (desativar os responsáveis "Estagiária (teste)", zerar a Auditoria e zerar as tentativas de login). Depois de limpar, use o paciente de exemplo como o seu "cadastro de ponta a ponta" (ou apague-o pelo botão de exclusão da ficha e cadastre o primeiro de verdade).
+
 ---
 
 ## 4. Roteiro de testes (marque ✅ ao passar)
