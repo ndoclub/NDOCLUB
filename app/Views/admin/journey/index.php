@@ -5,15 +5,17 @@ use App\Services\Journey;
 
 /**
  * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
- * Atualização 12.1: Aprovação do Gabriel e "Adiar para…"; 12.2: aprovações de treino, dossiê e valor da renovação).
- * Cinco abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Aprovação (plano, dieta, treino, dossiê
+ * Atualização 12.1: Aprovação do Gabriel e "Adiar para…"; 12.2: aprovações de treino, dossiê e valor da renovação;
+ * Atualização 13: Modo Babá e Sem resposta).
+ * Sete abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Modo Babá (as 4 semanas de contato),
+ * Sem resposta (quem não responde aos contatos), Aprovação (plano, dieta, treino, dossiê
  * ou valor da renovação esperando o Gabriel), Renovações (quem está perto de vencer e em que ponto está) e Vencidos (plano venceu e ninguém decidiu).
  * O sistema só lembra e registra; nunca manda mensagem.
  */
 $plural = fn(int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
 $nLate = count($groups['late']);
 $nToday = count($groups['today']);
-$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'aprovacao' => count($approvals), 'renovacoes' => count($renewals), 'vencidos' => count($expired)];
+$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'baba' => $nBaba, 'semresposta' => count($silent), 'aprovacao' => count($approvals), 'renovacoes' => count($renewals), 'vencidos' => count($expired)];
 $link = fn(array $q) => url('/admin/jornada') . ($q ? '?' . http_build_query($q) : '');
 $sections = [
     'late' => ['Atrasadas', 'bad'],
@@ -21,6 +23,8 @@ $sections = [
     'week' => ['Próximos 7 dias', ''],
     'later' => ['Mais adiante', ''],
 ];
+$lvlName = \App\Services\JourneyCare::LEVEL_NAMES;
+$lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
 $typeShort = ['premium' => 'Premium', 'smart' => 'Smart', 'escalavel' => 'Escalável', 'mensal' => 'Mensal'];
 $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'estimada'];
 ?>
@@ -41,11 +45,21 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
 <?php if ($aba === 'tarefas'): ?>
     <div class="chips quick" role="group" aria-label="Filtrar por responsável">
         <?php $all = array_sum($byWho); ?>
-        <a class="chip" href="<?= e($link([])) ?>"<?= $who === '' ? ' aria-current="true"' : '' ?>>Todos <span class="chip-n">(<?= (int) $all ?>)</span></a>
+        <?php $tq = $tipo !== '' ? ['t' => $tipo] : []; ?>
+        <a class="chip" href="<?= e($link($tq)) ?>"<?= $who === '' ? ' aria-current="true"' : '' ?>>Todos <span class="chip-n">(<?= (int) $all ?>)</span></a>
         <?php foreach ($byWho as $name => $n): $lateN = (int) ($work[$name]['late'] ?? 0); ?>
-            <a class="chip" href="<?= e($link(['r' => $name])) ?>"<?= $who === $name ? ' aria-current="true"' : '' ?>><?= $name === '__none' ? 'Sem responsável' : e($name) ?> <span class="chip-n">(<?= (int) $n ?>)</span><?php if ($lateN > 0): ?> <span class="chip-late"><?= (int) $lateN ?> <?= $lateN === 1 ? 'atrasada' : 'atrasadas' ?></span><?php endif; ?></a>
+            <a class="chip" href="<?= e($link(['r' => $name] + $tq)) ?>"<?= $who === $name ? ' aria-current="true"' : '' ?>><?= $name === '__none' ? 'Sem responsável' : e($name) ?> <span class="chip-n">(<?= (int) $n ?>)</span><?php if ($lateN > 0): ?> <span class="chip-late"><?= (int) $lateN ?> <?= $lateN === 1 ? 'atrasada' : 'atrasadas' ?></span><?php endif; ?></a>
         <?php endforeach; ?>
     </div>
+
+    <?php if ($byTipo || $tipo !== ''): $rq = $who !== '' ? ['r' => $who] : []; ?>
+    <div class="chips quick" role="group" aria-label="Filtrar por tipo de tarefa">
+        <a class="chip" href="<?= e($link($rq)) ?>"<?= $tipo === '' ? ' aria-current="true"' : '' ?>>Todos os tipos</a>
+        <?php foreach (\App\Controllers\Admin\JourneyController::TIPOS as $k => $lab): if (empty($byTipo[$k]) && $tipo !== $k) { continue; } ?>
+            <a class="chip" href="<?= e($link($rq + ['t' => $k])) ?>"<?= $tipo === $k ? ' aria-current="true"' : '' ?>><?= e($lab) ?> <span class="chip-n">(<?= (int) ($byTipo[$k] ?? 0) ?>)</span></a>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
 
     <section class="panel jr-team" aria-label="Equipe e plantão">
         <form class="jr-inline" method="post" action="<?= e(url('/admin/jornada/plantao')) ?>">
@@ -132,6 +146,63 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
                     <td class="num" data-label="Desde"><?= e(fmt_date($r['since'])) ?><br><span class="small muted"><?= $r['days'] === 0 ? 'hoje' : 'há ' . (int) $r['days'] . ' ' . ($r['days'] === 1 ? 'dia' : 'dias') ?></span></td>
                     <td data-label="Andamento"><progress class="jr-prog" max="<?= max(1, (int) $r['total']) ?>" value="<?= (int) $r['done'] ?>"></progress> <span class="small"><?= (int) $r['done'] ?> de <?= (int) $r['total'] ?></span><?php if ($r['late'] > 0): ?><br><span class="tag bad"><?= e($plural((int) $r['late'], 'atrasada', 'atrasadas')) ?></span><?php endif; ?></td>
                     <td class="small" data-label="Próximo passo"><?php if ($nx): ?><?= e($nxMeta[0]) ?><br><span class="muted"><?= e($nx['assignee'] ?: 'Sem responsável') ?> · <?= $nxLate ? '<span class="jr-late">prazo ' . e(fmt_date(substr((string) $nx['due_on'], 0, 10))) . '</span>' : e(fmt_date(substr((string) $nx['due_on'], 0, 10))) ?></span><?php else: ?><span class="muted">Aguardando</span><?php endif; ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+    <?php endif; ?>
+
+<?php elseif ($aba === 'baba'): ?>
+    <p class="muted small" style="margin:0 0 12px">Pacientes nas <strong>4 semanas do Modo Babá</strong> (ou que começam em breve): 8 contatos, na terça e na sexta, a partir da primeira terça ou sexta depois da confirmação do acesso. Em cada contato, registre se o paciente <strong>respondeu</strong> ou não. Quem renova e quem é do Escalável não entra aqui.</p>
+    <?php if (!$cfg['care']['baba']): ?>
+        <div class="panel"><p class="muted" style="margin:0">O Modo Babá está desligado. Para ligar: <a href="<?= e(url('/admin/jornada/ajustes#acompanhamento')) ?>">Ajustes da Jornada</a>.</p></div>
+    <?php elseif (!$baba): ?>
+        <div class="panel"><p class="muted" style="margin:0">Ninguém no Modo Babá agora. Ele começa sozinho depois que o acesso do paciente novo é confirmado (a tarefa D+1 da Entrada).</p></div>
+    <?php else: ?>
+        <div class="tbl-wrap jr-tbl"><table class="tbl">
+            <thead><tr><th>Paciente</th><th>Onde está</th><th>Contatos</th><th>Próximo contato</th><th>Resposta</th><th>1º check-in</th></tr></thead>
+            <tbody>
+            <?php foreach ($baba as $r): $b = $r['baba']; $nt = $r['task']; $ntDue = $nt ? substr((string) $nt['due_on'], 0, 10) : $b['next']; $sl = $r['silence']; ?>
+                <tr>
+                    <td data-label="Paciente"><a href="<?= e(url(PatientController::ficha((int) $r['id'], 'jornada', 'acompanhamento'))) ?>"><strong><?= e($r['name']) ?></strong></a><br><span class="small muted"><?= e($r['plan'] ?? '-') ?></span></td>
+                    <td data-label="Onde está"><?php if ($b['state'] === 'soon'): ?><span class="tag">Começa em <?= e(fmt_date($b['start'])) ?></span><?php else: ?><span class="tag ok">Semana <?= (int) $b['week'] ?> de 4</span><?php endif; ?><br><span class="small muted">até <?= e(fmt_date($b['end'])) ?></span></td>
+                    <td data-label="Contatos"><progress class="jr-prog" max="<?= (int) $b['total'] ?>" value="<?= (int) $b['done'] ?>"></progress> <span class="small"><?= (int) $b['done'] ?> de <?= (int) $b['total'] ?></span></td>
+                    <td class="small" data-label="Próximo contato"><?php if ($ntDue): $late = $ntDue < today(); ?><?= $late ? '<span class="jr-late">' : '' ?><?= e(fmt_date($ntDue)) ?><?= $late ? '</span>' : '' ?><br><span class="muted"><?= e($r['who'] ?: 'Sem responsável') ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
+                    <td data-label="Resposta"><?php if ($sl['level'] > 0): ?><span class="tag <?= e($lvlTag[$sl['level']]) ?>">Sem resposta há <?= (int) $sl['days'] ?> dias</span><?php elseif ($sl['since']): ?><span class="tag warn">Sem resposta</span><?php else: ?><span class="muted small">Em dia</span><?php endif; ?></td>
+                    <td class="small" data-label="1º check-in"><?= $r['checkin'] ? e(fmt_date($r['checkin'])) : '<span class="muted">-</span>' ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+    <?php endif; ?>
+
+<?php elseif ($aba === 'semresposta'): ?>
+    <p class="muted small" style="margin:0 0 12px">Pacientes cujo último contato ficou <strong>sem resposta</strong>. A conta começa no primeiro "Sem resposta" e termina quando alguém registra que o paciente respondeu: <strong>4 dias</strong> (<?= e($cfg['who']['suporte']) ?>), <strong>7 dias</strong> (<?= e($cfg['who']['laranja']) ?>, às quintas-feiras) e <strong>14 dias</strong> (<?= e($cfg['who']['vermelho']) ?>).</p>
+    <?php if (!$cfg['care']['esc']): ?>
+        <div class="panel"><p class="muted" style="margin:0 0 6px">O escalonamento está desligado: a lista abaixo continua valendo, mas não nascem tarefas. Para ligar: <a href="<?= e(url('/admin/jornada/ajustes#acompanhamento')) ?>">Ajustes da Jornada</a>.</p></div>
+    <?php endif; ?>
+    <?php if (!$silent): ?>
+        <div class="panel"><p class="muted" style="margin:0">Ninguém sem resposta agora.</p></div>
+    <?php else: ?>
+        <div class="tbl-wrap jr-tbl"><table class="tbl">
+            <thead><tr><th>Paciente</th><th>Sem resposta</th><th>Nível</th><th>Quem cuida agora</th><th>Último contato</th><th>O que fazer</th></tr></thead>
+            <tbody>
+            <?php foreach ($silent as $r): $id = (int) $r['id']; ?>
+                <tr>
+                    <td data-label="Paciente"><a href="<?= e(url(PatientController::ficha($id, 'jornada', 'acompanhamento'))) ?>"><strong><?= e($r['name']) ?></strong></a><br><span class="small muted"><?= e($r['plan'] ?? '-') ?><?= $r['resp'] ? ' · Resp.: ' . e($r['resp']) : '' ?></span></td>
+                    <td class="num" data-label="Sem resposta">há <?= (int) $r['days'] ?> <?= $r['days'] === 1 ? 'dia' : 'dias' ?><br><span class="small muted">desde <?= e(fmt_date($r['since'])) ?></span></td>
+                    <td data-label="Nível"><span class="tag <?= $r['level'] > 0 ? e($lvlTag[$r['level']]) : '' ?>" title="<?= $r['level'] > 0 ? '' : 'Menos de 4 dias: ainda não vira tarefa' ?>"><?= $r['level'] > 0 ? e($lvlName[$r['level']]) : 'Recente' ?></span></td>
+                    <td class="small" data-label="Quem cuida agora"><?= $r['who'] ? e($r['who']) : '<span class="muted">Quem fez o contato</span>' ?></td>
+                    <td class="small" data-label="Último contato"><?= $r['last'] ? e(fmt_date($r['last'])) : '<span class="muted">-</span>' ?></td>
+                    <td data-label="O que fazer">
+                        <div class="jr-act">
+                            <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/respondeu')) ?>">
+                                <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                                <button class="btn btn-sm" type="submit">Paciente respondeu</button>
+                            </form>
+                            <?php if ($r['phoneUrl']): ?><a class="btn btn-ghost btn-sm" href="<?= e($r['phoneUrl']) ?>" target="_blank" rel="noopener">WhatsApp</a><?php endif; ?>
+                        </div>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

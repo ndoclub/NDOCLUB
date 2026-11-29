@@ -44,11 +44,15 @@ $nOld = (int) $stats['expired'];
 </div>
 <?php endif; ?>
 
-<?php if (($journey['late'] ?? 0) + ($journey['today'] ?? 0) > 0): ?>
-<div class="ocrm<?= $journey['late'] > 0 ? ' is-alert' : '' ?>" aria-label="Jornada do paciente">
+<?php $jEsc = $journey['esc'] ?? [1 => 0, 2 => 0, 3 => 0]; $jEscN = (int) array_sum($jEsc); ?>
+<?php if (($journey['late'] ?? 0) + ($journey['today'] ?? 0) + $jEscN > 0): ?>
+<div class="ocrm<?= ($journey['late'] > 0 || ($jEsc[2] + $jEsc[3]) > 0) ? ' is-alert' : '' ?>" aria-label="Jornada do paciente">
     <span class="ocrm-t"><?= icon('flag', 18) ?> Jornada do paciente</span>
     <?php if ($journey['late'] > 0): ?><a class="bad" href="<?= e(url('/admin/jornada')) ?>"><?= e($plural((int) $journey['late'], 'tarefa atrasada', 'tarefas atrasadas')) ?></a><?php endif; ?>
     <?php if ($journey['today'] > 0): ?><a href="<?= e(url('/admin/jornada')) ?>"><?= e($plural((int) $journey['today'], 'tarefa para hoje', 'tarefas para hoje')) ?></a><?php endif; ?>
+    <?php if ($jEsc[3] > 0): ?><a class="bad" href="<?= e(url('/admin/jornada?aba=semresposta')) ?>"><?= e($plural((int) $jEsc[3], 'paciente sem resposta há 14 dias', 'pacientes sem resposta há 14 dias')) ?></a><?php endif; ?>
+    <?php if ($jEsc[2] > 0): ?><a class="bad" href="<?= e(url('/admin/jornada?aba=semresposta')) ?>"><?= e($plural((int) $jEsc[2], 'paciente sem resposta há 7 dias', 'pacientes sem resposta há 7 dias')) ?></a><?php endif; ?>
+    <?php if ($jEsc[1] > 0): ?><a href="<?= e(url('/admin/jornada?aba=semresposta')) ?>"><?= e($plural((int) $jEsc[1], 'paciente sem resposta há 4 dias', 'pacientes sem resposta há 4 dias')) ?></a><?php endif; ?>
     <?php foreach (array_slice($journey['byWho'] ?? [], 0, 4, true) as $jw => $jn): ?><a class="bad" href="<?= e(url('/admin/jornada?r=' . rawurlencode((string) $jw))) ?>"><?= $jw === '__none' ? 'Sem responsável' : e($jw) ?>: <?= (int) $jn ?> <?= $jn === 1 ? 'atrasada' : 'atrasadas' ?></a><?php endforeach; ?>
     <a class="ocrm-go" href="<?= e(url('/admin/jornada')) ?>">Abrir a Jornada →</a>
 </div>

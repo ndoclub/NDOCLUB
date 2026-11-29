@@ -13,12 +13,16 @@ use App\Services\Settings;
 /**
  * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
  * Atualização 12.1: aprovação do Gabriel e "Adiar para…").
- * Página com 5 abas (Tarefas, Entrada, Aprovação, Renovações, Vencidos), ajustes e as ações da aba "Jornada" da ficha.
+ * Atualização 13: Modo Babá de entrada, check-in quinzenal, contato da rotina, aniversário e escalonamento de quem não responde.
+ * Página com 7 abas (Tarefas, Entrada, Modo Babá, Sem resposta, Aprovação, Renovações, Vencidos), ajustes e as ações da aba "Jornada" da ficha.
  * O sistema só lembra e registra: nunca manda mensagem.
  */
 final class JourneyController
 {
-    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'aprovacao' => 'Aprovação', 'renovacoes' => 'Renovações', 'vencidos' => 'Vencidos'];
+    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'baba' => 'Modo Babá', 'semresposta' => 'Sem resposta', 'aprovacao' => 'Aprovação', 'renovacoes' => 'Renovações', 'vencidos' => 'Vencidos'];
+
+    /** Filtro por tipo na aba Tarefas (Atualização 13): código da sigla => nome. */
+    public const TIPOS = ['bb' => 'Modo Babá', 'ck' => 'Check-in', 'ct' => 'Contato da semana', 'ni' => 'Aniversário', 'es' => 'Sem resposta'];
 
     /** Mostra o resultado de uma ação (['ok' => ...] ou ['err' => ...]) como aviso. */
     private function say(array $r): void
@@ -56,6 +60,18 @@ final class JourneyController
                 $who = '';
             }
             $tasks = Journey::pending($who);
+            // filtro por tipo (Modo Babá, Check-in, Contato da semana, Aniversário, Sem resposta)
+            $tipo = is_string($_GET['t'] ?? null) && isset(self::TIPOS[$_GET['t']]) ? $_GET['t'] : '';
+            $byTipo = [];
+            foreach ($tasks as $row) {
+                $k = \App\Services\JourneyCare::kind((string) $row['code']);
+                if ($k !== null) {
+                    $byTipo[$k] = ($byTipo[$k] ?? 0) + 1;
+                }
+            }
+            if ($tipo !== '') {
+                $tasks = array_values(array_filter($tasks, fn($row) => \App\Services\JourneyCare::kind((string) $row['code']) === $tipo));
+            }
             $t = today();
             $week = Journey::addDays($t, 7);
             $groups = ['late' => [], 'today' => [], 'week' => [], 'later' => []];
@@ -68,8 +84,11 @@ final class JourneyController
             $expired = Journey::expired();
             $entries = Journey::entries();
             $approvals = Journey::approvals();
+            $baba = Journey::babaList();
+            $silent = Journey::silentList();
             View::render('admin/journey/index', [
                 'title' => 'Jornada do paciente', 'aba' => $aba, 'who' => $who, 'byWho' => $byWho, 'groups' => $groups,
+                'tipo' => $tipo, 'byTipo' => $byTipo, 'baba' => $baba, 'silent' => $silent, 'nBaba' => count($baba),
                 'total' => count($tasks), 'renewals' => $renewals, 'expired' => $expired, 'entries' => $entries, 'approvals' => $approvals, 'cfg' => Journey::cfg(),
                 'work' => Journey::workload(), 'team' => Journey::team(),
                 'attn' => Journey::attention(), 'exitReasons' => Journey::EXIT_REASONS, 'back' => current_path(),
@@ -84,7 +103,7 @@ final class JourneyController
     public function complete(int $id): void
     {
         $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/jornada');
-        $r = Journey::complete($id, (int) Auth::id(), input('note'));
+        $r = Journey::complete($id, (int) Auth::id(), input('note'), input('reply'));
         $this->say($r);
         redirect($back);
     }
@@ -95,6 +114,19 @@ final class JourneyController
         $r = Journey::reopen($id, (int) Auth::id());
         $this->say($r);
         redirect($back);
+    }
+
+    /** "O paciente respondeu" fora de um contato (escreveu por conta própria): encerra o silêncio e o escalonamento. */
+    public function patientReplied(int $id): void
+    {
+        $this->patientOr404($id);
+        $back = safe_back((string) ($_POST['back'] ?? ''), '');
+        $r = Journey::patientReplied($id, (int) Auth::id());
+        if (isset($r['ok'])) {
+            Audit::log((int) Auth::id(), 'journey_replied', 'user', $id, 'respondeu');
+        }
+        $this->say($r);
+        redirect($back !== '' ? $back : PatientController::ficha($id, 'jornada', 'acompanhamento'));
     }
 
     // ---------------------------------------------------------------- prazos flexíveis e aprovação (Atualização 12.1)
@@ -299,6 +331,25 @@ final class JourneyController
         // campos da Atualização 12: se o formulário não trouxer o campo, mantém o valor atual
         $dEntry = array_key_exists('d_entry', $_POST) ? $int('d_entry', 0, 7, 'Prazo do grupo e do Welts') : $cur['d_entry'];
         $dAgenda = array_key_exists('d_agenda', $_POST) ? $int('d_agenda', 0, 14, 'Prazo sugerido para a 1ª consulta e o formulário') : $cur['d_agenda'];
+        $whoNames = [];
+        foreach (['atleta' => 'Atletas (Modo Babá e rotina)', 'laranja' => 'Sem resposta há 7 dias', 'vermelho' => 'Sem resposta há 14 dias'] as $k => $label) {
+            if (!array_key_exists('who_' . $k, $_POST)) {
+                $whoNames[$k] = $cur['who'][$k];
+                continue;
+            }
+            $v = mb_substr(input('who_' . $k), 0, 40);
+            if (mb_strlen($v) < 2) {
+                $errors[] = 'Quem faz — ' . $label . ': informe o nome.';
+            }
+            $whoNames[$k] = $v;
+        }
+        $ckRef = $cur['ck_ref'];
+        if (array_key_exists('ck_ref', $_POST)) {
+            $ckRef = input('ck_ref');
+            if (!Payments::validDate($ckRef) || (int) (new \DateTimeImmutable($ckRef))->format('N') !== 6) {
+                $errors[] = 'Sábado de referência do check-in: informe uma data que caia num sábado.';
+            }
+        }
         $who = [];
         foreach (['dossie' => 'Dossiê', 'ultima' => 'Última consulta', 'contato' => 'Contatos e agendamento', 'suporte' => 'Suporte',
                   'grupo' => 'Grupo e Welts', 'aprovar' => 'Aprovação do Gabriel', 'consulta' => 'Consultas e liberação do plano', 'plano' => 'Plano e dieta', 'treino' => 'Montar o treino'] as $k => $label) {
@@ -348,6 +399,25 @@ final class JourneyController
             if ($turnedOn) {
                 Settings::set('journey_apr_since', today());
             }
+        }
+        // acompanhamento depois da Entrada (13): interruptores; ao ligar um, só vale daqui para frente (não cria tarefa do passado)
+        if (array_key_exists('care_present', $_POST)) {
+            $turnedOn = false;
+            foreach (['baba' => 'baba', 'routine' => 'routine', 'niver' => 'niver', 'esc' => 'esc'] as $sw => $key) {
+                $on = isset($_POST['care_' . $sw]);
+                if ($on && empty($cur['care'][$sw])) {
+                    $turnedOn = true;
+                }
+                Settings::set('journey_' . $key . '_on', $on ? '1' : '0');
+            }
+            Settings::set('journey_athlete_on', isset($_POST['care_athlete']) ? '1' : '0');
+            if ($turnedOn) {
+                Settings::set('journey_care_since', today());
+            }
+            Settings::set('journey_who_athlete', $whoNames['atleta']);
+            Settings::set('journey_who_orange', $whoNames['laranja']);
+            Settings::set('journey_who_red', $whoNames['vermelho']);
+            Settings::set('journey_checkin_ref', $ckRef);
         }
         Settings::set('journey_days_entry', (string) $dEntry);
         Settings::set('journey_days_schedule', (string) $dAgenda);

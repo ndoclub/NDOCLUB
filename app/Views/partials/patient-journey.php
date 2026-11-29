@@ -1,7 +1,7 @@
 <?php
 /**
  * Aba "Jornada" da ficha do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada; 12.1: aprovação e consultas;
- * 12.2: proposta de valor da renovação com aprovação do Gabriel).
+ * 12.2: proposta de valor da renovação com aprovação do Gabriel; 13: Acompanhamento — Modo Babá, check-in, rotina e quem não responde).
  * Recebe: $p (paciente), $j (Journey::forPatient), $id, $planStatus, $renew, $planRow
  * Só o admin vê. Nada daqui vai para o app do paciente.
  */
@@ -15,7 +15,7 @@ $hasPlan = !empty($p['plan_id']);
 $active = $p['status'] === 'active';
 $exited = $p['status'] === 'inactive' && !empty($p['exit_reason']);
 $back = PatientController::ficha($id, 'jornada');
-$kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Consulta', 'saida' => 'Saída', 'volta' => 'Volta', 'renovou' => 'Renovação', 'nota' => 'Observação', 'entrada' => 'Entrada', 'bonus' => 'Mês bônus', 'valor' => 'Valor'];
+$kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Consulta', 'saida' => 'Saída', 'volta' => 'Volta', 'renovou' => 'Renovação', 'nota' => 'Observação', 'entrada' => 'Entrada', 'bonus' => 'Mês bônus', 'valor' => 'Valor', 'respondeu' => 'Resposta'];
 $en = $j['entry'];
 $team = $j['team'];
 $next = $j['nextConsult'] ?? null;
@@ -73,6 +73,57 @@ $next = $j['nextConsult'] ?? null;
             <?php endif; ?>
         <?php endif; ?>
     </div>
+
+    <?php $ca = $j['care'] ?? null; if ($ca && $active): $bb = $ca['baba']; $ck = $ca['checkin']; $sl = $ca['silence']; $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad']; ?>
+    <div class="panel" id="acompanhamento">
+        <h3>Acompanhamento</h3>
+        <dl class="jr-dl">
+            <div><dt>Modo Babá</dt><dd>
+                <?php if (empty($cfg['care']['baba'])): ?><span class="muted">Desligado nos Ajustes</span>
+                <?php elseif ($bb['state'] === 'active'): ?><span class="tag ok">Semana <?= (int) $bb['week'] ?> de 4</span> <span class="small muted"><?= (int) $bb['done'] ?> de <?= (int) $bb['total'] ?> contatos · até <?= e(fmt_date($bb['end'])) ?></span>
+                <?php elseif ($bb['state'] === 'soon'): ?><span class="tag">Começa em <?= e(fmt_date($bb['start'])) ?></span> <span class="small muted">até <?= e(fmt_date($bb['end'])) ?></span>
+                <?php elseif ($bb['state'] === 'done'): ?><span class="tag ok">Concluído</span> <span class="small muted"><?= (int) $bb['done'] ?> de <?= (int) $bb['total'] ?> contatos feitos</span>
+                <?php elseif ($bb['state'] === 'wait'): ?><span class="muted">Aguardando a confirmação do acesso</span>
+                <?php else: ?><span class="muted">Não se aplica</span><?php endif; ?>
+                <?php if (!empty($cfg['care']['baba']) && $bb['why'] !== ''): ?><br><span class="small muted"><?= e($bb['why']) ?></span><?php endif; ?>
+            </dd></div>
+            <div><dt><?= $ck['kind'] === 'mo' ? 'Check-in mensal' : 'Check-in quinzenal' ?></dt><dd>
+                <?php if (empty($cfg['care']['routine'])): ?><span class="muted">Desligado nos Ajustes</span>
+                <?php elseif ($ck['next']): ?><?= e(fmt_date($ck['next'])) ?> <span class="small muted">(sábado, 9h)</span>
+                <?php else: ?><span class="muted">-</span><?php endif; ?>
+                <?php if ($ck['last']): ?><br><span class="small muted">último: <?= e(fmt_date($ck['last'])) ?></span><?php endif; ?>
+            </dd></div>
+            <?php if ($ck['kind'] === 'bi'): ?>
+            <div><dt>Contato da semana (sexta)</dt><dd><?= !empty($cfg['care']['routine']) && $ca['contact']['next'] ? e(fmt_date($ca['contact']['next'])) : '<span class="muted">-</span>' ?><br><span class="small muted">só nas semanas sem check-in e depois do Modo Babá</span></dd></div>
+            <?php endif; ?>
+            <div><dt>Resposta</dt><dd>
+                <?php if ($sl['since']): ?><span class="tag <?= $sl['level'] > 0 ? e($lvlTag[$sl['level']]) : 'warn' ?>">Sem resposta há <?= (int) $sl['days'] ?> <?= $sl['days'] === 1 ? 'dia' : 'dias' ?></span>
+                    <?php if ($sl['who']): ?><br><span class="small muted">Agora com <?= e($sl['who']) ?></span><?php endif; ?>
+                <?php else: ?><span class="tag ok">Em dia</span><?php endif; ?>
+            </dd></div>
+        </dl>
+        <?php if ($sl['since']): ?>
+        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/respondeu')) ?>" style="margin-top:10px">
+            <?= csrf_field() ?><input type="hidden" name="back" value="<?= e(PatientController::ficha($id, 'jornada', 'acompanhamento')) ?>">
+            <button class="btn btn-sm" type="submit">O paciente respondeu</button>
+            <span class="small muted">Encerra o "sem resposta" e o escalonamento.</span>
+        </form>
+        <?php endif; ?>
+        <?php if (!empty($ca['tasks'])): ?>
+        <div class="jr-list" style="margin-top:10px">
+            <?php foreach ($ca['tasks'] as $t): $t['patient'] = $p['name']; $t['phone'] = $p['phone'] ?? null; $t['msg_optin'] = $p['msg_optin'] ?? 0; partial('journey-task-row', ['t' => $t, 'back' => PatientController::ficha($id, 'jornada', 'acompanhamento'), 'showPatient' => false, 'team' => $team]); endforeach; ?>
+        </div>
+        <?php endif; ?>
+        <?php if (!empty($ca['past'])): ?>
+        <details style="margin-top:10px">
+            <summary class="small muted" style="cursor:pointer">Contatos anteriores (<?= count($ca['past']) ?><?= !empty($ca['pastMore']) ? ' mais recentes' : '' ?>)</summary>
+            <div class="jr-list" style="margin-top:6px">
+                <?php foreach ($ca['past'] as $t): $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => PatientController::ficha($id, 'jornada', 'acompanhamento'), 'showPatient' => false, 'team' => $team]); endforeach; ?>
+            </div>
+        </details>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <div class="panel">
         <h3>Plano e prazos</h3>

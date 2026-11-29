@@ -6,7 +6,8 @@ use App\Core\DB;
 /**
  * Jornada do paciente: Renovação e Saída (Atualização 11), Entrada do paciente novo (Atualização 12) e,
  * na Atualização 12.1, aprovação do Gabriel, consulta de retorno com prazo ajustável e "Adiar para…" e, na 12.2,
- * aprovações configuráveis do Gabriel (treino, dossiê e valor da renovação, além do plano e da dieta).
+ * aprovações configuráveis do Gabriel (treino, dossiê e valor da renovação, além do plano e da dieta) e, na 13, o acompanhamento
+ * depois da Entrada: Modo Babá, check-in, contato da rotina, aniversário e escalonamento (ver JourneyCare).
  *
  * A Jornada é uma lista de TAREFAS que o sistema gera sozinho a partir das datas do paciente
  * (vencimento, plano, consultas) e das respostas que o time registra. Cada tarefa tem gatilho, prazo e
@@ -111,7 +112,7 @@ final class Journey
     public const HORIZON_DAYS = 30;
 
     /** Versão das regras de geração das tarefas: quando muda, a primeira visita força uma conciliação (tarefas antigas deixam de valer). */
-    public const RULES = '12.2';
+    public const RULES = '13';
 
     /** Dados de uma tarefa: [título, dica, quem faz]. Aceita as de retorno (retorno_2, retorno_3...) e não quebra com tarefa antiga que não existe mais. */
     public static function meta(string $code): array
@@ -126,13 +127,16 @@ final class Journey
                 'contato',
             ];
         }
+        if (($care = JourneyCare::meta($code)) !== null) {
+            return $care;
+        }
         return [$code !== '' ? 'Tarefa antiga (' . $code . ')' : 'Tarefa', '', 'contato'];
     }
 
     /** A tarefa existe nas regras de hoje (as antigas, como "Agendar a 1ª consulta", não)? */
     public static function known(string $code): bool
     {
-        return isset(self::TASKS[$code]) || self::isRetorno($code);
+        return isset(self::TASKS[$code]) || self::isRetorno($code) || JourneyCare::isCare($code);
     }
 
     /** Tarefa de consulta de retorno (retorno_2, retorno_3...). */
@@ -176,6 +180,9 @@ final class Journey
                 'consulta' => $who('journey_who_consult', 'Gabriel'),
                 'plano'   => $who('journey_who_plan', 'Lara'),
                 'treino'  => $who('journey_who_training', $who('journey_who_consult', 'Gabriel')),
+                'atleta'  => $who('journey_who_athlete', 'Nívia'),
+                'laranja' => $who('journey_who_orange', 'Lara'),
+                'vermelho' => $who('journey_who_red', 'Gabriel'),
             ],
             // aprovações do Gabriel (12.2): ligadas por padrão; "since" = dia em que foram ligadas (não pede aprovação do que já estava pronto)
             'apr' => [
@@ -184,6 +191,16 @@ final class Journey
                 'reajuste' => (string) Settings::get('journey_apr_reajuste', '1') !== '0',
             ],
             'apr_since' => trim((string) Settings::get('journey_apr_since', '')),
+            // acompanhamento depois da Entrada (13): interruptores (ligados por padrão), sábado de referência do check-in e o dia em que foram ligados
+            'care' => [
+                'baba'    => (string) Settings::get('journey_baba_on', '1') !== '0',
+                'routine' => (string) Settings::get('journey_routine_on', '1') !== '0',
+                'niver'   => (string) Settings::get('journey_niver_on', '1') !== '0',
+                'esc'     => (string) Settings::get('journey_esc_on', '1') !== '0',
+            ],
+            'ck_ref'     => trim((string) Settings::get('journey_checkin_ref', '')),
+            'care_since' => trim((string) Settings::get('journey_care_since', '')),
+            'athlete_on' => (string) Settings::get('journey_athlete_on', '1') !== '0',
         ];
     }
 
@@ -224,6 +241,10 @@ final class Journey
             $r = trim((string) ($u['resp_name'] ?? ''));
             if ($r !== '') {
                 return $r;
+            }
+            // sem Responsável na ficha: atleta fica com a pessoa dos Ajustes (Nívia), nas tarefas do Modo Babá e da rotina
+            if (!empty($cfg['athlete_on']) && !empty($u['is_athlete']) && (JourneyCare::isCare($code) || $code === 'entrada_acesso')) {
+                return $cfg['who']['atleta'];
             }
             return $cfg['duty'] !== '' ? $cfg['duty'] : null;
         }
@@ -338,9 +359,10 @@ final class Journey
             "SELECT u.id, u.name, u.status, u.renewal_date, u.plan_id, u.exit_reason, u.exited_on, u.recontact_on,
                     u.responsible_id, CASE WHEN rs.active = 1 THEN rs.name ELSE NULL END AS resp_name,
                     pl.name AS plan_name, pl.duration_days AS dur, pl.consultations_included AS cota, pl.journey_type AS jtype,
-                    pl.with_training AS with_training,
+                    pl.with_training AS with_training, u.birth_date, u.phone, COALESCE(ap.is_athlete, 0) AS is_athlete,
                     (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
                FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id LEFT JOIN responsibles rs ON rs.id = u.responsible_id
+               LEFT JOIN athlete_profiles ap ON ap.user_id = u.id
               WHERE $where ORDER BY u.id",
             $p
         );
@@ -354,16 +376,38 @@ final class Journey
         foreach (DB::all('SELECT user_id, cycle, held_on FROM consultations' . ($only ? ' WHERE user_id = ?' : '') . ' ORDER BY user_id, cycle, held_on, id', $p) as $r) {
             $held[(int) $r['user_id']][(int) $r['cycle']][] = (string) $r['held_on'];
         }
-        return [$users, $cycles, $tasks, $held];
+        // quando a equipe registrou "o paciente respondeu" fora de um contato (encerra o silêncio)
+        $replies = [];
+        foreach (DB::all("SELECT user_id, happened_at FROM journey_events WHERE kind = 'respondeu'" . ($only ? ' AND user_id = ?' : ''), $p) as $r) {
+            $replies[(int) $r['user_id']][] = (string) $r['happened_at'];
+        }
+        return [$users, $cycles, $tasks, $held, $replies];
+    }
+
+    /**
+     * Sábado de referência do check-in (a grade de quem já era paciente) e o dia em que o acompanhamento começou a valer.
+     * Os dois são gravados na primeira conciliação e não mudam sozinhos.
+     */
+    private static function initCare(array $cfg): array
+    {
+        if ($cfg['care_since'] === '') {
+            $cfg['care_since'] = today();
+            Settings::set('journey_care_since', $cfg['care_since']);
+        }
+        if ($cfg['ck_ref'] === '' || JourneyCare::dow($cfg['ck_ref']) !== 6) {
+            $cfg['ck_ref'] = JourneyCare::nextDow(JourneyCare::add(today(), 1), 6);
+            Settings::set('journey_checkin_ref', $cfg['ck_ref']);
+        }
+        return $cfg;
     }
 
     private static function reconcile(?int $only): void
     {
-        $cfg = self::cfg();
-        [$users, $cycles, $tasks, $held] = self::load($only);
+        $cfg = self::initCare(self::cfg());
+        [$users, $cycles, $tasks, $held, $replies] = self::load($only);
         foreach ($users as $u) {
             $id = (int) $u['id'];
-            self::reconcileUser($u, $cfg, $tasks[$id] ?? [], $cycles[$id] ?? [], $held[$id] ?? []);
+            self::reconcileUser($u, $cfg, $tasks[$id] ?? [], $cycles[$id] ?? [], $held[$id] ?? [], $replies[$id] ?? []);
         }
     }
 
@@ -552,7 +596,7 @@ final class Journey
         return $out;
     }
 
-    private static function reconcileUser(array $u, array $cfg, array $mine, array $cycRows, array $heldByCycle): void
+    private static function reconcileUser(array $u, array $cfg, array $mine, array $cycRows, array $heldByCycle, array $replyEvents = []): void
     {
         $uid = (int) $u['id'];
         $cycle = (int) $u['cyc'];
@@ -625,7 +669,18 @@ final class Journey
             }
         }
         $want = array_merge($want, self::approvalWant($cfg, $cyc, $cur));
+        // Modo Babá, check-in, contato da rotina, aniversário e escalonamento (13)
+        $want = array_merge($want, JourneyCare::wanted($u, $cfg, $cyc, $mine, $cur, $replyEvents, $today));
         $horizon = self::addDays($today, self::HORIZON_DAYS);
+        // contato que passou do tempo "vence" sozinho: o próximo já vale (fica na linha do tempo, nunca some em silêncio)
+        foreach ($cur as $code => $t) {
+            if ($t['status'] === 'pending' && JourneyCare::isCare((string) $code) && JourneyCare::isExpired((string) $code, substr((string) $t['due_on'], 0, 10), $today)) {
+                self::setStatus((int) $t['id'], 'skipped', 'Não foi feita no prazo: o próximo contato já vale.');
+                self::log($uid, $cycle, (string) $code, 'tarefa', 'Passou do prazo sem registro: ' . self::meta((string) $code)[0] . ' (prazo ' . fmt_date(substr((string) $t['due_on'], 0, 10)) . ').');
+                $cur[$code]['status'] = 'skipped';
+                unset($want[$code]);
+            }
+        }
 
         // Consulta registrada fecha sozinha a última consulta e os retornos
         foreach (self::autoClose($u, $cur, $held) as $code => $note) {
@@ -671,7 +726,10 @@ final class Journey
         }
         foreach ($cur as $code => $t) {
             if ($t['status'] === 'pending' && !isset($want[$code]) && !isset($entryDone[$code])) {
-                self::setStatus((int) $t['id'], 'skipped', 'Deixou de valer.');
+                if (JourneyCare::isCare((string) $code) && (int) ($t['due_manual'] ?? 0) === 1) {
+                    continue; // contato adiado pela equipe: vale até o novo prazo (e vence se passar dele)
+                }
+                self::setStatus((int) $t['id'], 'skipped', JourneyCare::isCare((string) $code) ? JourneyCare::skipNote((string) $code) : 'Deixou de valer.');
             } elseif ($t['status'] === 'done' && empty($t['done_by']) && in_array($code, self::ENTRY_AUTO, true) && !isset($want[$code]) && !isset($entryDone[$code])) {
                 // fechou sozinha e o dado que a fechou sumiu (consulta apagada): deixa de valer, e volta se o dado voltar
                 self::setStatus((int) $t['id'], 'skipped', 'Deixou de valer.');
@@ -749,8 +807,11 @@ final class Journey
 
     // ------------------------------------------------------------------ ações do time
 
-    /** Conclui uma tarefa. Retorna ['ok' => texto] ou ['err' => texto]. */
-    public static function complete(int $taskId, ?int $by, string $note = ''): array
+    /**
+     * Conclui uma tarefa. Retorna ['ok' => texto] ou ['err' => texto].
+     * $reply = 'yes' ("Respondeu") ou 'no' ("Sem resposta"): vale para os contatos do Modo Babá, da rotina e os check-ins; o escalonamento conta a partir daí.
+     */
+    public static function complete(int $taskId, ?int $by, string $note = '', string $reply = ''): array
     {
         $t = DB::one('SELECT t.*, u.name FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.id = ?', [$taskId]);
         if (!$t) {
@@ -778,6 +839,11 @@ final class Journey
         if ($note === '' && self::isApproval((string) $t['code'])) {
             $note = 'Aprovado';
         }
+        if (JourneyCare::isReplyCode((string) $t['code']) && in_array($reply, ['yes', 'no'], true)) {
+            $note = mb_substr(JourneyCare::replyNote($reply, $note), 0, 255); // "Respondeu." ou "Sem resposta."
+        } else {
+            $reply = '';
+        }
         if ($t['code'] === 'aprovar_reajuste') {
             // aprovar o valor: a proposta passa a "aprovada" (e vira a sugestão do botão Renovar)
             try {
@@ -803,8 +869,19 @@ final class Journey
         } elseif (self::isApproval((string) $t['code'])) {
             $extra = ' Aprovado.';
         } elseif ($t['code'] === 'entrada_acesso') {
-            self::log((int) $t['user_id'], (int) $t['cycle'], null, 'entrada', 'Entrada concluída: acesso confirmado.', $by);
-            $extra = ' A Entrada deste paciente está completa.';
+            $babaTxt = '';
+            $cfg = self::cfg();
+            $pu = self::patientRow((int) $t['user_id']);
+            if (!empty($cfg['care']['baba']) && $pu && self::typeOf($pu['jtype'] ?? null) !== 'escalavel') {
+                $s0 = JourneyCare::babaStart(today());
+                $babaTxt = ' O Modo Babá começa em ' . fmt_date($s0) . ' (' . (JourneyCare::dow($s0) === 2 ? 'terça' : 'sexta') . '-feira): contatos na terça e na sexta, por 4 semanas.';
+            }
+            self::log((int) $t['user_id'], (int) $t['cycle'], null, 'entrada', 'Entrada concluída: acesso confirmado.' . $babaTxt, $by);
+            $extra = ' A Entrada deste paciente está completa.' . $babaTxt;
+        } elseif ($reply === 'yes') {
+            $extra = ' Registrado: o paciente respondeu.';
+        } elseif ($reply === 'no') {
+            $extra = ' Registrado: sem resposta. O escalonamento conta a partir de hoje (4 dias: Suporte; 7 dias: ' . self::cfg()['who']['laranja'] . '; 14 dias: ' . self::cfg()['who']['vermelho'] . ').';
         }
         self::syncUser((int) $t['user_id']); // encadeia a próxima etapa da Entrada
         return ['ok' => 'Tarefa concluída: ' . $t['name'] . '.' . $extra, 'user_id' => (int) $t['user_id']];
@@ -823,6 +900,21 @@ final class Journey
         }
         self::log($userId, (int) $u['cyc'], null, 'nota', 'Observação: ' . $text, $by);
         return ['ok' => 'Observação registrada na linha do tempo.'];
+    }
+
+    /** "O paciente respondeu" fora de um contato (ele escreveu por conta própria): encerra o silêncio e o escalonamento. */
+    public static function patientReplied(int $userId, ?int $by): array
+    {
+        $u = self::patientRow($userId);
+        if (!$u) {
+            return ['err' => 'Paciente não encontrado.'];
+        }
+        if ($u['status'] !== 'active') {
+            return ['err' => 'Este paciente está inativo.'];
+        }
+        self::log($userId, (int) $u['cyc'], null, 'respondeu', 'O paciente respondeu (registrado pela equipe).', $by);
+        self::syncUser($userId);
+        return ['ok' => 'Registrado: ' . $u['name'] . ' respondeu. O escalonamento foi encerrado.', 'user_id' => $userId];
     }
 
     /** Desfaz uma conclusão (erro de clique). Fica na linha do tempo. */
@@ -1669,7 +1761,7 @@ final class Journey
         }
         try {
             DB::run('UPDATE journey_tasks SET assignee = ? WHERE assignee = ?', [$new, $old]);
-            foreach (['journey_who_dossie', 'journey_who_ultima', 'journey_who_contact', 'journey_who_support', 'journey_who_group', 'journey_who_athlete', 'journey_who_approve', 'journey_who_consult', 'journey_who_plan', 'journey_duty'] as $k) {
+            foreach (['journey_who_dossie', 'journey_who_ultima', 'journey_who_contact', 'journey_who_support', 'journey_who_group', 'journey_who_athlete', 'journey_who_approve', 'journey_who_consult', 'journey_who_plan', 'journey_who_training', 'journey_who_orange', 'journey_who_red', 'journey_duty'] as $k) {
                 if (trim((string) Settings::get($k, '')) === $old) {
                     Settings::set($k, $new);
                 }
@@ -1688,7 +1780,7 @@ final class Journey
         if ($cache !== null) {
             return $cache;
         }
-        $cache = ['late' => 0, 'today' => 0, 'due' => 0, 'byWho' => []];
+        $cache = ['late' => 0, 'today' => 0, 'due' => 0, 'byWho' => [], 'esc' => [1 => 0, 2 => 0, 3 => 0]];
         try {
             self::sync(false);
             $t = today();
@@ -1706,6 +1798,13 @@ final class Journey
                 }
             }
             arsort($cache['byWho']);
+            // pacientes sem resposta (escalonamento): tarefas dos níveis amarelo, laranja e vermelho que estão abertas
+            foreach (DB::all("SELECT t.code FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.status = 'pending' AND u.role = 'patient' AND t.code LIKE 'es%'") as $r) {
+                $lvl = JourneyCare::levelOfCode((string) $r['code']);
+                if ($lvl > 0) {
+                    $cache['esc'][$lvl]++;
+                }
+            }
         } catch (\Throwable $e) {
             // sem as tabelas da Jornada (SQL 11 não importado): sem alerta
         }
@@ -1715,7 +1814,7 @@ final class Journey
     /** Tarefas pendentes com dados do paciente, na ordem do prazo. $who vazio = de todos. */
     public static function pending(string $who = ''): array
     {
-        $sql = "SELECT t.*, u.name AS patient, u.phone, pl.name AS plan_name
+        $sql = "SELECT t.*, u.name AS patient, u.phone, u.msg_optin, pl.name AS plan_name
                   FROM journey_tasks t JOIN users u ON u.id = t.user_id LEFT JOIN plans pl ON pl.id = u.plan_id
                  WHERE t.status = 'pending' AND u.role = 'patient'";
         $p = [];
@@ -1806,6 +1905,97 @@ final class Journey
             ];
         }
         usort($rows, fn($a, $b) => [$a['since'], $a['name']] <=> [$b['since'], $b['name']]);
+        return $rows;
+    }
+
+    /**
+     * Aba "Modo Babá": pacientes que estão nas 4 semanas de contato na terça e na sexta (ou começam em breve).
+     * Cada linha: semana, contatos feitos, próximo contato, quem cuida e nível de atenção (sem resposta).
+     */
+    public static function babaList(): array
+    {
+        $cfg = self::cfg();
+        $today = today();
+        [$users, $cycles, $tasks, , $replies] = self::load(null);
+        $rows = [];
+        foreach ($users as $u) {
+            if ($u['status'] !== 'active') {
+                continue;
+            }
+            $id = (int) $u['id'];
+            $cycle = (int) $u['cyc'];
+            $cyc = $cycles[$id][$cycle] ?? null;
+            if (!$cyc || empty($cyc['entry_on'])) {
+                continue;
+            }
+            $mine = $tasks[$id] ?? [];
+            $cur = [];
+            foreach ($mine as $t) {
+                if ((int) $t['cycle'] === $cycle) {
+                    $cur[$t['code']] = $t;
+                }
+            }
+            $pn = JourneyCare::panel($u, $cfg, $cyc, $mine, $cur, $replies[$id] ?? [], $today);
+            if (!in_array($pn['baba']['state'], ['soon', 'active'], true)) {
+                continue;
+            }
+            $nextTask = null;
+            foreach ($cur as $code => $t) {
+                if (JourneyCare::kind((string) $code) === 'bb' && $t['status'] === 'pending' && ($nextTask === null || (string) $t['due_on'] < (string) $nextTask['due_on'])) {
+                    $nextTask = $t;
+                }
+            }
+            $rows[] = [
+                'id' => $id, 'name' => $u['name'], 'plan' => $u['plan_name'], 'baba' => $pn['baba'], 'silence' => $pn['silence'],
+                'checkin' => $pn['checkin']['next'], 'task' => $nextTask,
+                'who' => $nextTask['assignee'] ?? self::whoFor('bb1', $u, $cfg),
+            ];
+        }
+        usort($rows, fn($a, $b) => [$a['baba']['start'], $a['name']] <=> [$b['baba']['start'], $b['name']]);
+        return $rows;
+    }
+
+    /**
+     * Aba "Sem resposta": pacientes cujo último contato registrado foi "Sem resposta" (e ninguém registrou que responderam depois).
+     * Nível: amarelo (4 dias), laranja (7) e vermelho (14), contados do primeiro "Sem resposta".
+     */
+    public static function silentList(): array
+    {
+        $cfg = self::cfg();
+        $today = today();
+        [$users, , $tasks, , $replies] = self::load(null);
+        $rows = [];
+        foreach ($users as $u) {
+            if ($u['status'] !== 'active') {
+                continue;
+            }
+            $id = (int) $u['id'];
+            $mine = $tasks[$id] ?? [];
+            $E = JourneyCare::silenceStart($mine, $replies[$id] ?? []);
+            if ($E === null) {
+                continue;
+            }
+            $days = max(0, JourneyCare::diff($today, $E));
+            $lvl = JourneyCare::level($days);
+            $lastAt = null;
+            $open = [];
+            foreach ($mine as $t) {
+                if (JourneyCare::replyOf($t) !== null && !empty($t['done_at']) && ($lastAt === null || (string) $t['done_at'] > $lastAt)) {
+                    $lastAt = (string) $t['done_at'];
+                }
+                if ($t['status'] === 'pending' && JourneyCare::kind((string) $t['code']) === 'es') {
+                    $open[] = $t;
+                }
+            }
+            usort($open, fn($a, $b) => JourneyCare::levelOfCode((string) $b['code']) <=> JourneyCare::levelOfCode((string) $a['code']));
+            $key = [0 => null, 1 => 'suporte', 2 => 'laranja', 3 => 'vermelho'][$lvl];
+            $rows[] = [
+                'id' => $id, 'name' => $u['name'], 'plan' => $u['plan_name'], 'phone' => $u['phone'] ?? null, 'since' => $E, 'days' => $days, 'level' => $lvl,
+                'who' => $key ? $cfg['who'][$key] : null, 'resp' => $u['resp_name'], 'last' => $lastAt ? substr($lastAt, 0, 10) : null,
+                'open' => $open, 'phoneUrl' => !empty($u['phone']) ? wa_phone_url((string) $u['phone']) : null,
+            ];
+        }
+        usort($rows, fn($a, $b) => [$b['days'], $a['name']] <=> [$a['days'], $b['name']]);
         return $rows;
     }
 
@@ -1935,10 +2125,15 @@ final class Journey
         $lc = ($withConsults && $u) ? self::lastConsult($cyc, $R, (int) $u['dur'], $cota, $held) : ['date' => null, 'source' => null];
         $allTasks = DB::all('SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? ORDER BY due_on, id', [$userId, $cycle]);
         $tasks = [];
+        $careTasks = [];
         $entryByCode = [];
         foreach ($allTasks as $t) {
             if (!self::known((string) $t['code'])) {
                 continue; // tarefa de uma regra antiga (ex.: "Agendar a 1ª consulta"): não aparece mais
+            }
+            if (JourneyCare::isCare((string) $t['code'])) {
+                $careTasks[] = $t; // Modo Babá, check-in, rotina, aniversário e escalonamento ficam no painel Acompanhamento
+                continue;
             }
             if (in_array($t['code'], self::ENTRY_CODES, true)) {
                 $entryByCode[$t['code']] = $t;
@@ -1987,7 +2182,25 @@ final class Journey
             'by' => $cyc['value_by'] ?? null, 'note' => $cyc['value_note'] ?? null,
             'asked_on' => $cyc['value_asked_on'] ?? null, 'decided_on' => $cyc['value_decided_on'] ?? null,
         ];
+        $care = null;
+        if ($u) {
+            $cur = [];
+            foreach ($allTasks as $t) {
+                $cur[$t['code']] = $t;
+            }
+            $mineAll = DB::all('SELECT * FROM journey_tasks WHERE user_id = ?', [$userId]);
+            $replyEv = array_map(fn($r) => (string) $r['happened_at'], DB::all("SELECT happened_at FROM journey_events WHERE user_id = ? AND kind = 'respondeu'", [$userId]));
+            $cu = $u + ['birth_date' => null, 'is_athlete' => 0];
+            $care = JourneyCare::panel($cu, $cfg, $cyc ?: null, $mineAll, $cur, $replyEv, today());
+            $pend = array_values(array_filter($careTasks, fn($t) => $t['status'] === 'pending'));
+            $past = array_values(array_filter($careTasks, fn($t) => $t['status'] !== 'pending' && $t['status'] !== 'prior'));
+            usort($past, fn($a, $b) => strcmp((string) $b['due_on'], (string) $a['due_on']));
+            $care['tasks'] = $pend;
+            $care['past'] = array_slice($past, 0, 8);
+            $care['pastMore'] = max(0, count($past) - 8);
+        }
         return [
+            'care' => $care,
             'value' => $value,
             'nextConsult' => $nextConsult,
             'u' => $u, 'cfg' => $cfg, 'cycle' => $cycle, 'cyc' => $cyc, 'type' => $type, 'typeLabel' => self::TYPES[$type],

@@ -438,6 +438,7 @@ a.kpi:hover { border-color: var(--ink); }
 .tag.warn { color: var(--warn); background: var(--warn-bg); border-color: #EBD08E; }
 .tag.ok { color: var(--ok); background: var(--ok-bg); border-color: #B9DEC6; }
 .tag.bad { color: var(--bad); background: var(--bad-bg); border-color: #F0B9B5; }
+.tag.orange { color: #8A4300; background: #FFEBD6; border-color: #F0C28D; }
 .search { display: flex; gap: 8px; margin-bottom: 14px; }
 .search .input { flex: 1; min-width: 0; }
 .search .btn { white-space: nowrap; flex: none; }
@@ -1360,6 +1361,9 @@ p.kcol-more { margin: 0; cursor: default; }
 .jr-title { font-size: 14.5px; line-height: 1.3; }
 .jr-act { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
 .jr-act .btn { white-space: nowrap; }
+.jr-reply { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.jr-reply .jr-pass { flex-basis: 100%; text-align: right; }
+.jr-reply .jr-pass .input { width: 100%; min-width: 190px; }
 .jr-late { color: var(--bad); }
 .jr-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; margin: 0; }
 .jr-dl dt { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); margin-bottom: 3px; }

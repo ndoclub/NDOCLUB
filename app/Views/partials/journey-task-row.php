@@ -8,6 +8,8 @@
  *  $bulk = mostra a caixinha para passar várias tarefas de uma vez (só na página da Jornada)
  */
 use App\Services\Journey;
+use App\Services\JourneyCare;
+use App\Services\Birthdays;
 
 $meta = Journey::meta((string) $t['code']);
 $due = $t['due_on'] ? substr((string) $t['due_on'], 0, 10) : null;
@@ -21,7 +23,9 @@ $showPatient = !empty($showPatient);
 $team = $team ?? [];
 $bulk = !empty($bulk);
 $manual = (int) ($t['assignee_manual'] ?? 0) === 1;
-$wa = (!empty($t['phone']) && (in_array($t['code'], ['contato_renovacao', 'mensal_msg', 'recontato_pausa', 'entrada_acesso', 'entrada_consulta'], true) || Journey::isRetorno((string) $t['code']))) ? wa_phone_url((string) $t['phone']) : null;
+$careKind = JourneyCare::kind((string) $t['code']); // bb, ck, cm, ct, ni, es (Atualização 13) ou null
+$wa = (!empty($t['phone']) && (in_array($t['code'], ['contato_renovacao', 'mensal_msg', 'recontato_pausa', 'entrada_acesso', 'entrada_consulta'], true) || Journey::isRetorno((string) $t['code']) || $careKind !== null)) ? wa_phone_url((string) $t['phone'], $careKind === 'ni' && !empty($t['patient']) ? Birthdays::message((string) $t['patient']) : '') : null;
+$isReply = JourneyCare::isReplyCode((string) $t['code']);
 $canPostpone = $st === 'pending' && $t['code'] !== 'atualizar_plano';
 $dueKept = $st === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;
 ?>
@@ -33,6 +37,7 @@ $dueKept = $st === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;
         <?php if ($showPatient): ?><a class="jr-patient" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($pid, 'jornada'))) ?>"><?= e($t['patient']) ?></a><?php if (!empty($t['plan_name'])): ?> <span class="small muted">· <?= e($t['plan_name']) ?></span><?php endif; ?><?php endif; ?>
         <strong class="jr-title"><?= e($meta[0]) ?></strong>
         <?php if ($st === 'pending'): ?><span class="small muted jr-hint" title="<?= e($meta[1]) ?>"><?= e($meta[1]) ?></span><?php endif; ?>
+        <?php if ($careKind === 'ni' && $st === 'pending' && array_key_exists('msg_optin', $t)): ?><span class="small"><?= !empty($t['msg_optin']) ? '<span class="tag ok">autorizou mensagens</span>' : '<span class="muted">autorização de mensagens não registrada</span>' ?></span><?php endif; ?>
         <?php if (!empty($t['note']) && $st !== 'pending'): ?><span class="small muted"><?= e($t['note']) ?></span><?php endif; ?>
     </div>
     <div class="jr-due">
@@ -117,6 +122,26 @@ $dueKept = $st === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;
                         <button class="btn btn-ghost btn-sm" type="submit">Pedir ajuste</button>
                     </form>
                 </details>
+            <?php elseif ($isReply): ?>
+                <form class="jr-reply" method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/concluir')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                    <button class="btn btn-sm" type="submit" name="reply" value="yes">Respondeu</button>
+                    <button class="btn btn-ghost btn-sm" type="submit" name="reply" value="no">Sem resposta</button>
+                    <details class="jr-pass">
+                        <summary class="small">Observação…</summary>
+                        <label class="sr-only" for="rn<?= $tid ?>">Observação (opcional)</label>
+                        <input class="input" id="rn<?= $tid ?>" name="note" maxlength="200" placeholder="Opcional">
+                    </details>
+                </form>
+            <?php elseif ($careKind === 'es'): ?>
+                <form method="post" action="<?= e(url('/admin/pacientes/' . $pid . '/jornada/respondeu')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                    <button class="btn btn-sm" type="submit">Paciente respondeu</button>
+                </form>
+                <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/concluir')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                    <button class="btn btn-ghost btn-sm" type="submit">Concluir</button>
+                </form>
             <?php else: ?>
                 <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/concluir')) ?>">
                     <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">

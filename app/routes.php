@@ -84,6 +84,7 @@ $router->post('/admin/pacientes/{id}/jornada/entrada-dia', 'Admin\JourneyControl
 $router->post('/admin/pacientes/{id}/jornada/proxima-consulta', 'Admin\JourneyController@scheduleNext', $A);
 $router->post('/admin/pacientes/{id}/jornada/valor', 'Admin\JourneyController@proposeValue', $A);
 $router->post('/admin/pacientes/{id}/jornada/valor/retirar', 'Admin\JourneyController@withdrawValue', $A);
+$router->post('/admin/pacientes/{id}/jornada/respondeu', 'Admin\JourneyController@patientReplied', $A);
 $router->post('/admin/pacientes/responsavel', 'Admin\PatientController@assign', $A);
 
 // Importação de pacientes por planilha (modelo oficial NDO). Nada é salvo antes do "Confirmar".

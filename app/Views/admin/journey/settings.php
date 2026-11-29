@@ -1,8 +1,10 @@
 <?php
-/** Ajustes da Jornada do paciente (Atualizações 11, 12, 12.1 e 12.2). Os números padrão são os do documento do Gabriel. */
+/** Ajustes da Jornada do paciente (Atualizações 11, 12, 12.1, 12.2 e 13). Os números padrão são os do documento do Gabriel. */
 $v = fn(string $k, $d) => old($k, (string) $d);
 // interruptor ligado: o que veio do formulário (se deu erro) ou o que está salvo
 $apr = fn(string $k): bool => !empty($GLOBALS['NDO_OLD']) ? !empty(old('apr_' . $k)) : !empty($cfg['apr'][$k]);
+$care = fn(string $k): bool => !empty($GLOBALS['NDO_OLD']) ? !empty(old('care_' . $k)) : ($k === 'athlete' ? !empty($cfg['athlete_on']) : !empty($cfg['care'][$k]));
+$refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::nextDow(\App\Services\JourneyCare::add(today(), 1), 6);
 ?>
 <div class="page-head"><h2>Ajustes da Jornada</h2><a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/jornada')) ?>">Voltar à Jornada</a></div>
 <form method="post" action="<?= e(url('/admin/jornada/ajustes')) ?>" style="max-width:760px">
@@ -75,6 +77,31 @@ $apr = fn(string $k): bool => !empty($GLOBALS['NDO_OLD']) ? !empty(old('apr_' . 
                 <p class="hint">Quando o dossiê é concluído, antes da última consulta.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="apr_reajuste" value="1"<?= $apr('reajuste') ? ' checked' : '' ?>><span>Valor da renovação</span></label>
                 <p class="hint">A equipe envia o valor proposto na ficha (aba Jornada); só depois de aprovado ele aparece como sugestão no Renovar.</p></div>
+        </div>
+    </div>
+
+    <div class="panel" id="acompanhamento">
+        <h3>Acompanhamento depois da Entrada</h3>
+        <p class="muted small" style="margin-top:0">Modo Babá, check-in, contato da semana, aniversário e quem não responde. O sistema só cria o lembrete: quem faz o contato é a equipe, pelo WhatsApp, e registra se o paciente respondeu. Ao <strong>ligar</strong> um item, ele só vale daqui para frente (não cria tarefa do passado).</p>
+        <input type="hidden" name="care_present" value="1">
+        <div class="form-grid">
+            <div class="field"><label class="checkbox"><input type="checkbox" name="care_baba" value="1"<?= $care('baba') ? ' checked' : '' ?>><span>Modo Babá de entrada</span></label>
+                <p class="hint">Paciente novo (ou que voltou): 8 contatos em 4 semanas, na terça e na sexta, a partir da primeira terça ou sexta depois da confirmação do acesso (D+1). Quem renova não passa por ele; o Escalável também não.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="care_routine" value="1"<?= $care('routine') ? ' checked' : '' ?>><span>Check-in quinzenal e contato da semana</span></label>
+                <p class="hint">Depois do Modo Babá: check-in no sábado de 14 em 14 dias (o primeiro, entre 9 e 15 dias depois da liberação do plano) e um contato na sexta nas semanas sem check-in. No Escalável, só um check-in por mês.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="care_niver" value="1"<?= $care('niver') ? ' checked' : '' ?>><span>Mensagem de aniversário como tarefa</span></label>
+                <p class="hint">Vira tarefa no dia do aniversário (a mensagem pronta é a de Aniversariantes). A tarefa mostra se o paciente autorizou receber mensagens.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="care_esc" value="1"<?= $care('esc') ? ' checked' : '' ?>><span>Escalonar quem não responde</span></label>
+                <p class="hint">Sem resposta há 4 dias: <?= e($cfg['who']['suporte']) ?>. Há 7 dias: <?= e($cfg['who']['laranja']) ?> (às quintas-feiras). Há 14 dias: <?= e($cfg['who']['vermelho']) ?>. Acaba quando alguém registra que o paciente respondeu.</p></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" name="care_athlete" value="1"<?= $care('athlete') ? ' checked' : '' ?>><span>Atletas com a responsável dos atletas</span></label>
+                <p class="hint">Contatos dos atletas vão para a pessoa abaixo, a menos que a ficha já tenha um Responsável.</p></div>
+        </div>
+        <div class="form-grid">
+            <div class="field"><label for="who_atleta">Atletas: quem faz os contatos</label><input class="input" id="who_atleta" name="who_atleta" list="team-names" maxlength="40" value="<?= e($v('who_atleta', $cfg['who']['atleta'])) ?>" required></div>
+            <div class="field"><label for="who_laranja">Sem resposta há 7 dias</label><input class="input" id="who_laranja" name="who_laranja" list="team-names" maxlength="40" value="<?= e($v('who_laranja', $cfg['who']['laranja'])) ?>" required></div>
+            <div class="field"><label for="who_vermelho">Sem resposta há 14 dias</label><input class="input" id="who_vermelho" name="who_vermelho" list="team-names" maxlength="40" value="<?= e($v('who_vermelho', $cfg['who']['vermelho'])) ?>" required></div>
+            <div class="field"><label for="ck_ref">Sábado de referência do check-in</label><input class="input" type="date" id="ck_ref" name="ck_ref" value="<?= e($v('ck_ref', $refShown)) ?>" required>
+                <p class="hint">Só vale para quem já era paciente antes do sistema: o check-in cai neste sábado e de 14 em 14 dias. Precisa ser um sábado. Quem já fez um check-in segue a própria sequência.</p></div>
         </div>
     </div>
 
