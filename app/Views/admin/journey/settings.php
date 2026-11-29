@@ -88,13 +88,13 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_baba" value="1"<?= $care('baba') ? ' checked' : '' ?>><span>Modo Babá de entrada</span></label>
                 <p class="hint">Paciente novo (ou que voltou): 8 contatos em 4 semanas, na terça e na sexta, a partir da primeira terça ou sexta depois da confirmação do acesso (D+1). Quem renova não passa por ele; o Escalável também não.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_routine" value="1"<?= $care('routine') ? ' checked' : '' ?>><span>Check-in quinzenal e contato da semana</span></label>
-                <p class="hint">Depois do Modo Babá: check-in no sábado de 14 em 14 dias (o primeiro, entre 9 e 15 dias depois da liberação do plano) e um contato na sexta nas semanas sem check-in. No Escalável, só um check-in por mês.</p></div>
+                <p class="hint">Depois do Modo Babá: check-in no sábado de 14 em 14 dias (o primeiro, entre 9 e 15 dias depois da liberação do plano) e um contato na sexta nas semanas sem check-in. No Escalável é igual, mas o segundo sábado (30 dias) é a reavaliação com fotos, e ele não passa pelo Modo Babá.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_niver" value="1"<?= $care('niver') ? ' checked' : '' ?>><span>Mensagem de aniversário como tarefa</span></label>
                 <p class="hint">Vira tarefa no dia do aniversário (a mensagem pronta é a de Aniversariantes). A tarefa mostra se o paciente autorizou receber mensagens.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_esc" value="1"<?= $care('esc') ? ' checked' : '' ?>><span>Escalonar quem não responde</span></label>
                 <p class="hint">Sem resposta há 4 dias: <?= e($cfg['who']['suporte']) ?>. Há 7 dias: <?= e($cfg['who']['laranja']) ?> (às quintas-feiras). Há 14 dias: <?= e($cfg['who']['vermelho']) ?>. Acaba quando alguém registra que o paciente respondeu.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_athlete" value="1"<?= $care('athlete') ? ' checked' : '' ?>><span>Atletas com a responsável dos atletas</span></label>
-                <p class="hint">Contatos dos atletas vão para a pessoa abaixo, a menos que a ficha já tenha um Responsável.</p></div>
+                <p class="hint">Os contatos dos atletas (Modo Babá, check-in, contato da sexta e confirmação D+1) vão sempre para a pessoa abaixo, mesmo que a ficha tenha um Responsável: ela vê como foram os treinos e as provas do fim de semana e combina a semana seguinte. Desligado, volta o Responsável da ficha.</p></div>
         </div>
         <div class="form-grid">
             <div class="field"><label for="who_atleta">Atletas: quem faz os contatos</label><input class="input" id="who_atleta" name="who_atleta" list="team-names" maxlength="40" value="<?= e($v('who_atleta', $cfg['who']['atleta'])) ?>" required></div>

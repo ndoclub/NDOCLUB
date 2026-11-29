@@ -1368,6 +1368,7 @@ p.kcol-more { margin: 0; cursor: default; }
 .jr-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; margin: 0; }
 .jr-dl dt { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); margin-bottom: 3px; }
 .jr-dl dd { margin: 0; font-size: 15px; }
+.jr-dl .jr-wide { grid-column: 1 / -1; }
 .jr-inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .jr-inline .field { flex: 1 1 220px; margin-bottom: 0; }
 .jr-exit > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
@@ -1397,6 +1398,21 @@ a.st-warn { text-decoration: none; }
 .jr-bulkbar select { width: auto; min-width: 200px; }
 .chip-late { color: var(--bad); font-weight: 700; font-size: 12.5px; margin-left: 4px; }
 .jr-prog { width: 110px; height: 10px; vertical-align: middle; accent-color: var(--ink); }
+/* Atualização 13.1: calendário dos 8 contatos do Modo Babá */
+.jr-cal { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 12px; }
+.jr-cal-wk { color: var(--mute); font-weight: 700; white-space: nowrap; }
+.jr-ct { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: baseline; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--card); line-height: 1.3; }
+.jr-ct em { font-style: normal; color: var(--mute); }
+.jr-ct-yes { border-color: var(--ok); background: var(--ok-bg); }
+.jr-ct-yes em, .jr-ct-no em { color: inherit; font-weight: 700; }
+.jr-ct-yes { color: var(--ok); }
+.jr-ct-no { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.jr-ct-late { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.jr-ct-late em { color: inherit; font-weight: 700; }
+.jr-ct-today { border-color: var(--ink); font-weight: 700; }
+.jr-ct-today em { color: var(--ink); }
+.jr-ct-future, .jr-ct-missed, .jr-ct-skipped { border-style: dashed; color: var(--mute); }
+@media (max-width: 640px) { .jr-cal { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jr-cal-wk { grid-column: 1 / -1; margin-top: 2px; } .jr-ct { white-space: nowrap; } }
 .jr-tl { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .jr-tl li { font-size: 14px; line-height: 1.4; padding-left: 12px; border-left: 3px solid var(--line-strong); }
 /* Renovações e Vencidos no celular/tablet: cada paciente vira um cartão (os botões nunca ficam escondidos à direita) */
@@ -1409,7 +1425,7 @@ a.st-warn { text-decoration: none; }
     .jr-tbl .tbl tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
     .jr-tbl .tbl tr:hover td { background: none; }
     .jr-tbl .tbl td { display: block; padding: 0; border: 0; background: none; min-width: 0; }
-    .jr-tbl .tbl td:first-child, .jr-tbl .tbl td:last-child { grid-column: 1 / -1; }
+    .jr-tbl .tbl td:first-child, .jr-tbl .tbl td:last-child, .jr-tbl .tbl td.jr-cal-cell { grid-column: 1 / -1; }
     .jr-tbl .tbl td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
     .jr-tbl .tbl td:first-child::before { display: none; }
     .jr-tbl .jr-act { justify-content: flex-start; }

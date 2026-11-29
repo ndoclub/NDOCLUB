@@ -78,7 +78,7 @@ $next = $j['nextConsult'] ?? null;
     <div class="panel" id="acompanhamento">
         <h3>Acompanhamento</h3>
         <dl class="jr-dl">
-            <div><dt>Modo Babá</dt><dd>
+            <div class="jr-wide"><dt>Modo Babá</dt><dd>
                 <?php if (empty($cfg['care']['baba'])): ?><span class="muted">Desligado nos Ajustes</span>
                 <?php elseif ($bb['state'] === 'active'): ?><span class="tag ok">Semana <?= (int) $bb['week'] ?> de 4</span> <span class="small muted"><?= (int) $bb['done'] ?> de <?= (int) $bb['total'] ?> contatos · até <?= e(fmt_date($bb['end'])) ?></span>
                 <?php elseif ($bb['state'] === 'soon'): ?><span class="tag">Começa em <?= e(fmt_date($bb['start'])) ?></span> <span class="small muted">até <?= e(fmt_date($bb['end'])) ?></span>
@@ -86,15 +86,19 @@ $next = $j['nextConsult'] ?? null;
                 <?php elseif ($bb['state'] === 'wait'): ?><span class="muted">Aguardando a confirmação do acesso</span>
                 <?php else: ?><span class="muted">Não se aplica</span><?php endif; ?>
                 <?php if (!empty($cfg['care']['baba']) && $bb['why'] !== ''): ?><br><span class="small muted"><?= e($bb['why']) ?></span><?php endif; ?>
+                <?php if (!empty($cfg['care']['baba']) && !empty($bb['contacts'])): partial('care-baba-calendar', ['contacts' => $bb['contacts']]); ?>
+                    <span class="small muted">Em Tarefas, cada contato aparece 7 dias antes ("Em breve" aqui).</span>
+                <?php endif; ?>
             </dd></div>
-            <div><dt><?= $ck['kind'] === 'mo' ? 'Check-in mensal' : 'Check-in quinzenal' ?></dt><dd>
+            <div><dt>Check-in quinzenal<?= !empty($ck['escalavel']) ? ' e reavaliação' : '' ?></dt><dd>
                 <?php if (empty($cfg['care']['routine'])): ?><span class="muted">Desligado nos Ajustes</span>
-                <?php elseif ($ck['next']): ?><?= e(fmt_date($ck['next'])) ?> <span class="small muted">(sábado, 9h)</span>
+                <?php elseif ($ck['next']): ?><?= $ck['reav'] ? '<strong>Reavaliação com fotos</strong> ' : '' ?><?= e(fmt_date($ck['next'])) ?> <span class="small muted">(sábado, 9h)</span>
                 <?php else: ?><span class="muted">-</span><?php endif; ?>
+                <?php if (!empty($ck['escalavel'])): ?><br><span class="small muted">Escalável: um sábado é check-in e o seguinte (30 dias) é a reavaliação com fotos.</span><?php endif; ?>
                 <?php if ($ck['last']): ?><br><span class="small muted">último: <?= e(fmt_date($ck['last'])) ?></span><?php endif; ?>
             </dd></div>
             <?php if ($ck['kind'] === 'bi'): ?>
-            <div><dt>Contato da semana (sexta)</dt><dd><?= !empty($cfg['care']['routine']) && $ca['contact']['next'] ? e(fmt_date($ca['contact']['next'])) : '<span class="muted">-</span>' ?><br><span class="small muted">só nas semanas sem check-in e depois do Modo Babá</span></dd></div>
+            <div><dt>Contato da semana (sexta)</dt><dd><?= !empty($cfg['care']['routine']) && $ca['contact']['next'] ? e(fmt_date($ca['contact']['next'])) : '<span class="muted">-</span>' ?><br><span class="small muted">só nas semanas sem check-in<?= empty($ck['escalavel']) ? ' e depois do Modo Babá' : '' ?></span></dd></div>
             <?php endif; ?>
             <div><dt>Resposta</dt><dd>
                 <?php if ($sl['since']): ?><span class="tag <?= $sl['level'] > 0 ? e($lvlTag[$sl['level']]) : 'warn' ?>">Sem resposta há <?= (int) $sl['days'] ?> <?= $sl['days'] === 1 ? 'dia' : 'dias' ?></span>

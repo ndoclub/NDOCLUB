@@ -153,7 +153,7 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
     <?php endif; ?>
 
 <?php elseif ($aba === 'baba'): ?>
-    <p class="muted small" style="margin:0 0 12px">Pacientes nas <strong>4 semanas do Modo Babá</strong> (ou que começam em breve): 8 contatos, na terça e na sexta, a partir da primeira terça ou sexta depois da confirmação do acesso. Em cada contato, registre se o paciente <strong>respondeu</strong> ou não. Quem renova e quem é do Escalável não entra aqui.</p>
+    <p class="muted small" style="margin:0 0 12px">Pacientes nas <strong>4 semanas do Modo Babá</strong> (ou que começam em breve): 8 contatos, na terça e na sexta, a partir da primeira terça ou sexta depois da confirmação do acesso. Em cada contato, registre se o paciente <strong>respondeu</strong> ou não. Quem renova e quem é do Escalável não entra aqui. A lista de <strong>Tarefas</strong> mostra cada contato só <strong>7 dias antes</strong> ("Em breve" aqui); o calendário mostra os 8 de uma vez.</p>
     <?php if (!$cfg['care']['baba']): ?>
         <div class="panel"><p class="muted" style="margin:0">O Modo Babá está desligado. Para ligar: <a href="<?= e(url('/admin/jornada/ajustes#acompanhamento')) ?>">Ajustes da Jornada</a>.</p></div>
     <?php elseif (!$baba): ?>
@@ -166,7 +166,7 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
                 <tr>
                     <td data-label="Paciente"><a href="<?= e(url(PatientController::ficha((int) $r['id'], 'jornada', 'acompanhamento'))) ?>"><strong><?= e($r['name']) ?></strong></a><br><span class="small muted"><?= e($r['plan'] ?? '-') ?></span></td>
                     <td data-label="Onde está"><?php if ($b['state'] === 'soon'): ?><span class="tag">Começa em <?= e(fmt_date($b['start'])) ?></span><?php else: ?><span class="tag ok">Semana <?= (int) $b['week'] ?> de 4</span><?php endif; ?><br><span class="small muted">até <?= e(fmt_date($b['end'])) ?></span></td>
-                    <td data-label="Contatos"><progress class="jr-prog" max="<?= (int) $b['total'] ?>" value="<?= (int) $b['done'] ?>"></progress> <span class="small"><?= (int) $b['done'] ?> de <?= (int) $b['total'] ?></span></td>
+                    <td class="jr-cal-cell" data-label="Contatos"><progress class="jr-prog" max="<?= (int) $b['total'] ?>" value="<?= (int) $b['done'] ?>"></progress> <span class="small"><?= (int) $b['done'] ?> de <?= (int) $b['total'] ?></span><?php partial('care-baba-calendar', ['contacts' => $b['contacts']]); ?></td>
                     <td class="small" data-label="Próximo contato"><?php if ($ntDue): $late = $ntDue < today(); ?><?= $late ? '<span class="jr-late">' : '' ?><?= e(fmt_date($ntDue)) ?><?= $late ? '</span>' : '' ?><br><span class="muted"><?= e($r['who'] ?: 'Sem responsável') ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
                     <td data-label="Resposta"><?php if ($sl['level'] > 0): ?><span class="tag <?= e($lvlTag[$sl['level']]) ?>">Sem resposta há <?= (int) $sl['days'] ?> dias</span><?php elseif ($sl['since']): ?><span class="tag warn">Sem resposta</span><?php else: ?><span class="muted small">Em dia</span><?php endif; ?></td>
                     <td class="small" data-label="1º check-in"><?= $r['checkin'] ? e(fmt_date($r['checkin'])) : '<span class="muted">-</span>' ?></td>

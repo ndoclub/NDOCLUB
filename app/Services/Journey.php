@@ -238,13 +238,14 @@ final class Journey
     {
         $key = self::meta($code)[2] ?? 'contato';
         if ($key === 'cuidador') {
+            // atleta: SEMPRE a pessoa dos Ajustes (Nívia), mesmo com Responsável na ficha. Ela vê como foram os treinos e as provas do
+            // fim de semana e deixa combinada a semana seguinte (Modo Babá, check-in, contato da sexta e confirmação D+1)
+            if (!empty($cfg['athlete_on']) && !empty($u['is_athlete']) && (JourneyCare::isCare($code) || $code === 'entrada_acesso')) {
+                return $cfg['who']['atleta'];
+            }
             $r = trim((string) ($u['resp_name'] ?? ''));
             if ($r !== '') {
                 return $r;
-            }
-            // sem Responsável na ficha: atleta fica com a pessoa dos Ajustes (Nívia), nas tarefas do Modo Babá e da rotina
-            if (!empty($cfg['athlete_on']) && !empty($u['is_athlete']) && (JourneyCare::isCare($code) || $code === 'entrada_acesso')) {
-                return $cfg['who']['atleta'];
             }
             return $cfg['duty'] !== '' ? $cfg['duty'] : null;
         }

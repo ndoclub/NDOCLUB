@@ -8,7 +8,8 @@ namespace App\Services;
  *    DEPOIS da confirmação de acesso (D+1). Só paciente com Entrada aberta (novo, que voltou ou aberta pela equipe) e plano
  *    que não é o Escalável. Quem renova não passa de novo.
  *  - CHECK-IN: sábado, às 9h, um sábado sim e um não (de 14 em 14 dias). O primeiro é o sábado que cair de 9 a 15 dias depois da
- *    liberação do plano; quem já era paciente segue a grade do sábado de referência (Ajustes). Escalável: check-in mensal.
+ *    liberação do plano; quem já era paciente segue a grade do sábado de referência (Ajustes). No Escalável o segundo check-in
+ *    (a cada 30 dias, de 28 em 28 dias na grade) é a REAVALIAÇÃO COM FOTOS.
  *  - ROTINA (fase 3): depois do Modo Babá, contato na sexta das semanas SEM check-in (nunca os dois na mesma semana).
  *  - ANIVERSÁRIO: tarefa no dia (a mensagem pronta é a mesma da tela Aniversários).
  *  - ESCALONAMENTO: sem resposta há 4 dias (Suporte), 7 dias (Lara, às quintas) e 14 dias (Gabriel). O sistema só sabe que o paciente
@@ -22,7 +23,7 @@ namespace App\Services;
  * Códigos das tarefas (cabem em journey_tasks.code, 24 letras):
  *   bb1..bb8      Modo Babá, contato N de 8
  *   ck_AAAAMMDD   check-in quinzenal (o dia do sábado da grade)
- *   cm_AAAAMMDD   check-in mensal (Escalável)
+ *   cm_AAAAMMDD   reavaliação com fotos (Escalável: um sábado sim, outro não, no lugar do check-in)
  *   ct_AAAAMMDD   contato de sexta da rotina
  *   ni_AAAA       mensagem de aniversário do ano
  *   es1_AAAAMMDD, es2_..., es3_...   escalonamento (amarelo, laranja, vermelho); a data é o início do silêncio
@@ -34,7 +35,8 @@ final class JourneyCare
     /** Terça (2) e sexta (5), no padrão ISO (segunda = 1). */
     public const BABA_DOWS = [2, 5];
     public const CHECKIN_DAYS = 14;
-    public const MONTHLY_DAYS = 30;
+    /** Reavaliação com fotos do Escalável: a cada 2 check-ins (28 dias na grade, o "mês" do Gabriel). */
+    public const REAV_DAYS = 28;
     /** Tarefa recorrente só nasce até tantos dias à frente. */
     public const AHEAD = 7;
     /** Dias depois do prazo em que cada tarefa recorrente "vence" sozinha (o próximo já vale). */
@@ -140,7 +142,7 @@ final class JourneyCare
             case 'ck':
                 return ['Check-in quinzenal (sábado, 9h)', 'Um sábado sim, um não, às 9h. Conferir as respostas do paciente e ajustar o plano se o check-in pedir. Registre se o paciente respondeu.', 'cuidador'];
             case 'cm':
-                return ['Check-in mensal (Escalável)', 'Formulário com fotos e atualização da dieta. Registre se o paciente respondeu.', 'plano'];
+                return ['Reavaliação com fotos (30 dias)', 'Escalável: a cada 30 dias, no lugar do check-in de sábado. Formulário com fotos e atualização da dieta. Registre se o paciente respondeu.', 'plano'];
             case 'ct':
                 return ['Contato da semana (sexta)', 'Nas semanas sem check-in o contato é na sexta: como está indo? Alguma dúvida ou algo a ajustar? Registre se o paciente respondeu.', 'cuidador'];
             case 'ni':
@@ -307,19 +309,50 @@ final class JourneyCare
         return ($t && ($t['status'] ?? '') === 'done' && !empty($t['done_at'])) ? substr((string) $t['done_at'], 0, 10) : null;
     }
 
-    /** O maior dia de grade entre as tarefas de um tipo (ck ou cm), de todos os ciclos; null se não há nenhuma. */
-    private static function lastGridDay(array $mine, string $kind): ?string
+    /** O maior sábado de check-in entre as tarefas (ck ou cm), de todos os ciclos; null se não há nenhum. */
+    private static function lastGridDay(array $mine): ?string
     {
         $last = null;
         foreach ($mine as $t) {
-            if (self::kind((string) $t['code']) === $kind) {
+            if (in_array(self::kind((string) $t['code']), ['ck', 'cm'], true)) {
                 $d = self::codeDate((string) $t['code']);
-                if ($d !== null && ($last === null || $d > $last)) {
+                if ($d !== null && self::dow($d) === 6 && ($last === null || $d > $last)) {
                     $last = $d;
                 }
             }
         }
         return $last;
+    }
+
+    /**
+     * Escalável: o sábado de uma reavaliação com fotos. As reavaliações caem de 28 em 28 dias (um check-in sim, o seguinte é a reavaliação).
+     * Na Entrada, o 2º check-in. Para quem já era paciente (ou renovou), segue a última reavaliação que já existe; sem nenhuma,
+     * o 2º check-in da grade contado do começo do plano.
+     */
+    private static function reavAnchor(array $mine, string $base, bool $entry, ?string $planStart): string
+    {
+        if ($entry) {
+            return self::add($base, self::CHECKIN_DAYS);
+        }
+        $last = null;
+        foreach ($mine as $t) {
+            if (self::kind((string) $t['code']) === 'cm') {
+                $d = self::codeDate((string) $t['code']);
+                if ($d !== null && self::dow($d) === 6 && self::diff($d, $base) % self::CHECKIN_DAYS === 0 && ($last === null || $d > $last)) {
+                    $last = $d;
+                }
+            }
+        }
+        if ($last !== null) {
+            return $last;
+        }
+        return self::nextOnGrid($base, self::CHECKIN_DAYS, false, self::add($planStart ?? $base, 23));
+    }
+
+    /** Este sábado da grade é uma reavaliação com fotos? (só o Escalável) */
+    public static function isReav(array $x, string $d): bool
+    {
+        return !empty($x['reav']) && self::diff($d, (string) $x['reav']) % self::REAV_DAYS === 0;
     }
 
     private static function codeExists(array $mine, string $code, ?string $status = null): bool
@@ -336,7 +369,8 @@ final class JourneyCare
      * O que vale para este paciente agora: plano, Entrada, Modo Babá e a grade de check-in.
      * $cur = tarefas do ciclo atual por código; $mine = todas as tarefas do paciente.
      * Retorna: type, R (vencimento), planStart, entry, acc (dia da confirmação de acesso), rel (dia da liberação), S (1º contato do Modo Babá),
-     * mode ('bi' = check-in quinzenal, 'mo' = mensal do Escalável, null = sem check-in), base, forward (a grade só vale daqui para frente).
+     * mode ('bi' = check-in quinzenal; null = sem check-in), base, forward (a grade só vale daqui para frente),
+     * reav (sábado âncora da reavaliação com fotos do Escalável; null nos outros planos).
      */
     public static function context(array $u, array $cfg, ?array $cyc, array $mine, array $cur): array
     {
@@ -351,30 +385,25 @@ final class JourneyCare
         $mode = null;
         $base = null;
         $forward = true;
+        $reav = null;
         if ($plan) {
-            if ($type === 'escalavel') {
-                $mode = 'mo';
-                if ($entry) {
-                    $base = $rel !== null ? self::add($rel, self::MONTHLY_DAYS) : null;
-                } else {
-                    $base = self::lastGridDay($mine, 'cm') ?? self::add($planStart, self::MONTHLY_DAYS);
-                }
-            } else {
-                $mode = 'bi';
-                if ($entry) {
-                    // o sábado que cair de 9 a 15 dias depois da liberação do plano
-                    $base = $rel !== null ? self::nextDow(self::add($rel, 9), 6) : null;
-                } elseif (($last = self::lastGridDay($mine, 'ck')) !== null) {
-                    $base = $last;
-                } elseif (!empty($cfg['ck_ref']) && self::dow((string) $cfg['ck_ref']) === 6) {
-                    $base = (string) $cfg['ck_ref'];
-                    $forward = false; // a grade do sábado de referência vale para trás e para frente
-                }
+            $mode = 'bi';
+            if ($entry) {
+                // o sábado que cair de 9 a 15 dias depois da liberação do plano
+                $base = $rel !== null ? self::nextDow(self::add($rel, 9), 6) : null;
+            } elseif (($last = self::lastGridDay($mine)) !== null) {
+                $base = $last;
+            } elseif (!empty($cfg['ck_ref']) && self::dow((string) $cfg['ck_ref']) === 6) {
+                $base = (string) $cfg['ck_ref'];
+                $forward = false; // a grade do sábado de referência vale para trás e para frente
+            }
+            if ($type === 'escalavel' && $base !== null) {
+                $reav = self::reavAnchor($mine, $base, $entry, $planStart);
             }
         }
         return [
             'type' => $type, 'R' => $R, 'plan' => $plan, 'planStart' => $planStart, 'entry' => $entry,
-            'acc' => $acc, 'rel' => $rel, 'S' => $S, 'mode' => $mode, 'base' => $base, 'forward' => $forward,
+            'acc' => $acc, 'rel' => $rel, 'S' => $S, 'mode' => $mode, 'base' => $base, 'forward' => $forward, 'reav' => $reav,
         ];
     }
 
@@ -391,6 +420,10 @@ final class JourneyCare
             if ($x['S'] !== null) {
                 if ($d < self::add($x['S'], self::BABA_DAYS)) {
                     return false; // ainda no Modo Babá
+                }
+            } elseif ($x['type'] === 'escalavel') {
+                if ($x['rel'] === null || $d <= $x['rel']) {
+                    return false; // o Escalável não tem Modo Babá: o contato da sexta vale depois da liberação do plano
                 }
             } elseif (!empty($cfg['care']['baba']) || $x['rel'] === null || $d <= $x['rel']) {
                 return false; // Modo Babá ligado e ainda sem confirmação de acesso (ou sem liberação)
@@ -471,24 +504,16 @@ final class JourneyCare
             }
         }
 
-        if (!empty($c['routine']) && $x['base'] !== null) {
-            if ($x['mode'] === 'bi') {
-                foreach (self::gridDates($x['base'], self::CHECKIN_DAYS, $x['forward'], $lo('ck'), $hi) as $d) {
-                    if ($d <= $R && $d >= $x['planStart']) {
-                        $put('ck_' . self::nodash($d), $d);
-                    }
+        if (!empty($c['routine']) && $x['base'] !== null && $x['mode'] === 'bi') {
+            foreach (self::gridDates($x['base'], self::CHECKIN_DAYS, $x['forward'], $lo('ck'), $hi) as $d) {
+                if ($d <= $R && $d >= $x['planStart']) {
+                    $put((self::isReav($x, $d) ? 'cm_' : 'ck_') . self::nodash($d), $d);
                 }
-                // contato da rotina: as sextas sem check-in na mesma semana
-                for ($d = $lo('ct'); $d <= $hi; $d = self::add($d, 1)) {
-                    if (self::dow($d) === 5 && self::contactDay($x, $cfg, $d)) {
-                        $put('ct_' . self::nodash($d), $d);
-                    }
-                }
-            } elseif ($x['mode'] === 'mo') {
-                foreach (self::gridDates($x['base'], self::MONTHLY_DAYS, true, $lo('cm'), $hi) as $d) {
-                    if ($d <= $R) {
-                        $put('cm_' . self::nodash($d), $d);
-                    }
+            }
+            // contato da rotina: as sextas sem check-in na mesma semana
+            for ($d = $lo('ct'); $d <= $hi; $d = self::add($d, 1)) {
+                if (self::dow($d) === 5 && self::contactDay($x, $cfg, $d)) {
+                    $put('ct_' . self::nodash($d), $d);
                 }
             }
         }
@@ -514,8 +539,8 @@ final class JourneyCare
         $c = $cfg['care'] ?? [];
         $out = [
             'type' => $x['type'], 'plan' => $x['plan'], 'on' => $c,
-            'baba' => ['state' => 'na', 'why' => '', 'start' => null, 'end' => null, 'week' => null, 'done' => 0, 'total' => self::BABA_CONTACTS, 'next' => null],
-            'checkin' => ['kind' => $x['mode'], 'next' => null, 'last' => null],
+            'baba' => ['state' => 'na', 'why' => '', 'start' => null, 'end' => null, 'week' => null, 'done' => 0, 'total' => self::BABA_CONTACTS, 'next' => null, 'contacts' => []],
+            'checkin' => ['kind' => $x['mode'], 'next' => null, 'last' => null, 'reav' => false, 'escalavel' => $x['type'] === 'escalavel'],
             'contact' => ['next' => null],
             'silence' => ['since' => null, 'days' => 0, 'level' => 0, 'who' => null],
         ];
@@ -535,16 +560,30 @@ final class JourneyCare
             $dates = self::babaDates($S);
             $done = 0;
             $next = null;
+            $contacts = [];
             foreach ($dates as $i => $d) {
                 $t = $cur['bb' . ($i + 1)] ?? null;
+                $due = $t ? substr((string) $t['due_on'], 0, 10) : $d;
                 if ($t && $t['status'] === 'done') {
                     $done++;
-                } elseif ($next === null && $d >= $today) {
+                    $r = self::replyOf($t);
+                    $st = $r === 'yes' ? 'yes' : ($r === 'no' ? 'no' : 'done');
+                } elseif ($t && $t['status'] === 'skipped') {
+                    $st = 'skipped';
+                } elseif ($t && $t['status'] === 'pending') {
+                    $st = $due < $today ? 'late' : ($due === $today ? 'today' : 'open');
+                } else {
+                    $st = $d < $today ? 'missed' : 'future';
+                }
+                if ($next === null && $st !== 'done' && $st !== 'yes' && $st !== 'no' && $d >= $today) {
                     $next = $d;
                 }
+                // n = número do contato (1 a 8); week = semana (1 a 4); state: yes, no, done, skipped, late, today, open, missed, future
+                $contacts[] = ['n' => $i + 1, 'week' => intdiv($i + 2, 2), 'date' => $due, 'state' => $st];
             }
             $out['baba']['done'] = $done;
             $out['baba']['next'] = $next;
+            $out['baba']['contacts'] = $contacts;
             if ($today < $S) {
                 $out['baba']['state'] = 'soon';
             } elseif ($today <= $end) {
@@ -555,22 +594,16 @@ final class JourneyCare
             }
         }
         // Check-in e contato
-        if ($x['base'] !== null && $x['R'] !== null && $x['R'] >= $today) {
-            if ($x['mode'] === 'bi') {
-                $n = self::nextOnGrid($x['base'], self::CHECKIN_DAYS, $x['forward'], $today);
-                if ($n <= $x['R']) {
-                    $out['checkin']['next'] = $n;
-                }
-                for ($i = 0, $d = $today; $i < 60; $i++, $d = self::add($d, 1)) {
-                    if (self::dow($d) === 5 && self::contactDay($x, $cfg, $d)) {
-                        $out['contact']['next'] = $d;
-                        break;
-                    }
-                }
-            } elseif ($x['mode'] === 'mo') {
-                $n = self::nextOnGrid($x['base'], self::MONTHLY_DAYS, true, $today);
-                if ($n <= $x['R']) {
-                    $out['checkin']['next'] = $n;
+        if ($x['base'] !== null && $x['R'] !== null && $x['R'] >= $today && $x['mode'] === 'bi') {
+            $n = self::nextOnGrid($x['base'], self::CHECKIN_DAYS, $x['forward'], $today);
+            if ($n <= $x['R']) {
+                $out['checkin']['next'] = $n;
+                $out['checkin']['reav'] = self::isReav($x, $n);
+            }
+            for ($i = 0, $d = $today; $i < 60; $i++, $d = self::add($d, 1)) {
+                if (self::dow($d) === 5 && self::contactDay($x, $cfg, $d)) {
+                    $out['contact']['next'] = $d;
+                    break;
                 }
             }
         }
