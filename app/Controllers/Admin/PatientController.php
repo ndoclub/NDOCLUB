@@ -173,7 +173,7 @@ final class PatientController
         $sortDir = $sortDir === 'desc' ? 'desc' : 'asc';
         $ord = $sortKey . '_' . $sortDir;
 
-        $sql = "SELECT u.id, u.name, u.email, u.phone, u.avatar, u.status, u.renewal_date, u.last_seen_at, u.responsible_id, u.app_access, u.exit_reason,
+        $sql = "SELECT u.id, u.name, u.email, u.phone, u.avatar, u.status, u.renewal_date, u.joined_on, u.created_at, u.last_seen_at, u.responsible_id, u.app_access, u.exit_reason,
                        u.cpf, u.addr_street, u.addr_city,
                        pl.name AS plan_name, COALESCE(bl.price, pl.price) AS plan_value,
                        CASE WHEN bl.price IS NOT NULL THEN bl.currency ELSE 'BRL' END AS plan_currency,
@@ -298,6 +298,7 @@ final class PatientController
             }
         }
         View::render('admin/patients/index', [
+            'lateConsult' => Journey::lateConsults(),
             'title' => 'Pacientes', 'list' => $shown, 'q' => $q, 'filter' => $filter,
             'cards' => ['ins' => $ins, 'soon' => $soon, 'soon7' => $soon7, 'yellow' => $yellowDays],
             'counts' => $counts, 'quick' => self::quickFilters(), 'more' => self::moreFilters(), 'appf' => self::appFilters(),
@@ -341,7 +342,7 @@ final class PatientController
         redirect($back);
     }
 
-    /** Registra consulta(s) presencial(is) já realizada(s). */
+    /** Registra consulta(s) já realizada(s), presenciais ou online. */
     public function addConsultation(int $id): void
     {
         $this->find($id);
@@ -350,14 +351,15 @@ final class PatientController
             input('held_on') ?: today(),
             input('note'),
             (int) ($_POST['qty'] ?? 1) ?: 1,
-            (int) Auth::id()
+            (int) Auth::id(),
+            input('kind') ?: 'presencial'
         );
         if ($err !== null) {
             flash('err', $err);
             redirect(self::ficha($id, 'acompanhamento', 'consultas'));
         }
         $qty = max(1, (int) ($_POST['qty'] ?? 1));
-        Audit::log((int) Auth::id(), 'consultation_add', 'user', $id, $qty . ' consulta(s) em ' . (input('held_on') ?: today()));
+        Audit::log((int) Auth::id(), 'consultation_add', 'user', $id, $qty . ' consulta(s) ' . (input('kind') === 'online' ? 'online' : 'presencial(is)') . ' em ' . (input('held_on') ?: today()));
         Journey::syncUser($id);
         flash('ok', $qty === 1 ? 'Consulta registrada.' : $qty . ' consultas registradas.');
         redirect(self::ficha($id, 'acompanhamento', 'consultas'));
@@ -539,8 +541,8 @@ final class PatientController
         $entryMsg = '';
         if (!empty($_POST['open_entry'])) {
             // Entrada: o checklist do paciente novo (grupo, Welts, 1ª consulta, plano, liberação e confirmação D+1)
-            $er = Journey::openEntry((int) $id, (int) Auth::id(), 'novo');
-            $entryMsg = isset($er['ok']) ? ' A Entrada foi aberta: veja as tarefas na aba Jornada.' : '';
+            $er = Journey::openEntry((int) $id, (int) Auth::id(), 'novo', input('first_consult_on'));
+            $entryMsg = isset($er['ok']) ? ' A Entrada foi aberta: veja as tarefas na aba Jornada.' . (strpos($er['ok'], 'não foi aceito') !== false ? ' Atenção: o dia da 1ª consulta não foi aceito (data inválida); informe de novo na aba Jornada.' : '') : '';
         } else {
             Journey::syncUser((int) $id);
         }
@@ -558,6 +560,78 @@ final class PatientController
             error_log('[Jornada] ficha: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /** Próxima consulta do paciente (painel Consultas); null se não há ou se o SQL da Jornada ainda não foi importado. */
+    private static function nextConsultOrNull(int $id): ?array
+    {
+        try {
+            return Journey::nextConsult($id);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Planos para o seletor: os ativos mais o plano atual do paciente (mesmo desativado). */
+    private function plansFor(array $p): array
+    {
+        $plansList = Plans::active();
+        if (!empty($p['plan_id']) && !in_array((int) $p['plan_id'], array_map(fn($x) => (int) $x['id'], $plansList), true)) {
+            $cur = DB::one('SELECT * FROM plans WHERE id = ?', [(int) $p['plan_id']]);
+            if ($cur) {
+                $plansList[] = $cur;
+            }
+        }
+        return $plansList;
+    }
+
+    /** Histórico da aba Plano: renovações e meses bônus juntos, do mais novo para o mais antigo. */
+    private function renewalHistory(int $id): array
+    {
+        $rows = DB::all(
+            'SELECT r.*, pl.name AS plan_name FROM renewals r LEFT JOIN plans pl ON pl.id = r.plan_id
+              WHERE r.user_id = ? ORDER BY r.created_at DESC, r.id DESC LIMIT 10',
+            [$id]
+        );
+        try {
+            foreach (DB::all('SELECT * FROM bonus_months WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 10', [$id]) as $b) {
+                $b['kind'] = 'bonus';
+                $b['plan_name'] = null;
+                $b['amount'] = null;
+                $b['currency'] = 'BRL';
+                $rows[] = $b;
+            }
+        } catch (\Throwable $e) {
+            // SQL 12.1 ainda não importado: só as renovações
+        }
+        usort($rows, fn($a, $b) => strcmp((string) $b['created_at'], (string) $a['created_at']) ?: ((int) $b['id'] <=> (int) $a['id']));
+        return array_slice($rows, 0, 10);
+    }
+
+    /** Tela de edição dos dados (o lápis da lista). A ficha (o olho) só mostra. */
+    public function edit(int $id): void
+    {
+        $p = DB::one("SELECT * FROM users WHERE id = ? AND role = 'patient'", [$id]);
+        if (!$p) {
+            flash('err', 'Paciente não encontrado.');
+            redirect('/admin/pacientes');
+        }
+        $planRow = !empty($p['plan_id']) ? DB::one('SELECT * FROM plans WHERE id = ?', [(int) $p['plan_id']]) : null;
+        $athlete = Athletes::profile($id);
+        $sportChoices = Athletes::choicesFor($id);
+        $athleteSportIds = Athletes::sportIds($id);
+        View::render('admin/patients/edit', [
+            'p' => $p,
+            'plans' => $this->plansFor($p),
+            'planRow' => $planRow,
+            'customPrice' => Plans::customPrice($id),
+            'priceInfo' => Plans::priceInfoFor($id),
+            'respChoices' => Responsibles::choices(!empty($p['responsible_id']) ? (int) $p['responsible_id'] : null),
+            'athlete' => $athlete,
+            'athleteSportIds' => $athleteSportIds,
+            'sportChoices' => $sportChoices,
+            'title' => 'Editar ' . $p['name'],
+        ], 'admin');
     }
 
     public function show(int $id): void
@@ -578,13 +652,7 @@ final class PatientController
         }
 
         $life = Points::lifetime($id);
-        $plansList = Plans::active();
-        if (!empty($p['plan_id']) && !in_array((int) $p['plan_id'], array_map(fn($x) => (int) $x['id'], $plansList), true)) {
-            $cur = DB::one('SELECT * FROM plans WHERE id = ?', [(int) $p['plan_id']]);
-            if ($cur) {
-                $plansList[] = $cur;
-            }
-        }
+        $plansList = $this->plansFor($p);
         $planRow = !empty($p['plan_id']) ? DB::one('SELECT * FROM plans WHERE id = ?', [(int) $p['plan_id']]) : null;
         Payments::syncCards();
         $payments = Payments::forUser($id);
@@ -605,6 +673,7 @@ final class PatientController
             'respName' => !empty($p['responsible_id']) ? DB::val('SELECT name FROM responsibles WHERE id = ?', [(int) $p['responsible_id']]) : null,
             'planStatus' => Renewal::planStatus((string) $p['status'], $p['renewal_date'], $p['exit_reason'] ?? null),
             'journey' => $aba === 'jornada' ? self::journeyOrNull($id) : null,
+            'nextConsult' => $aba === 'acompanhamento' ? self::nextConsultOrNull($id) : null,
             'plans' => $plansList,
             'planRow' => $planRow,
             'customPrice' => Plans::customPrice($id),
@@ -613,7 +682,6 @@ final class PatientController
             'payments' => $payments,
             'fees' => Payments::feeTable(),
             'lastMethod' => $lastMethod,
-            'renewChoices' => Plans::renewalChoices(),
             'athlete' => Athletes::profile($id),
             'athleteSportIds' => Athletes::sportIds($id),
             'sportChoices' => Athletes::choicesFor($id),
@@ -621,11 +689,7 @@ final class PatientController
             'p' => $p,
             'welcome' => $welcome,
             'renew' => Renewal::info($p['renewal_date']),
-            'renewals' => DB::all(
-                'SELECT r.*, pl.name AS plan_name FROM renewals r LEFT JOIN plans pl ON pl.id = r.plan_id
-                  WHERE r.user_id = ? ORDER BY r.created_at DESC, r.id DESC LIMIT 8',
-                [$id]
-            ),
+            'renewals' => $this->renewalHistory($id),
             'balance' => Points::balance($id),
             'monthPts' => Points::monthTotal($id),
             'level' => Levels::forPoints($life),
@@ -697,7 +761,7 @@ final class PatientController
             foreach ($errors as $e) {
                 flash('err', $e);
             }
-            redirect('/admin/pacientes/' . $id);
+            redirect('/admin/pacientes/' . $id . '/editar');
         }
         // Trocou de plano? O valor antigo "mantido até renovar" era do plano anterior: não vira valor combinado.
         if ($planId !== (int) ($p['plan_id'] ?? 0)) {
@@ -738,10 +802,25 @@ final class PatientController
     public function renew(int $id): void
     {
         $p = $this->find($id);
-        $days = (int) ($_POST['days'] ?? 0);
-        if (!in_array($days, Plans::renewalChoices(), true)) {
-            flash('err', 'Escolha um período de renovação.');
-            redirect(self::ficha($id, 'plano'));
+        // O formulário escolhe um PLANO (trimestral, semestral...): os dias vêm do plano. "days" só vale para uma aba antiga, aberta antes da 12.1.
+        $planPost = (int) ($_POST['plan_id'] ?? 0);
+        $planId = !empty($p['plan_id']) ? (int) $p['plan_id'] : null;
+        $planName = null;
+        if ($planPost > 0) {
+            $pl = DB::one('SELECT * FROM plans WHERE id = ? AND (active = 1 OR id = ?)', [$planPost, (int) ($p['plan_id'] ?? 0)]);
+            if (!$pl) {
+                flash('err', 'Escolha um dos planos da lista para renovar.');
+                redirect(self::ficha($id, 'plano'));
+            }
+            $days = (int) $pl['duration_days'];
+            $planId = (int) $pl['id'];
+            $planName = (string) $pl['name'];
+        } else {
+            $days = (int) ($_POST['days'] ?? 0);
+            if (!in_array($days, Plans::renewalChoices(), true)) {
+                flash('err', 'Escolha o plano da renovação.');
+                redirect(self::ficha($id, 'plano'));
+            }
         }
         $amount = parse_money((string) ($_POST['amount'] ?? ''));
         if ($amount === false) {
@@ -762,9 +841,14 @@ final class PatientController
         }
 
         $wasExited = $p['status'] === 'inactive' && !empty($p['exit_reason']);
-        $new = Renewal::renew($id, $days, (int) Auth::id(), $amount, !empty($p['plan_id']) ? (int) $p['plan_id'] : null, $pay, $cur);
+        $changedPlan = $planId !== null && $planId !== (int) ($p['plan_id'] ?? 0);
+        $oldPlanName = !empty($p['plan_id']) ? (string) Plans::name((int) $p['plan_id']) : '';
+        if ($changedPlan) {
+            DB::run('UPDATE users SET plan_id = ? WHERE id = ?', [$planId, $id]); // renovou em outro plano (subiu ou trocou)
+        }
+        $new = Renewal::renew($id, $days, (int) Auth::id(), $amount, $planId, $pay, $cur);
         Journey::onRenewed($id, (int) Auth::id(), $new); // linha do tempo da Jornada; quem tinha saído volta para os ativos
-        $detail = '+' . $days . ' dias, até ' . $new;
+        $detail = '+' . $days . ' dias' . ($planName ? ' (' . $planName . ')' : '') . ', até ' . $new . ($changedPlan ? ' · plano: ' . ($oldPlanName !== '' ? $oldPlanName : 'sem plano') . ' → ' . $planName : '');
         if ($amount !== null) {
             $detail .= ', ' . money($amount, 2, $cur);
             if ($pay) {
@@ -782,7 +866,42 @@ final class PatientController
         return Payments::parseForm($total, $cur, $paidKey);
     }
 
-    /** Registrar um pagamento avulso (contratos que já existiam antes do sistema, por exemplo). */
+    /** Mês bônus: dá dias ao paciente sem renovar (sem financeiro e sem ciclo novo). */
+    public function bonus(int $id): void
+    {
+        $p = $this->find($id);
+        $days = (int) ($_POST['days'] ?? 0);
+        $note = input('note');
+        if ($days < 1 || $days > 120) {
+            flash('err', 'Informe quantos dias de bônus (de 1 a 120).');
+            redirect(self::ficha($id, 'plano', 'renovar'));
+        }
+        if (mb_strlen($note) > 160) {
+            flash('err', 'O motivo pode ter até 160 letras.');
+            redirect(self::ficha($id, 'plano', 'renovar'));
+        }
+        if ($p['status'] === 'inactive') {
+            flash('err', 'Este paciente está inativo ou desativado. Use "Renovar" (ele volta para os ativos) ou "Voltar para os ativos" na aba Jornada antes de dar um mês bônus.');
+            redirect(self::ficha($id, 'plano', 'renovar'));
+        }
+        try {
+            $new = Renewal::bonus($id, $days, $note, (int) Auth::id());
+        } catch (\PDOException $e) {
+            error_log('[Bônus] ' . $e->getMessage());
+            flash('err', 'Não foi possível registrar o mês bônus. Importe o arquivo database/atualizacao_12_1_ajustes.sql no phpMyAdmin e tente de novo.');
+            redirect(self::ficha($id, 'plano', 'renovar'));
+        }
+        Journey::onBonus($id, (int) Auth::id(), $days, $new, $note !== '' ? $note : null);
+        Audit::log((int) Auth::id(), 'bonus_month', 'user', $id, '+' . $days . ' dias, até ' . $new . ($note !== '' ? ' (' . $note . ')' : ''));
+        flash('ok', 'Mês bônus registrado: +' . $days . ' dias, plano até ' . fmt_date($new) . '. Nada foi lançado no Financeiro.');
+        redirect(self::ficha($id, 'plano', 'renovar'));
+    }
+
+    /**
+     * Registrar um pagamento avulso (contratos que já existiam antes do sistema, por exemplo).
+     * SEM BOTÃO na tela desde a Atualização 12.1 (a equipe decidiu que "registrar pagamento sem renovar" duplicava o Renovar).
+     * A rota continua existindo, escondida, para os testes automáticos e para uma eventual necessidade futura.
+     */
     public function addPayment(int $id): void
     {
         $p = $this->find($id);
@@ -880,13 +999,13 @@ final class PatientController
 
         if ($link !== '' && !preg_match('#^https?://#i', $link)) {
             flash('err', 'O link precisa começar com http:// ou https://');
-            redirect(self::ficha($id, 'acompanhamento'));
+            redirect(self::ficha($id, 'app', 'dieta')); // Dieta e Medidas ficam na aba App (12.1)
         }
         $current = DB::one('SELECT * FROM diets WHERE user_id = ?', [$id]);
         $pdf = Upload::pdf($_FILES['pdf'] ?? null, $err);
         if ($err) {
             flash('err', $err);
-            redirect(self::ficha($id, 'acompanhamento'));
+            redirect(self::ficha($id, 'app', 'dieta')); // Dieta e Medidas ficam na aba App (12.1)
         }
         $pdfFile = $current['pdf_file'] ?? null;
         if ($pdf) {
@@ -900,7 +1019,7 @@ final class PatientController
         }
         Audit::log((int) Auth::id(), 'diet_update', 'user', $id);
         flash('ok', 'Dieta atualizada.');
-        redirect(self::ficha($id, 'acompanhamento'));
+        redirect(self::ficha($id, 'app', 'dieta')); // Dieta e Medidas ficam na aba App (12.1)
     }
 
     public function removeDietPdf(int $id): void
@@ -912,7 +1031,7 @@ final class PatientController
             DB::run('UPDATE diets SET pdf_file = NULL, updated_at = ? WHERE user_id = ?', [now(), $id]);
         }
         flash('ok', 'PDF removido.');
-        redirect(self::ficha($id, 'acompanhamento'));
+        redirect(self::ficha($id, 'app', 'dieta')); // Dieta e Medidas ficam na aba App (12.1)
     }
 
     /** Perfil esportivo (atleta) preenchido pelo admin. A escolha de "mostrar no perfil" é do paciente e não muda aqui. */
@@ -924,10 +1043,9 @@ final class PatientController
             foreach ($parsed['errors'] as $e) {
                 flash('err', $e);
             }
-            redirect('/admin/pacientes/' . $id);
+            redirect('/admin/pacientes/' . $id . '/editar');
         }
         Athletes::save($id, $parsed, null);
-        Journey::syncUser($id); // "é atleta" muda as tarefas da Entrada
         $d = $parsed['data'];
         Audit::log((int) Auth::id(), 'athlete_update', 'user', $id, $d['is_athlete'] ? count($parsed['sports']) . ' modalidade(s)' . ($d['competes'] ? ', compete' : '') : 'não é atleta');
         flash('ok', 'Perfil esportivo salvo.');
@@ -940,7 +1058,7 @@ final class PatientController
         $p = $this->find($id);
         if (empty($_POST['confirm'])) {
             flash('err', 'Marque a confirmação para excluir.');
-            redirect('/admin/pacientes/' . $id);
+            redirect('/admin/pacientes/' . $id . '/editar');
         }
         foreach (DB::all('SELECT image FROM posts WHERE user_id = ? AND image IS NOT NULL', [$id]) as $row) {
             Upload::delete($row['image']);

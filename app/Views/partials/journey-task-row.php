@@ -9,7 +9,7 @@
  */
 use App\Services\Journey;
 
-$meta = Journey::TASKS[$t['code']] ?? [$t['code'], '', 'contato'];
+$meta = Journey::meta((string) $t['code']);
 $due = $t['due_on'] ? substr((string) $t['due_on'], 0, 10) : null;
 $dd = $due ? days_until($due) : null;
 $st = (string) $t['status'];
@@ -21,7 +21,9 @@ $showPatient = !empty($showPatient);
 $team = $team ?? [];
 $bulk = !empty($bulk);
 $manual = (int) ($t['assignee_manual'] ?? 0) === 1;
-$wa = (!empty($t['phone']) && in_array($t['code'], ['contato_renovacao', 'mensal_msg', 'recontato_pausa', 'entrada_agendar', 'entrada_acesso'], true)) ? wa_phone_url((string) $t['phone']) : null;
+$wa = (!empty($t['phone']) && (in_array($t['code'], ['contato_renovacao', 'mensal_msg', 'recontato_pausa', 'entrada_acesso', 'entrada_consulta'], true) || Journey::isRetorno((string) $t['code']))) ? wa_phone_url((string) $t['phone']) : null;
+$canPostpone = $st === 'pending' && $t['code'] !== 'atualizar_plano';
+$dueKept = $st === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;
 ?>
 <div class="jr-row<?= $late ? ' is-late' : ($isToday ? ' is-today' : '') ?><?= in_array($st, ['skipped', 'prior'], true) ? ' is-off' : '' ?>">
     <div class="jr-main">
@@ -47,7 +49,18 @@ $wa = (!empty($t['phone']) && in_array($t['code'], ['contato_renovacao', 'mensal
         <?php elseif ($dd !== null): ?>
             <span class="tag">Em <?= (int) $dd ?> <?= $dd === 1 ? 'dia' : 'dias' ?></span>
         <?php endif; ?>
-        <?php if ($due): ?><span class="small muted">Prazo <?= e(fmt_date($due)) ?></span><?php endif; ?>
+        <?php if ($due): ?><span class="small muted">Prazo <?= e(fmt_date($due)) ?><?= $dueKept ? ' <span title="Alguém da equipe adiou este prazo: o sistema não mexe mais nele">(adiado)</span>' : '' ?></span><?php endif; ?>
+        <?php if ($canPostpone): ?>
+            <details class="jr-pass jr-postpone">
+                <summary class="small">Adiar para…</summary>
+                <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/adiar')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                    <label class="sr-only" for="pp<?= $tid ?>">Novo prazo</label>
+                    <input class="input" type="date" id="pp<?= $tid ?>" name="on" min="<?= e(today()) ?>" required>
+                    <button class="btn btn-ghost btn-sm" type="submit">Adiar</button>
+                </form>
+            </details>
+        <?php endif; ?>
     </div>
     <div class="jr-who">
         <?php if (!empty($t['assignee'])): ?><span class="tag"><?= e($t['assignee']) ?></span><?php if ($manual && $st === 'pending'): ?> <span class="small muted" title="Alguém passou esta tarefa para esta pessoa">passada</span><?php endif; ?><?php else: ?><span class="small muted">Sem responsável</span><?php endif; ?>
@@ -70,18 +83,38 @@ $wa = (!empty($t['phone']) && in_array($t['code'], ['contato_renovacao', 'mensal
     <div class="jr-act">
         <?php if ($st === 'pending'): ?>
             <?php if ($t['code'] === 'ultima_consulta'): ?>
-                <a class="btn btn-sm" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($pid, 'jornada', 'resposta'))) ?>">Registrar resposta</a>
+                <a class="btn btn-sm" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($pid, 'acompanhamento', 'consultas'))) ?>">Registrar a consulta</a>
             <?php elseif ($t['code'] === 'atualizar_plano'): ?>
                 <a class="btn btn-sm" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($pid, 'plano', 'renovar'))) ?>">Ir para Renovar</a>
-            <?php elseif ($t['code'] === 'entrada_consulta'): ?>
+            <?php elseif ($t['code'] === 'entrada_consulta' || Journey::isRetorno((string) $t['code'])): ?>
                 <a class="btn btn-sm" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($pid, 'acompanhamento', 'consultas'))) ?>">Registrar a consulta</a>
-            <?php elseif (in_array($t['code'], ['entrada_agendar', 'entrada_form'], true)): $isForm = $t['code'] === 'entrada_form'; ?>
-                <form class="jr-date" method="post" action="<?= e(url('/admin/pacientes/' . $pid . '/jornada/entrada-dia')) ?>">
-                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>"><input type="hidden" name="kind" value="<?= $isForm ? 'form' : 'consulta' ?>">
-                    <label class="sr-only" for="on<?= $tid ?>"><?= $isForm ? 'Dia em que o formulário chegou' : 'Dia da 1ª consulta' ?></label>
-                    <input class="input" type="date" id="on<?= $tid ?>" name="on" required<?= $isForm ? ' max="' . e(today()) . '"' : '' ?>>
-                    <button class="btn btn-sm" type="submit"><?= $isForm ? 'Formulário chegou' : 'Marcar consulta' ?></button>
+                <?php if (Journey::isRetorno((string) $t['code'])): ?>
+                <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/concluir')) ?>" data-confirm="Fechar esta consulta de retorno sem registrar a consulta? Use quando o paciente não vai mais voltar ou a consulta foi feita fora do sistema.">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>"><input type="hidden" name="note" value="Fechada pela equipe">
+                    <button class="btn btn-ghost btn-sm" type="submit">Dispensar</button>
                 </form>
+                <?php endif; ?>
+            <?php elseif ($t['code'] === 'entrada_form'): ?>
+                <form class="jr-date" method="post" action="<?= e(url('/admin/pacientes/' . $pid . '/jornada/entrada-dia')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>"><input type="hidden" name="kind" value="form">
+                    <label class="sr-only" for="on<?= $tid ?>">Dia em que o formulário chegou</label>
+                    <input class="input" type="date" id="on<?= $tid ?>" name="on" required max="<?= e(today()) ?>">
+                    <button class="btn btn-sm" type="submit">Formulário chegou</button>
+                </form>
+            <?php elseif ($t['code'] === 'entrada_aprovar'): ?>
+                <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/aprovar')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                    <button class="btn btn-sm" type="submit">Aprovar</button>
+                </form>
+                <details class="jr-pass">
+                    <summary class="small">Pedir ajuste…</summary>
+                    <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/ajuste')) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                        <label class="sr-only" for="aj<?= $tid ?>">O que precisa ajustar</label>
+                        <input class="input" id="aj<?= $tid ?>" name="text" maxlength="200" placeholder="O que ajustar?" required>
+                        <button class="btn btn-ghost btn-sm" type="submit">Pedir ajuste</button>
+                    </form>
+                </details>
             <?php else: ?>
                 <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/concluir')) ?>">
                     <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">

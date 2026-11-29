@@ -4,14 +4,16 @@ use App\Controllers\Admin\PatientController;
 use App\Services\Journey;
 
 /**
- * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável).
- * Quatro abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Renovações (quem está perto de
- * vencer e em que ponto está) e Vencidos (plano venceu e ninguém decidiu). O sistema só lembra e registra; nunca manda mensagem.
+ * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
+ * Atualização 12.1: Aprovação do Gabriel e "Adiar para…").
+ * Cinco abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Aprovação (plano ou dieta esperando o
+ * Gabriel), Renovações (quem está perto de vencer e em que ponto está) e Vencidos (plano venceu e ninguém decidiu).
+ * O sistema só lembra e registra; nunca manda mensagem.
  */
 $plural = fn(int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
 $nLate = count($groups['late']);
 $nToday = count($groups['today']);
-$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'renovacoes' => count($renewals), 'vencidos' => count($expired)];
+$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'aprovacao' => count($approvals), 'renovacoes' => count($renewals), 'vencidos' => count($expired)];
 $link = fn(array $q) => url('/admin/jornada') . ($q ? '?' . http_build_query($q) : '');
 $sections = [
     'late' => ['Atrasadas', 'bad'],
@@ -101,12 +103,16 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
             <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
             <span class="small muted">Marque as tarefas na lista e passe todas de uma vez:</span>
             <label class="sr-only" for="bulk-to">Passar as marcadas para</label>
-            <select id="bulk-to" name="to" required>
+            <select id="bulk-to" name="to">
                 <option value="">Passar para…</option>
                 <?php foreach ($team as $n): ?><option value="<?= e($n) ?>"><?= e($n) ?></option><?php endforeach; ?>
                 <option value="__auto">Voltar ao responsável padrão</option>
             </select>
             <button class="btn btn-sm" type="submit">Passar as marcadas</button>
+            <span class="small muted jr-or">ou adie todas para o mesmo dia (ex.: retornos do recesso):</span>
+            <label class="sr-only" for="bulk-on">Adiar as marcadas para o dia</label>
+            <input class="input" type="date" id="bulk-on" name="on" min="<?= e(today()) ?>">
+            <button class="btn btn-sm btn-ghost" type="submit" formaction="<?= e(url('/admin/jornada/adiar-marcadas')) ?>" formnovalidate>Adiar as marcadas</button>
         </form>
     <?php endif; ?>
     <p class="hint">O que venceu antes de <strong><?= e(fmt_date($cfg['start'])) ?></strong> (início da Jornada) aparece na ficha como "anterior ao sistema" e não conta como atraso. Dá para mudar em Ajustes.</p>
@@ -119,7 +125,7 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
         <div class="tbl-wrap jr-tbl"><table class="tbl">
             <thead><tr><th>Paciente</th><th>Plano</th><th>Desde</th><th>Andamento</th><th>Próximo passo</th></tr></thead>
             <tbody>
-            <?php foreach ($entries as $r): $nx = $r['next']; $nxMeta = $nx ? (Journey::TASKS[$nx['code']] ?? [$nx['code']]) : null; $nxLate = $nx && substr((string) $nx['due_on'], 0, 10) < today(); ?>
+            <?php foreach ($entries as $r): $nx = $r['next']; $nxMeta = $nx ? Journey::meta((string) $nx['code']) : null; $nxLate = $nx && substr((string) $nx['due_on'], 0, 10) < today(); ?>
                 <tr>
                     <td data-label="Paciente"><a href="<?= e(url(PatientController::ficha((int) $r['id'], 'jornada', 'entrada'))) ?>"><strong><?= e($r['name']) ?></strong></a><?php if ($r['kind'] === 'reativado'): ?> <span class="tag">voltou</span><?php endif; ?></td>
                     <td data-label="Plano"><?= e($r['plan'] ?? '-') ?></td>
@@ -130,6 +136,44 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
             <?php endforeach; ?>
             </tbody>
         </table></div>
+    <?php endif; ?>
+
+<?php elseif ($aba === 'aprovacao'): ?>
+    <p class="muted small" style="margin:0 0 12px">Plano (ou dieta, no Escalável) <strong>montado e esperando o <?= e($cfg['who']['aprovar']) ?></strong>. Aprovar libera o plano; Pedir ajuste devolve a etapa de montar para quem montou, com o seu recado. Vale para todos os planos, inclusive a dieta do Escalável.</p>
+    <?php if (!$approvals): ?>
+        <div class="panel"><p class="muted" style="margin:0">Nada esperando aprovação agora. O pedido aparece aqui quando a Lara ou a Nívia concluem "Plano montado" (ou "Dieta montada").</p></div>
+    <?php else: ?>
+        <div class="jr-list">
+        <?php foreach ($approvals as $r): $pid = (int) $r['user_id']; $tid = (int) $r['id']; $dd = days_until(substr((string) $r['due_on'], 0, 10)); ?>
+            <div class="jr-row<?= $dd < 0 ? ' is-late' : ($dd === 0 ? ' is-today' : '') ?>">
+                <div class="jr-main">
+                    <a class="jr-patient" href="<?= e(url(PatientController::ficha($pid, 'jornada', 'entrada'))) ?>"><?= e($r['patient']) ?></a> <span class="small muted">· <?= e($r['plan_name'] ?? '-') ?></span>
+                    <strong class="jr-title"><?= $r['what'] === 'dieta' ? 'Aprovar a dieta' : 'Aprovar o plano' ?></strong>
+                    <span class="small muted jr-hint"><?= $r['built_on'] ? 'Montado em ' . e(fmt_date((string) $r['built_on'])) . ($r['built_by'] ? ' por ' . e($r['built_by']) : '') . '.' : '' ?><?= $r['adjusted'] ? ' Já houve pedido de ajuste: ' . e($r['adjusted']) : '' ?></span>
+                </div>
+                <div class="jr-due">
+                    <?php if ($dd < 0): ?><span class="tag bad">Atrasada há <?= (int) abs($dd) ?> <?= abs($dd) === 1 ? 'dia' : 'dias' ?></span><?php elseif ($dd === 0): ?><span class="tag warn">Hoje</span><?php else: ?><span class="tag">Em <?= (int) $dd ?> <?= $dd === 1 ? 'dia' : 'dias' ?></span><?php endif; ?>
+                    <span class="small muted">Prazo <?= e(fmt_date(substr((string) $r['due_on'], 0, 10))) ?></span>
+                </div>
+                <div class="jr-who"><?php if (!empty($r['assignee'])): ?><span class="tag"><?= e($r['assignee']) ?></span><?php else: ?><span class="small muted">Sem responsável</span><?php endif; ?></div>
+                <div class="jr-act">
+                    <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/aprovar')) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                        <button class="btn btn-sm" type="submit">Aprovar</button>
+                    </form>
+                    <details class="jr-pass">
+                        <summary class="small">Pedir ajuste…</summary>
+                        <form method="post" action="<?= e(url('/admin/jornada/tarefas/' . $tid . '/ajuste')) ?>">
+                            <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
+                            <label class="sr-only" for="aj<?= $tid ?>">O que precisa ajustar</label>
+                            <input class="input" id="aj<?= $tid ?>" name="text" maxlength="200" placeholder="O que ajustar?" required>
+                            <button class="btn btn-ghost btn-sm" type="submit">Pedir ajuste</button>
+                        </form>
+                    </details>
+                </div>
+            </div>
+        <?php endforeach; ?>
+        </div>
     <?php endif; ?>
 
 <?php elseif ($aba === 'renovacoes'): ?>
@@ -147,7 +191,7 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
                     <td class="num" data-label="Vence"><?= e(fmt_date($r['renewal'])) ?><br><span class="small muted"><?= $r['days'] === 0 ? 'hoje' : 'em ' . (int) $r['days'] . ' ' . ($r['days'] === 1 ? 'dia' : 'dias') ?></span></td>
                     <td class="num" data-label="Última consulta"><?php if ($r['last']['date']): ?><?= e(fmt_date($r['last']['date'])) ?><br><span class="small muted"><?= e($srcLabel[$r['last']['source']] ?? '') ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
                     <td data-label="Onde está"><span class="tag<?= $r['answer'] === 'nao_renova' ? ' bad' : ($r['answer'] === 'renova' ? ' ok' : '') ?>"><?= e($r['stage']) ?></span></td>
-                    <td class="small" data-label="Próximo passo"><?php if ($nx): $meta = Journey::TASKS[$nx['code']] ?? [$nx['code']]; ?><?= e($meta[0]) ?><br><span class="muted"><?= e($nx['assignee'] ?: 'Sem responsável') ?> · <?= e(fmt_date(substr((string) $nx['due_on'], 0, 10))) ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
+                    <td class="small" data-label="Próximo passo"><?php if ($nx): $meta = Journey::meta((string) $nx['code']); ?><?= e($meta[0]) ?><br><span class="muted"><?= e($nx['assignee'] ?: 'Sem responsável') ?> · <?= e(fmt_date(substr((string) $nx['due_on'], 0, 10))) ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

@@ -1,5 +1,5 @@
 <?php
-/** Ajustes da Jornada do paciente (Atualizações 11 e 12). Os números padrão são os do documento do Gabriel. */
+/** Ajustes da Jornada do paciente (Atualizações 11, 12 e 12.1). Os números padrão são os do documento do Gabriel. */
 $v = fn(string $k, $d) => old($k, (string) $d);
 ?>
 <div class="page-head"><h2>Ajustes da Jornada</h2><a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/jornada')) ?>">Voltar à Jornada</a></div>
@@ -21,7 +21,7 @@ $v = fn(string $k, $d) => old($k, (string) $d);
         <div class="form-grid">
             <div class="field"><label for="d_dossie">Dossiê pronto, dias antes da última consulta</label><input class="input" type="number" id="d_dossie" name="d_dossie" min="0" max="60" value="<?= e($v('d_dossie', $cfg['d_dossie'])) ?>" required></div>
             <div class="field"><label for="d_contato">Contato de renovação, dias antes do prazo</label><input class="input" type="number" id="d_contato" name="d_contato" min="0" max="90" value="<?= e($v('d_contato', $cfg['d_contato'])) ?>" required>
-                <p class="hint">Vale para "Vai pensar" (antes da consulta seguinte), Escalável e Mensal (antes do fim do plano).</p></div>
+                <p class="hint">Vale para todos os planos: o contato nasce esta quantidade de dias antes do fim do plano (no Mensal, a mensagem do Mensal). Dá para adiar cada contato com "Adiar para…".</p></div>
             <div class="field"><label for="d_pausa">Recontato da pausa, dias depois de pausar</label><input class="input" type="number" id="d_pausa" name="d_pausa" min="1" max="365" value="<?= e($v('d_pausa', $cfg['d_pausa'])) ?>" required></div>
         </div>
         <div class="form-grid">
@@ -34,10 +34,10 @@ $v = fn(string $k, $d) => old($k, (string) $d);
     <div class="panel">
         <h3>Prazos da Entrada</h3>
         <div class="form-grid">
-            <div class="field"><label for="d_entry">Grupo, Welts e cadastro de atleta: dias depois da Entrada aberta</label><input class="input" type="number" id="d_entry" name="d_entry" min="0" max="7" value="<?= e($v('d_entry', $cfg['d_entry'])) ?>" required>
+            <div class="field"><label for="d_entry">Grupo e Welts: dias depois da Entrada aberta</label><input class="input" type="number" id="d_entry" name="d_entry" min="0" max="7" value="<?= e($v('d_entry', $cfg['d_entry'])) ?>" required>
                 <p class="hint">Documento do Gabriel: até 24h depois do cadastro (1 dia).</p></div>
-            <div class="field"><label for="d_agenda">Agendar a 1ª consulta: dias depois da Entrada aberta</label><input class="input" type="number" id="d_agenda" name="d_agenda" min="0" max="14" value="<?= e($v('d_agenda', $cfg['d_agenda'])) ?>" required>
-                <p class="hint">O documento diz "a definir"; 2 é só um ponto de partida. O plano (1 dia útil) e o treino (2 dias úteis) contam a partir da consulta; fim de semana não conta, feriado não é descontado.</p></div>
+            <div class="field"><label for="d_agenda">Prazo sugerido da 1ª consulta e do formulário: dias depois da Entrada aberta</label><input class="input" type="number" id="d_agenda" name="d_agenda" min="0" max="14" value="<?= e($v('d_agenda', $cfg['d_agenda'])) ?>" required>
+                <p class="hint">Só vale quando o dia da 1ª consulta não foi informado (ele já vem da conversão do lead ou do cadastro). O plano (1 dia útil) e o treino (2 dias úteis) contam a partir da consulta; fim de semana não conta, feriado não é descontado.</p></div>
         </div>
     </div>
 
@@ -48,15 +48,14 @@ $v = fn(string $k, $d) => old($k, (string) $d);
         <div class="form-grid">
             <div class="field"><label for="who_dossie">Dossiê</label><input class="input" id="who_dossie" name="who_dossie" list="team-names" maxlength="40" value="<?= e($v('who_dossie', $cfg['who']['dossie'])) ?>" required></div>
             <div class="field"><label for="who_ultima">Última consulta</label><input class="input" id="who_ultima" name="who_ultima" list="team-names" maxlength="40" value="<?= e($v('who_ultima', $cfg['who']['ultima'])) ?>" required></div>
-            <div class="field"><label for="who_contato">Contatos de renovação, agendar a 1ª consulta e recontato</label><input class="input" id="who_contato" name="who_contato" list="team-names" maxlength="40" value="<?= e($v('who_contato', $cfg['who']['contato'])) ?>" required></div>
+            <div class="field"><label for="who_contato">Contatos de renovação, retornos de consulta e recontato</label><input class="input" id="who_contato" name="who_contato" list="team-names" maxlength="40" value="<?= e($v('who_contato', $cfg['who']['contato'])) ?>" required></div>
             <div class="field"><label for="who_suporte">Sair do grupo</label><input class="input" id="who_suporte" name="who_suporte" list="team-names" maxlength="40" value="<?= e($v('who_suporte', $cfg['who']['suporte'])) ?>" required></div>
             <div class="field"><label for="who_grupo">Grupo no WhatsApp e Welts (Entrada)</label><input class="input" id="who_grupo" name="who_grupo" list="team-names" maxlength="40" value="<?= e($v('who_grupo', $cfg['who']['grupo'])) ?>" required></div>
             <div class="field"><label for="who_consulta">Consultas, treino e liberar o plano (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>" required></div>
             <div class="field"><label for="who_plano">Montar o plano e a dieta (Entrada)</label><input class="input" id="who_plano" name="who_plano" list="team-names" maxlength="40" value="<?= e($v('who_plano', $cfg['who']['plano'])) ?>" required>
                 <p class="hint">Quem estiver disponível pode pegar: use "Passar…" na tarefa.</p></div>
-            <div class="field"><label for="who_atleta">Cadastro de atleta (Entrada)</label><input class="input" id="who_atleta" name="who_atleta" list="team-names" maxlength="40" value="<?= e($v('who_atleta', $cfg['who']['atleta'])) ?>" required></div>
-            <div class="field full"><label class="checkbox"><input type="checkbox" name="athlete_on" value="1"<?= (!empty($GLOBALS['NDO_OLD']) ? !empty(old('athlete_on')) : $cfg['athlete_on']) ? ' checked' : '' ?>><span>Atletas com a pessoa acima (ligado)</span></label>
-                <p class="hint">Desligado: o cadastro de atleta segue a regra de cuidado (o Responsável da ficha, ou o plantão), como as outras tarefas de cuidado.</p></div>
+            <div class="field"><label for="who_aprovar">Aprovar o plano e a dieta (Entrada)</label><input class="input" id="who_aprovar" name="who_aprovar" list="team-names" maxlength="40" value="<?= e($v('who_aprovar', $cfg['who']['aprovar'])) ?>" required>
+                <p class="hint">Vale para todos os planos, inclusive a dieta do Escalável. Fica na aba Aprovação da Jornada.</p></div>
         </div>
         <p class="hint">A <strong>confirmação D+1</strong> (e, depois, os contatos do Modo Babá) não têm nome fixo: vão para o Responsável da ficha do paciente; sem ele, para o plantão da semana (definido na própria Jornada); sem plantão, ficam sem responsável e aparecem para todos.</p>
     </div>

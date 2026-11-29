@@ -63,7 +63,7 @@ final class LeadConversion
                 );
                 $startOn = $c['joined_on'];
                 $note = 'Novo paciente cadastrado';
-                Journey::openEntry((int) $uid, $by, 'novo'); // lead que virou paciente novo: abre o checklist de Entrada
+                Journey::openEntry((int) $uid, $by, 'novo', (string) ($c['first_consult_on'] ?? '')); // lead que virou paciente novo: abre o checklist de Entrada (com o dia da 1ª consulta já combinado)
             } else {
                 $uid = (int) $c['patient_id'];
                 DB::run('UPDATE users SET plan_id = ?, responsible_id = COALESCE(?, responsible_id) WHERE id = ?', [$planId, $resp, $uid]);

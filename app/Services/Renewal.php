@@ -127,6 +127,27 @@ final class Renewal
     }
 
     /**
+     * Mês bônus: soma dias ao vencimento SEM renovar (sem pagamento, sem pontos e sem começar um ciclo novo).
+     * Parte do vencimento atual (ou de hoje, se já venceu), como a renovação. Fica registrado em "bonus_months".
+     * Retorna a nova data de vencimento.
+     */
+    public static function bonus(int $userId, int $days, ?string $note, ?int $adminId): string
+    {
+        return DB::tx(function () use ($userId, $days, $note, $adminId) {
+            $u = DB::one('SELECT renewal_date FROM users WHERE id = ?', [$userId]);
+            $prev = $u['renewal_date'] ?? null;
+            $base = ($prev && substr($prev, 0, 10) > today()) ? substr($prev, 0, 10) : today();
+            $new = date('Y-m-d', strtotime($base . ' +' . $days . ' day'));
+            DB::run('UPDATE users SET renewal_date = ? WHERE id = ?', [$new, $userId]);
+            DB::run(
+                'INSERT INTO bonus_months (user_id, previous_date, new_date, days_added, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$userId, $prev, $new, $days, $note !== null && $note !== '' ? $note : null, $adminId, now()]
+            );
+            return $new;
+        });
+    }
+
+    /**
      * A mesma renovação de renew(), mas SEM abrir transação própria: para quem já está dentro de uma
      * (a conversão de lead em paciente). Retorna ['date' => nova data, 'renewal_id' => id, 'payment_id' => id ou null].
      */

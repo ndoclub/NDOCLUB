@@ -13,13 +13,11 @@ $weekdays = [1 => 'Seg', 2 => 'Ter', 3 => 'Qua', 4 => 'Qui', 5 => 'Sex', 6 => 'S
 $tabsDef = \App\Controllers\Admin\PatientController::ABAS;
 $lateTotal = 0;
 foreach ($payments as $pay0) { $lateTotal += (int) $pay0['late_count']; }
-// Usados no formulário de renovar e no de "registrar pagamento sem renovar" (aba Plano e financeiro)
+// Usados no formulário de renovar (aba Plano e financeiro)
 $sugAmount = $suggest['amount'];
 $sugCur = $suggest['currency'];
 $defMethod = array_key_exists($lastMethod, \App\Services\Payments::methods()) ? $lastMethod : 'pix';
 $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today();
-$planDays = $planRow ? (int) $planRow['duration_days'] : 90;
-if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
 ?>
 <div class="page-head">
     <div class="row">
@@ -31,6 +29,7 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
                 <?php if ($p['status'] !== 'inactive') { partial('seal', ['renew' => $renew]); } ?>
                 <?php foreach ($athleteNames as $sn): ?><span class="sport"><?= e($sn) ?></span><?php endforeach; ?>
                 <?php if ($planRow): ?><span class="tag"><?= $consSummary['quota'] !== null ? (int) $consSummary['done'] . ' de ' . (int) $consSummary['quota'] . ' consultas' : (int) $consSummary['done'] . ' consultas' ?></span><?php endif; ?>
+                <?php $sinceH = !empty($p['joined_on']) ? (string) $p['joined_on'] : (string) ($p['created_at'] ?? ''); if ($sinceH !== ''): ?><span class="tag" title="Paciente desde">Desde <?= e(fmt_date(substr($sinceH, 0, 10))) ?></span><?php endif; ?>
                 <?php if ($respName): ?><span class="tag">Responsável: <?= e($respName) ?></span><?php endif; ?>
                 <?php if (!empty($p['instagram'])): ?><a class="tag" href="<?= e(\App\Services\PersonalData::instagramUrl((string) $p['instagram'])) ?>" target="_blank" rel="noopener noreferrer" title="Abrir o Instagram do paciente">@<?= e($p['instagram']) ?></a><?php endif; ?>
                 <?php if ($planRow): ?><span class="tag"><?= e($planRow['name']) ?><?= $priceInfo['amount'] !== null ? ' · ' . e(money($priceInfo['amount'], 2, $priceInfo['currency'])) . ($priceInfo['source'] === 'manual' ? ' (combinado)' : ($priceInfo['source'] === 'reajuste' ? ' (mantido até renovar)' : '')) : ' · sem valor' ?></span><?php endif; ?>
@@ -58,88 +57,65 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
     <?php endforeach; ?>
 </nav>
 
-<?php if ($aba === 'resumo'): ?>
+<?php if ($aba === 'resumo'):
+    $sinceRaw = !empty($p['joined_on']) ? (string) $p['joined_on'] : (string) ($p['created_at'] ?? '');
+    $since = $sinceRaw !== '' ? substr($sinceRaw, 0, 10) : null;
+    $dash = '<span class="muted">-</span>';
+    $addrParts = array_filter([
+        trim((string) ($p['addr_street'] ?? '') . ((string) ($p['addr_number'] ?? '') !== '' ? ', ' . $p['addr_number'] : '') . ((string) ($p['addr_complement'] ?? '') !== '' ? ' - ' . $p['addr_complement'] : '')),
+        (string) ($p['addr_district'] ?? ''),
+        trim((string) ($p['addr_city'] ?? '') . ((string) ($p['addr_state'] ?? '') !== '' ? '/' . $p['addr_state'] : '')),
+        \App\Services\PersonalData::fmtZip($p['addr_zip'] ?? ''),
+        (string) ($p['addr_country'] ?? ''),
+    ], fn($x) => trim((string) $x) !== '');
+?>
 <div class="cols">
 <div>
-    <form class="panel" id="dados" method="post" action="<?= e(url('/admin/pacientes/' . $id)) ?>">
-        <?= csrf_field() ?>
-        <h3>Dados do paciente</h3>
-        <div class="form-grid">
-            <div class="field"><label for="name">Nome</label><input class="input" id="name" name="name" maxlength="120" value="<?= e($p['name']) ?>" required></div>
-            <div class="field"><label for="email">E-mail</label><input class="input" type="email" id="email" name="email" value="<?= e($p['email']) ?>" required></div>
-            <div class="field"><label for="phone">WhatsApp</label><input class="input" id="phone" name="phone" inputmode="tel" value="<?= e($p['phone'] ?? '') ?>"></div>
-            <div class="field"><label for="birth_date">Data de nascimento</label><input class="input" type="date" id="birth_date" name="birth_date" min="1900-01-01" max="<?= e(today()) ?>" value="<?= e(substr((string) ($p['birth_date'] ?? ''), 0, 10)) ?>">
-                <p class="hint">Opcional. Só o admin vê. Usada no aviso de aniversariantes.</p></div>
-            <div class="field"><label for="goal">Objetivo</label><input class="input" id="goal" name="goal" maxlength="120" value="<?= e($p['goal'] ?? '') ?>"></div>
-            <?php
-            $pdNow = [];
-            foreach (\App\Services\PersonalData::COLUMNS as $pdk) {
-                $pdNow[$pdk] = (string) ($p[$pdk] ?? '');
-            }
-            partial('personal-fields', ['v' => $pdNow]);
-            ?>
-            <div class="field full"><label class="checkbox"><input type="checkbox" name="msg_optin" value="1"<?= !empty($p['msg_optin']) ? ' checked' : '' ?>><span>Autorizou receber mensagens (aniversário e novidades)</span></label>
-                <p class="hint"><?= !empty($p['msg_optin']) && !empty($p['msg_optin_at']) ? 'Marcado em ' . e(fmt_date(substr((string) $p['msg_optin_at'], 0, 10))) . '.' : 'Marque só se o paciente disse que aceita. Fica registrado o dia da marcação.' ?></p></div>
-            <h3 class="sub full" style="margin:12px 0 12px">Plano e acompanhamento</h3>
-            <div class="field"><label for="plan_id">Plano</label>
-                <select id="plan_id" name="plan_id" data-plan-select data-price-target="#plan_price">
-                    <option value="">Sem plano definido</option>
-                    <?php foreach ($plans as $pl): ?>
-                        <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= (int) ($p['plan_id'] ?? 0) === (int) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias<?= !$pl['active'] ? ' (desativado)' : '' ?></option>
-                    <?php endforeach; ?>
-                </select></div>
-            <?php partial('price-field', [
-                'value' => $customPrice !== null ? number_format($customPrice, 2, ',', '') : '',
-                'currency' => $priceInfo['source'] === 'plan' ? 'BRL' : $priceInfo['currency'],
-                'placeholder' => $planRow && $planRow['price'] !== null ? number_format((float) $planRow['price'], 2, ',', '') : 'Igual ao do plano',
-                'hint' => $priceInfo['source'] === 'reajuste'
-                    ? 'Mantendo o valor antigo até renovar; depois passa para ' . ($priceInfo['planPrice'] !== null ? money($priceInfo['planPrice']) : 'o valor do plano') . '. Só o admin vê. Não muda vendas já registradas.'
-                    : 'Em branco = valor do plano' . ($planRow && $planRow['price'] !== null ? ' (' . money((float) $planRow['price']) . ')' : '') . '. Só se for diferente (ou em dólar/euro). Só o admin vê. Vale para a previsão e para a próxima renovação; não muda vendas já registradas (veja em Plano e financeiro > Pagamentos).',
-            ]); ?>
-            <div class="field"><label for="renewal_date">Vence em</label><input class="input" type="date" id="renewal_date" name="renewal_date" value="<?= e(substr((string) $p['renewal_date'], 0, 10)) ?>"></div>
-            <div class="field"><label for="joined_on">Paciente desde</label><input class="input" type="date" id="joined_on" name="joined_on" max="<?= e(today()) ?>" value="<?= e(substr((string) ($p['joined_on'] ?? ''), 0, 10)) ?>">
-                <p class="hint">Dia em que começou o acompanhamento (o painel conta novos pacientes por esta data). Vazio = data do cadastro.</p></div>
-            <div class="field"><label for="responsible_id">Responsável</label>
-                <select id="responsible_id" name="responsible_id">
-                    <option value="">Sem responsável</option>
-                    <?php foreach ($respChoices as $rc): ?>
-                        <option value="<?= (int) $rc['id'] ?>"<?= (int) ($p['responsible_id'] ?? 0) === (int) $rc['id'] ? ' selected' : '' ?>><?= e($rc['name']) ?><?= $rc['active'] ? '' : ' (desativada)' ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="hint">Quem da equipe cuida deste paciente (modo babá). O paciente não vê.</p></div>
-            <div class="field"><label for="status">Acesso</label>
-                <select id="status" name="status">
-                    <option value="active"<?= $p['status'] === 'active' ? ' selected' : '' ?>>Ativo</option>
-                    <option value="inactive"<?= $p['status'] === 'inactive' ? ' selected' : '' ?>>Desativado (não consegue entrar)</option>
-                </select></div>
-        </div>
-        <div class="form-actions"><button class="btn btn-sm" type="submit">Salvar dados</button></div>
-    </form>
+    <section class="panel" id="dados">
+        <div class="row-between"><h3 style="margin:0">Dados do paciente</h3>
+            <a class="btn btn-sm" href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>"><?= icon('pencil', 16) ?> Editar dados</a></div>
+        <dl class="dl" style="margin-top:14px">
+            <dt>Nome</dt><dd><?= e($p['name']) ?></dd>
+            <dt>E-mail</dt><dd><?= e($p['email']) ?></dd>
+            <dt>WhatsApp</dt><dd><?php if (!empty($p['phone'])): $waU = wa_phone_url($p['phone'], ''); ?><?= e($p['phone']) ?><?= $waU ? ' · <a href="' . e($waU) . '" target="_blank" rel="noopener">abrir WhatsApp</a>' : '' ?><?php else: ?><?= $dash ?><?php endif; ?></dd>
+            <dt>Nascimento</dt><dd><?= !empty($p['birth_date']) ? e(fmt_date(substr((string) $p['birth_date'], 0, 10))) : $dash ?></dd>
+            <dt>Objetivo</dt><dd><?= !empty($p['goal']) ? e($p['goal']) : $dash ?></dd>
+            <dt>Sexo</dt><dd><?= !empty($p['sex']) ? e(\App\Services\PersonalData::sexLabel($p['sex'])) : $dash ?></dd>
+            <dt>CPF</dt><dd><?= !empty($p['cpf']) ? e(\App\Services\PersonalData::fmtCpf($p['cpf'])) : $dash ?></dd>
+            <dt>Instagram</dt><dd><?= !empty($p['instagram']) ? '<a href="' . e(\App\Services\PersonalData::instagramUrl((string) $p['instagram'])) . '" target="_blank" rel="noopener noreferrer">@' . e($p['instagram']) . '</a>' : $dash ?></dd>
+            <dt>Endereço</dt><dd><?= $addrParts ? e(implode(' · ', $addrParts)) : $dash ?></dd>
+            <dt>Mensagens</dt><dd><?= !empty($p['msg_optin']) ? 'Autorizou receber mensagens' . (!empty($p['msg_optin_at']) ? ' (em ' . e(fmt_date(substr((string) $p['msg_optin_at'], 0, 10))) . ')' : '') : '<span class="muted">Não autorizou</span>' ?></dd>
+        </dl>
+    </section>
+    <section class="panel">
+        <h3>Plano e acompanhamento</h3>
+        <dl class="dl">
+            <dt>Paciente desde</dt><dd><strong><?= $since ? e(fmt_date($since)) : $dash ?></strong><?php if ($since): $mAgo = (int) floor((strtotime(today()) - strtotime($since)) / 86400 / 30.4375); ?> <span class="muted small">(<?= $mAgo < 1 ? 'menos de 1 mês' : ($mAgo === 1 ? '1 mês' : $mAgo . ' meses') ?>)</span><?php endif; ?></dd>
+            <dt>Plano</dt><dd><?= $planRow ? e($planRow['name']) . ' <span class="muted small">· ' . (int) $planRow['duration_days'] . ' dias</span>' : $dash ?></dd>
+            <dt>Valor</dt><dd><?= $priceInfo['amount'] !== null ? e(money($priceInfo['amount'], 2, $priceInfo['currency'])) . ($priceInfo['source'] === 'manual' ? ' <span class="muted small">(combinado)</span>' : ($priceInfo['source'] === 'reajuste' ? ' <span class="muted small">(mantido até renovar)</span>' : '')) : $dash ?></dd>
+            <dt>Vence em</dt><dd><?php if (!empty($p['renewal_date'])): ?><?= e(fmt_date(substr((string) $p['renewal_date'], 0, 10))) ?><?php if ($p['status'] !== 'inactive'): ?> <span class="muted small">(<?= e($renew['label']) ?>)</span><?php endif; ?><?php else: ?><?= $dash ?><?php endif; ?></dd>
+            <dt>Responsável</dt><dd><?= $respName ? e($respName) : $dash ?></dd>
+            <dt>Acesso ao app</dt><dd><?= $p['status'] === 'active' ? 'Ativo' : 'Desativado (não consegue entrar)' ?></dd>
+        </dl>
+    </section>
 </div>
 <div>
-    <form class="panel" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/esporte')) ?>">
-        <?= csrf_field() ?>
+    <section class="panel">
         <h3>Perfil esportivo</h3>
-        <?php partial('athlete-fields', ['athlete' => $athlete, 'choices' => $sportChoices, 'selected' => $athleteSportIds]); ?>
         <?php if ($athleteOn): ?>
-            <p class="hint">
-                <?= $athlete['show_public'] ? 'O paciente mostra as modalidades no perfil da comunidade.' : 'O paciente não mostra as modalidades no perfil da comunidade (escolha dele).' ?>
-                <?php if ($daysToEvent !== null && $daysToEvent >= 0): ?> Prova em <?= (int) $daysToEvent ?> <?= $daysToEvent === 1 ? 'dia' : 'dias' ?>.<?php endif; ?>
-            </p>
+            <dl class="dl">
+                <dt>Modalidades</dt><dd><?= $athleteNames ? e(implode(', ', $athleteNames)) : $dash ?></dd>
+                <dt>Assessoria</dt><dd><?= !empty($athlete['has_coach']) ? e($athlete['coach_name'] ?: 'Sim') : 'Não tem' ?></dd>
+                <dt>Provas</dt><dd><?php if (empty($athlete['competes'])): ?>Não compete<?php elseif (!empty($athlete['event_name']) || !empty($athlete['event_date'])): ?><?= e($athlete['event_name'] ?: 'Sem nome') ?><?= !empty($athlete['event_date']) ? ' · ' . e(fmt_date($athlete['event_date'])) . ($daysToEvent !== null && $daysToEvent >= 0 ? ' (em ' . (int) $daysToEvent . ' d)' : ' (já passou)') : '' ?><?php else: ?>Compete, sem prova cadastrada<?php endif; ?></dd>
+            </dl>
+        <?php else: ?>
+            <p class="muted small" style="margin:0">Não é atleta. Para cadastrar modalidades, assessoria ou provas, use <a href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>">Editar dados</a>.</p>
         <?php endif; ?>
-        <div class="form-actions"><button class="btn btn-sm" type="submit">Salvar perfil esportivo</button></div>
-    </form>
-
-    <div class="panel">
-        <h3>Privacidade e exclusão (LGPD)</h3>
-        <p class="hint" style="margin-top:0">Consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
-        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/excluir')) ?>" data-confirm="Excluir DEFINITIVAMENTE este paciente e todos os dados dele? Não dá para desfazer.">
-            <?= csrf_field() ?>
-            <p class="muted small">Exclusão definitiva (pedido de exclusão pela LGPD): apaga cadastro, pontos, publicações, medidas, dieta e fotos.</p>
-            <label class="checkbox small mb"><input type="checkbox" name="confirm" value="1" required><span>Entendo que não dá para desfazer.</span></label>
-            <button class="btn btn-ghost btn-danger btn-sm" type="submit">Excluir paciente e dados</button>
-        </form>
-    </div>
+    </section>
+    <section class="panel">
+        <h3>Consentimento</h3>
+        <p class="hint" style="margin:0">Termo de consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
+    </section>
 </div>
 </div>
 
@@ -179,40 +155,25 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
                 </table></div>
             </details>
         <?php endforeach; ?>
-
-        <details class="pay-add">
-            <summary class="btn btn-ghost btn-sm">+ Registrar pagamento sem renovar</summary>
-            <p class="muted small" style="margin-top:12px">Para contratos que já existiam antes do sistema (ex.: anual no cartão em 12x que já tem parcelas recebidas).</p>
-            <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/pagamentos')) ?>" data-pay-form data-fees="<?= e(json_encode($fees ?: new stdClass())) ?>">
-                <?= csrf_field() ?>
-                <div class="form-grid">
-                    <?php partial('payment-fields', [
-                        'idp' => 'p_', 'amountName' => 'total', 'amountId' => 'total', 'amountLabel' => 'Valor total',
-                        'amountValue' => '', 'amountPlaceholder' => 'Ex.: 4500,00', 'amountRequired' => true,
-                        'currencyName' => 'currency', 'currency' => 'BRL',
-                        'method' => $defMethod, 'allowNone' => false,
-                        'installments' => 1, 'due' => $defDue,
-                        'paidMode' => 'count', 'paidCount' => 0,
-                    ]); ?>
-                    <div class="field"><label for="sold_on">Data da venda</label><input class="input" type="date" id="sold_on" name="sold_on" value="<?= e(today()) ?>" max="<?= e(today()) ?>"></div>
-                </div>
-                <div class="form-actions"><button class="btn btn-sm" type="submit">Registrar pagamento</button></div>
-            </form>
-        </details>
     </div>
 
     <div class="panel" id="renovar">
         <h3>Renovar acompanhamento</h3>
-        <p class="muted small">Soma os dias a partir do vencimento atual (ou de hoje, se já venceu) e registra a renovação. Com valor preenchido, também registra o pagamento e as parcelas em Financeiro.</p>
+        <p class="muted small">Escolha o plano: os dias vêm dele e são somados ao vencimento atual (ou a hoje, se já venceu). Com valor preenchido, também registra o pagamento e as parcelas em Financeiro. Para dar dias de cortesia sem cobrar, use o <a href="#bonus">mês bônus</a> logo abaixo.</p>
+        <?php if (!$plans): ?>
+            <p class="muted small">Nenhum plano cadastrado. <a href="<?= e(url('/admin/planos')) ?>">Cadastre os planos</a> para poder renovar.</p>
+        <?php else: ?>
         <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/renovar')) ?>" data-confirm="Confirmar a renovação?" data-pay-form data-fees="<?= e(json_encode($fees ?: new stdClass())) ?>">
             <?= csrf_field() ?>
             <div class="form-grid">
-                <div class="field"><label for="days">Período</label>
-                    <select id="days" name="days">
-                        <?php foreach ($renewChoices as $d): ?>
-                            <option value="<?= (int) $d ?>"<?= $d === $planDays ? ' selected' : '' ?>>+<?= (int) $d ?> dias<?= ($planRow && $d === (int) $planRow['duration_days']) ? ' (' . e($planRow['name']) . ')' : '' ?></option>
+                <div class="field"><label for="renew_plan">Plano da renovação</label>
+                    <select id="renew_plan" name="plan_id" data-plan-select data-price-fill="#amount">
+                        <?php foreach ($plans as $pl): $isCur = $planRow && (int) $pl['id'] === (int) $planRow['id']; ?>
+                            <?php $optPrice = $isCur ? ($sugAmount !== null ? number_format((float) $sugAmount, 2, ',', '') : '') : ($pl['price'] !== null ? number_format((float) $pl['price'], 2, ',', '') : ''); ?>
+                            <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-price="<?= e($optPrice) ?>"<?= $isCur || (!$planRow && $pl === $plans[0]) ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias<?= $isCur ? ' (plano atual)' : '' ?><?= !$pl['active'] ? ' (desativado)' : '' ?></option>
                         <?php endforeach; ?>
-                    </select></div>
+                    </select>
+                    <p class="hint">Se o paciente subiu ou trocou de plano, escolha o novo: o plano dele muda junto com a renovação.</p></div>
                 <?php partial('payment-fields', [
                     'idp' => 'r_', 'amountName' => 'amount', 'amountId' => 'amount', 'amountLabel' => 'Valor total vendido',
                     'amountValue' => $sugAmount !== null ? number_format($sugAmount, 2, ',', '') : '', 'amountPlaceholder' => 'Ex.: 1200,00',
@@ -225,13 +186,30 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
             <div class="form-actions"><button class="btn btn-sm" type="submit">Renovar</button></div>
         </form>
         <p class="hint">Deixe o valor em branco para só somar os dias, sem registrar pagamento. O paciente nunca vê valores.</p>
+        <?php endif; ?>
+
+        <div class="bonus-box" id="bonus">
+            <h4>Mês bônus</h4>
+            <p class="muted small">Dá dias a mais ao paciente <strong>sem renovar</strong>: não lança nada no Financeiro e não começa um ciclo novo (as consultas e a Jornada continuam as mesmas, só os prazos andam).</p>
+            <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/bonus')) ?>" data-confirm="Dar este mês bônus ao paciente?">
+                <?= csrf_field() ?>
+                <div class="form-grid">
+                    <div class="field"><label for="bonus_days">Quantos dias</label><input class="input" type="number" id="bonus_days" name="days" min="1" max="120" value="30" inputmode="numeric" required>
+                        <p class="hint">30 = um mês.</p></div>
+                    <div class="field"><label for="bonus_note">Motivo (opcional)</label><input class="input" id="bonus_note" name="note" maxlength="160" placeholder="Ex.: cortesia, compensação do recesso"></div>
+                </div>
+                <div class="form-actions"><button class="btn btn-ghost btn-sm" type="submit">Dar mês bônus</button></div>
+            </form>
+        </div>
+
         <?php if ($renewals): ?>
+            <h4 style="margin:18px 0 8px">Histórico de renovações e bônus</h4>
             <div class="tbl-wrap"><table class="tbl" style="min-width:0">
                 <thead><tr><th>Quando</th><th>De</th><th>Até</th><th class="r">Valor</th></tr></thead>
                 <tbody>
-                <?php foreach ($renewals as $r): ?>
-                    <tr><td><?= e(fmt_date($r['created_at'])) ?></td><td><?= e(fmt_date($r['previous_date'])) ?></td><td><?= e(fmt_date($r['new_date'])) ?> <span class="tag">+<?= (int) $r['days_added'] ?> d</span><?= !empty($r['plan_name']) ? '<br><span class="small muted">' . e($r['plan_name']) . '</span>' : '' ?></td>
-                        <td class="r num"><?= $r['amount'] !== null ? e(money((float) $r['amount'], 2, (string) ($r['currency'] ?? 'BRL'))) : '-' ?></td></tr>
+                <?php foreach ($renewals as $r): $isBonus = ($r['kind'] ?? '') === 'bonus'; ?>
+                    <tr><td><?= e(fmt_date($r['created_at'])) ?></td><td><?= e(fmt_date($r['previous_date'])) ?></td><td><?= e(fmt_date($r['new_date'])) ?> <span class="tag<?= $isBonus ? ' ok' : '' ?>">+<?= (int) $r['days_added'] ?> d</span><?= $isBonus ? ' <span class="tag">Mês bônus</span>' . (!empty($r['note']) ? '<br><span class="small muted">' . e($r['note']) . '</span>' : '') : (!empty($r['plan_name']) ? '<br><span class="small muted">' . e($r['plan_name']) . '</span>' : '') ?></td>
+                        <td class="r num"><?= !$isBonus && $r['amount'] !== null ? e(money((float) $r['amount'], 2, (string) ($r['currency'] ?? 'BRL'))) : '-' ?></td></tr>
                 <?php endforeach; ?>
                 </tbody>
             </table></div>
@@ -239,10 +217,8 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
     </div>
 
 <?php elseif ($aba === 'acompanhamento'): ?>
-<div class="cols">
-<div>
     <div class="panel" id="consultas">
-        <h3>Consultas presenciais</h3>
+        <h3>Consultas</h3>
         <?php if (!$planRow): ?>
             <p class="muted small">Escolha o plano do paciente para acompanhar a cota de consultas.</p>
         <?php elseif ($consSummary['quota'] === null): ?>
@@ -252,10 +228,27 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
                 <span class="muted small">consultas do plano atual (<?= e($planRow['name']) ?>)</span>
                 <?= $consSummary['full'] ? '<span class="tag ok">cota completa</span>' : '<span class="tag">restam ' . (int) $consSummary['left'] . '</span>' ?></p>
         <?php endif; ?>
+        <?php if (!empty($nextConsult)): $nc = $nextConsult; ?>
+        <div class="next-consult<?= $nc['late'] ? ' is-late' : '' ?>">
+            <p style="margin:0 0 8px"><strong>Próxima consulta:</strong> <?= e($nc['label']) ?> · <strong class="num"><?= $nc['date'] ? e(fmt_date($nc['date'])) : 'sem data' ?></strong>
+                <span class="tag"><?= e($nc['source']) ?></span>
+                <?php if ($nc['late']): ?><span class="tag bad">Consulta atrasada há <?= (int) $nc['days'] ?> <?= $nc['days'] === 1 ? 'dia' : 'dias' ?></span><?php endif; ?></p>
+            <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/proxima-consulta')) ?>">
+                <?= csrf_field() ?>
+                <div class="field"><label for="nc-on">Marcar para…</label><input class="input" type="date" id="nc-on" name="on" min="<?= e(today()) ?>" required></div>
+                <button class="btn btn-sm" type="submit">Marcar</button>
+            </form>
+            <p class="hint" style="margin-top:4px">A data é uma sugestão, não uma regra: recesso, viagem ou o Gabriel esticando o retorno? Marque o dia novo e o sistema respeita. Se o paciente não aparecer depois do prazo, a consulta fica sinalizada como atrasada (só para a equipe; o paciente não recebe aviso).</p>
+        </div>
+        <?php endif; ?>
         <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/consultas')) ?>">
             <?= csrf_field() ?>
             <div class="form-grid">
                 <div class="field"><label for="held_on">Data da consulta</label><input class="input" type="date" id="held_on" name="held_on" value="<?= e(today()) ?>" max="<?= e(today()) ?>" required></div>
+                <div class="field"><label for="ckind">Tipo</label>
+                    <select id="ckind" name="kind">
+                        <?php foreach (\App\Services\Consultations::KINDS as $kk => $kl): ?><option value="<?= e($kk) ?>"><?= e($kl) ?></option><?php endforeach; ?>
+                    </select></div>
                 <div class="field"><label for="qty">Quantas</label><input class="input" type="number" id="qty" name="qty" min="1" max="20" value="1" inputmode="numeric">
                     <p class="hint">Para lançar consultas antigas de uma vez, aumente o número (todas ficam com a mesma data).</p></div>
                 <div class="field full"><label for="cnote">Observação (opcional)</label><input class="input" id="cnote" name="note" maxlength="160" placeholder="Ex.: avaliação inicial, retorno, bioimpedância"></div>
@@ -265,11 +258,12 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
         <p class="hint">Ao <strong>renovar</strong> o plano, o contador "x de y" recomeça do zero. As consultas antigas continuam no histórico. Só o admin vê.</p>
         <?php if ($consultations): ?>
             <div class="tbl-wrap"><table class="tbl" style="min-width:0">
-                <thead><tr><th>Data</th><th>Observação</th><th>Plano</th><th class="r"></th></tr></thead>
+                <thead><tr><th>Data</th><th>Tipo</th><th>Observação</th><th>Plano</th><th class="r"></th></tr></thead>
                 <tbody>
                 <?php foreach ($consultations as $c): ?>
                     <tr>
                         <td class="num"><?= e(fmt_date($c['held_on'])) ?></td>
+                        <td><span class="tag"><?= e(\App\Services\Consultations::KINDS[$c['kind']]) ?></span></td>
                         <td><?= $c['note'] !== null && $c['note'] !== '' ? e($c['note']) : '<span class="muted">-</span>' ?></td>
                         <td><?= $c['current'] ? '<span class="tag ok">atual</span>' : '<span class="tag">anterior</span>' ?></td>
                         <td class="r"><form method="post" action="<?= e(url('/admin/consultas/' . (int) $c['id'] . '/apagar')) ?>" data-confirm="Apagar esta consulta?"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Apagar</button></form></td>
@@ -280,47 +274,6 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
             <p class="muted small mt"><?= (int) $consTotal ?> <?= $consTotal === 1 ? 'consulta registrada' : 'consultas registradas' ?> no total.</p>
         <?php endif; ?>
     </div>
-</div>
-<div>
-    <form class="panel" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta')) ?>" enctype="multipart/form-data">
-        <?= csrf_field() ?>
-        <h3>Dieta</h3>
-        <div class="field"><label for="dtitle">Título</label><input class="input" id="dtitle" name="title" maxlength="120" value="<?= e($diet['title'] ?? 'Plano alimentar') ?>"></div>
-        <div class="field"><label for="dlink">Link do WebDiet (ou outro)</label><input class="input" type="url" id="dlink" name="link_url" maxlength="500" value="<?= e($diet['link_url'] ?? '') ?>" placeholder="https://..."></div>
-        <div class="field"><label for="dpdf">PDF da dieta</label><input class="input" type="file" id="dpdf" name="pdf" accept="application/pdf">
-            <?php if (!empty($diet['pdf_file'])): ?><p class="hint">Já existe um PDF enviado. Enviar outro substitui o atual.</p><?php endif; ?></div>
-        <div class="field"><label for="dnotes">Recados para o paciente</label><textarea class="input" id="dnotes" name="notes" style="min-height:80px"><?= e($diet['notes'] ?? '') ?></textarea></div>
-        <div class="form-actions">
-            <button class="btn btn-sm" type="submit">Salvar dieta</button>
-            <?php if (!empty($diet['pdf_file'])): ?>
-                <a class="btn btn-ghost btn-sm" href="<?= e(url('/media/dieta/' . $diet['pdf_file'])) ?>" target="_blank" rel="noopener">Ver PDF</a>
-            <?php endif; ?>
-        </div>
-    </form>
-    <?php if (!empty($diet['pdf_file'])): ?>
-        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta/pdf-remover')) ?>" data-confirm="Remover o PDF da dieta?" style="margin:-6px 0 18px">
-            <?= csrf_field() ?><button class="link-btn danger small" type="submit">Remover PDF</button>
-        </form>
-    <?php endif; ?>
-
-    <div class="panel">
-        <h3>Medidas registradas</h3>
-        <?php if ($measures): ?>
-        <div class="tbl-wrap"><table class="tbl" style="min-width:0">
-            <thead><tr><th>Data</th><th class="r">Peso</th><th class="r">Cintura</th></tr></thead>
-            <tbody>
-            <?php foreach ($measures as $m): ?>
-                <tr><td><?= e(fmt_date($m['measured_on'])) ?></td><td class="r num"><?= e(number_format((float) $m['weight_kg'], 1, ',', '.')) ?> kg</td>
-                    <td class="r num"><?= $m['waist_cm'] !== null ? e(number_format((float) $m['waist_cm'], 1, ',', '.')) . ' cm' : '-' ?></td></tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table></div>
-        <?php else: ?>
-        <p class="muted small" style="margin:0">O paciente ainda não registrou peso nem cintura no app.</p>
-        <?php endif; ?>
-    </div>
-</div>
-</div>
 
 <?php elseif ($aba === 'jornada'): ?>
 <?php if ($journey === null): ?>
@@ -387,6 +340,45 @@ if (!in_array($planDays, $renewChoices, true)) { $planDays = 90; }
                 <?php endforeach; ?>
             </tbody></table></div>
         <?php else: ?><p class="muted small mt" style="margin-bottom:0">Nenhum treino individual. Treinos gerais (para todos) aparecem para ele também.</p><?php endif; ?>
+    </div>
+
+    <form class="panel" id="dieta" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta')) ?>" enctype="multipart/form-data">
+        <?= csrf_field() ?>
+        <h3>Dieta do app</h3>
+        <p class="muted small" style="margin:0 0 12px">Só para o app do paciente: o link do WebDiet (ou PDF) que ele vê na aba Dieta. A dieta em si continua no WebDiet.</p>
+        <div class="field"><label for="dtitle">Título</label><input class="input" id="dtitle" name="title" maxlength="120" value="<?= e($diet['title'] ?? 'Plano alimentar') ?>"></div>
+        <div class="field"><label for="dlink">Link do WebDiet (ou outro)</label><input class="input" type="url" id="dlink" name="link_url" maxlength="500" value="<?= e($diet['link_url'] ?? '') ?>" placeholder="https://..."></div>
+        <div class="field"><label for="dpdf">PDF da dieta</label><input class="input" type="file" id="dpdf" name="pdf" accept="application/pdf">
+            <?php if (!empty($diet['pdf_file'])): ?><p class="hint">Já existe um PDF enviado. Enviar outro substitui o atual.</p><?php endif; ?></div>
+        <div class="field"><label for="dnotes">Recados para o paciente</label><textarea class="input" id="dnotes" name="notes" style="min-height:80px"><?= e($diet['notes'] ?? '') ?></textarea></div>
+        <div class="form-actions">
+            <button class="btn btn-sm" type="submit">Salvar dieta</button>
+            <?php if (!empty($diet['pdf_file'])): ?>
+                <a class="btn btn-ghost btn-sm" href="<?= e(url('/media/dieta/' . $diet['pdf_file'])) ?>" target="_blank" rel="noopener">Ver PDF</a>
+            <?php endif; ?>
+        </div>
+    </form>
+    <?php if (!empty($diet['pdf_file'])): ?>
+        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta/pdf-remover')) ?>" data-confirm="Remover o PDF da dieta?" style="margin:-6px 0 18px">
+            <?= csrf_field() ?><button class="link-btn danger small" type="submit">Remover PDF</button>
+        </form>
+    <?php endif; ?>
+
+    <div class="panel">
+        <h3>Medidas registradas no app</h3>
+        <?php if ($measures): ?>
+        <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+            <thead><tr><th>Data</th><th class="r">Peso</th><th class="r">Cintura</th></tr></thead>
+            <tbody>
+            <?php foreach ($measures as $m): ?>
+                <tr><td><?= e(fmt_date($m['measured_on'])) ?></td><td class="r num"><?= e(number_format((float) $m['weight_kg'], 1, ',', '.')) ?> kg</td>
+                    <td class="r num"><?= $m['waist_cm'] !== null ? e(number_format((float) $m['waist_cm'], 1, ',', '.')) . ' cm' : '-' ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+        <?php else: ?>
+        <p class="muted small" style="margin:0">O paciente ainda não registrou peso nem cintura no app.</p>
+        <?php endif; ?>
     </div>
 
     <div class="panel">

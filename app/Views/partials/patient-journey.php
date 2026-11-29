@@ -1,6 +1,6 @@
 <?php
 /**
- * Aba "Jornada" da ficha do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada).
+ * Aba "Jornada" da ficha do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada; 12.1: aprovação e consultas).
  * Recebe: $p (paciente), $j (Journey::forPatient), $id, $planStatus, $renew, $planRow
  * Só o admin vê. Nada daqui vai para o app do paciente.
  */
@@ -14,10 +14,10 @@ $hasPlan = !empty($p['plan_id']);
 $active = $p['status'] === 'active';
 $exited = $p['status'] === 'inactive' && !empty($p['exit_reason']);
 $back = PatientController::ficha($id, 'jornada');
-$kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Consulta', 'saida' => 'Saída', 'volta' => 'Volta', 'renovou' => 'Renovação', 'nota' => 'Observação', 'entrada' => 'Entrada'];
+$kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Consulta', 'saida' => 'Saída', 'volta' => 'Volta', 'renovou' => 'Renovação', 'nota' => 'Observação', 'entrada' => 'Entrada', 'bonus' => 'Mês bônus'];
 $en = $j['entry'];
 $team = $j['team'];
-$answer = $cyc['answer'] ?? null;
+$next = $j['nextConsult'] ?? null;
 ?>
 <p class="muted small" style="margin:0 0 12px">Entrada, renovação e saída deste paciente: as tarefas nascem sozinhas a partir do plano, do vencimento e das consultas. O sistema só lembra e registra; as mensagens você manda pelo WhatsApp. Só o admin vê esta aba.</p>
 
@@ -30,7 +30,10 @@ $answer = $cyc['answer'] ?? null;
             <?php if ($active): ?>
             <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/entrada')) ?>" data-confirm="Abrir a Entrada deste paciente? As tarefas de grupo, Welts e 1ª consulta serão criadas agora.">
                 <?= csrf_field() ?>
-                <div class="form-actions" style="margin-top:0"><button class="btn btn-sm" type="submit">Abrir a Entrada</button></div>
+                <?php if ($j['type'] !== 'escalavel'): ?>
+                <div class="field" style="max-width:260px"><label for="fc-open">Dia da 1ª consulta (se já foi combinado)</label><input class="input" type="date" id="fc-open" name="first_consult_on"></div>
+                <?php endif; ?>
+                <div class="form-actions" style="margin-top:8px"><button class="btn btn-sm" type="submit">Abrir a Entrada</button></div>
             </form>
             <?php endif; ?>
         <?php else: ?>
@@ -54,13 +57,13 @@ $answer = $cyc['answer'] ?? null;
                     <div class="field"><label for="en-on">Formulário recebido em</label><input class="input" type="date" id="en-on" name="on" max="<?= e(today()) ?>" value="<?= e((string) ($en['form_on'] ?? '')) ?>"></div>
                 <?php else: ?>
                     <input type="hidden" name="kind" value="consulta">
-                    <div class="field"><label for="en-on">1ª consulta marcada para</label><input class="input" type="date" id="en-on" name="on" value="<?= e((string) ($en['first_consult_on'] ?? '')) ?>"></div>
+                    <div class="field"><label for="en-on">Dia da 1ª consulta</label><input class="input" type="date" id="en-on" name="on" value="<?= e((string) ($en['first_consult_on'] ?? '')) ?>"></div>
                 <?php endif; ?>
                 <button class="btn btn-sm" type="submit">Salvar</button>
             </form>
             <p class="hint" style="margin-top:4px"><?= $en['escalavel']
                 ? 'Escalável: a Lara monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
-                : 'O dia marcado fecha a tarefa de agendar e cria a da consulta. Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . '.' ?></p>
+                : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.' ?></p>
             <?php endif; ?>
             <?php if ($en['tasks']): ?>
             <div class="jr-list" style="margin-top:8px">
@@ -79,6 +82,7 @@ $answer = $cyc['answer'] ?? null;
                 <div><dt>Plano</dt><dd><a href="<?= e(url('/admin/planos/' . (int) $p['plan_id'])) ?>"><?= e($planRow['name'] ?? '') ?></a> · <?= e($j['typeLabel']) ?></dd></div>
                 <div><dt>Vence em</dt><dd><?= e(fmt_date($R)) ?> <span class="small muted">(<?= e($renew['label']) ?>)</span></dd></div>
                 <?php if ($j['cota'] !== null): ?><div><dt>Consultas</dt><dd><?= (int) $j['heldCount'] ?> de <?= (int) $j['cota'] ?> feitas<?= $j['withConsults'] && $j['interval'] ? ' · uma a cada ~' . (int) $j['interval'] . ' dias' : '' ?></dd></div><?php endif; ?>
+                <?php if ($next): ?><div><dt>Próxima consulta</dt><dd><?= e($next['label']) ?>: <strong><?= $next['date'] ? e(fmt_date($next['date'])) : '-' ?></strong> <span class="tag"><?= e($next['source']) ?></span><?= $next['late'] ? ' <span class="tag bad">atrasada há ' . (int) $next['days'] . ' ' . ($next['days'] === 1 ? 'dia' : 'dias') . '</span>' : '' ?></dd></div><?php endif; ?>
                 <div><dt>Tarefas deste plano</dt><dd><?= $j['total'] > 0 ? (int) $j['done'] . ' de ' . (int) $j['total'] . ' concluídas' : 'nenhuma ainda' ?></dd></div>
             </dl>
             <?php if (in_array($j['type'], ['premium', 'smart'], true) && $j['cota'] === null): ?>
@@ -97,56 +101,28 @@ $answer = $cyc['answer'] ?? null;
             <div class="field"><label for="lc">Marcar o dia da última consulta</label><input class="input" type="date" id="lc" name="last_consult_on" value="<?= e((string) ($cyc['last_consult_on'] ?? '')) ?>"></div>
             <button class="btn btn-sm" type="submit">Salvar</button>
         </form>
-        <p class="hint">Quem agenda é a Isabela. Em branco, o sistema estima: começo do plano + (consultas − 1) × intervalo. O dossiê é pedido <?= (int) $cfg['d_dossie'] ?> dias antes desse dia, e a resposta de renovação é registrada nele.</p>
+        <p class="hint">Quem agenda é a Isabela. Em branco, o sistema estima: começo do plano + (consultas − 1) × intervalo. O dossiê é pedido <?= (int) $cfg['d_dossie'] ?> dias antes desse dia. O Gabriel esticou o retorno (recesso, viagem)? É só marcar o dia novo: a data é uma sugestão, não uma regra. Depois da consulta, o contato de renovação nasce <?= (int) $cfg['d_contato'] ?> dias antes do fim do plano.</p>
     </div>
     <?php endif; ?>
 
-    <div class="panel" id="resposta">
-        <h3>Resposta de renovação</h3>
-        <?php if ($answer): ?>
-            <p style="margin:0 0 10px"><span class="tag <?= $answer === 'nao_renova' ? 'bad' : ($answer === 'renova' ? 'ok' : 'warn') ?>"><?= e(Journey::ANSWERS[$answer]) ?></span>
-                <?php if ($answer === 'data_combinada' && !empty($cyc['agreed_on'])): ?> <span class="small muted">contato em <?= e(fmt_date((string) $cyc['agreed_on'])) ?></span><?php endif; ?>
-                <?php if ($answer === 'vai_pensar' && !empty($cyc['next_consult_on'])): ?> <span class="small muted">consulta seguinte em <?= e(fmt_date((string) $cyc['next_consult_on'])) ?></span><?php endif; ?>
-                <?php if (!empty($cyc['answer_on'])): ?> <span class="small muted">· registrada em <?= e(fmt_date((string) $cyc['answer_on'])) ?></span><?php endif; ?></p>
-        <?php else: ?>
-            <p class="muted small" style="margin:0 0 10px">Ainda sem resposta neste plano.</p>
-        <?php endif; ?>
-        <?php if ($active && $hasPlan && $R): ?>
-        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/resposta')) ?>">
-            <?= csrf_field() ?>
-            <div class="form-grid">
-                <div class="field full"><label for="ans">O que o paciente respondeu</label>
-                    <select id="ans" name="answer" required>
-                        <option value="">Escolha…</option>
-                        <?php foreach (Journey::ANSWERS as $k => $lab): ?><option value="<?= e($k) ?>"<?= $answer === $k ? ' selected' : '' ?>><?= e($lab) ?></option><?php endforeach; ?>
-                    </select></div>
-                <div class="field"><label for="agreed">Data combinada</label><input class="input" type="date" id="agreed" name="agreed_on" min="<?= e(today()) ?>" value="<?= e((string) ($cyc['agreed_on'] ?? '')) ?>">
-                    <p class="hint">Só para "Data combinada" (ex.: o cartão vira dia 10). A Isabela é lembrada nesse dia.</p></div>
-                <div class="field"><label for="nextc">Consulta seguinte</label><input class="input" type="date" id="nextc" name="next_consult_on" min="<?= e(today()) ?>" value="<?= e((string) ($cyc['next_consult_on'] ?? '')) ?>">
-                    <p class="hint">Só para "Vai pensar". A Isabela é lembrada <?= (int) $cfg['d_contato'] ?> dias antes dela.</p></div>
-            </div>
-            <div class="form-actions"><button class="btn btn-sm" type="submit">Registrar resposta</button>
-                <a class="btn btn-ghost btn-sm" href="<?= e(url(PatientController::ficha($id, 'plano', 'renovar'))) ?>">Ir para Renovar</a></div>
-        </form>
-        <?php endif; ?>
-
-        <?php if ($j['reajuste']): $rj = $j['reajuste']; ?>
-        <h3 class="sub" style="margin:18px 0 8px">Valor na renovação</h3>
+    <?php if ($j['reajuste']): $rj = $j['reajuste']; ?>
+    <div class="panel" id="valor-renovacao">
+        <h3>Valor na renovação</h3>
         <dl class="jr-dl">
             <div><dt>Valor atual</dt><dd class="num"><?= e(money($rj['now'])) ?></dd></div>
             <div><dt>Valor da tabela</dt><dd class="num"><?= e(money($rj['table'])) ?></dd></div>
             <div><dt>Diferença</dt><dd class="num"><?= $rj['diff'] > 0 ? '<span class="tag warn">' . e(money($rj['diff'])) . ' abaixo da tabela</span>' : ($rj['diff'] < 0 ? e(money(abs($rj['diff']))) . ' acima da tabela' : 'Na tabela') ?></dd></div>
         </dl>
         <?php if ($rj['diff'] > 0): ?><p class="hint">Quem paga abaixo da tabela sobe de <?= (int) $cfg['raise_min'] ?>% a <?= (int) $cfg['raise_max'] ?>% na renovação (referência do Gabriel): de <?= e(money($rj['min'])) ?> a <?= e(money($rj['max'])) ?>. Quem decide o valor é você, no campo "Valor combinado" do Resumo ou no Renovar.</p><?php endif; ?>
-        <?php endif; ?>
     </div>
+    <?php endif; ?>
 </div>
 
 <div>
     <div class="panel" id="tarefas">
         <h3>Tarefas deste plano</h3>
         <?php if (!$j['tasks']): ?>
-            <p class="muted small">Ainda não há tarefas. Elas nascem perto do prazo (até <?= (int) \App\Services\Journey::HORIZON_DAYS ?> dias antes) ou quando você registra uma resposta.</p>
+            <p class="muted small">Ainda não há tarefas. Elas nascem perto do prazo (até <?= (int) \App\Services\Journey::HORIZON_DAYS ?> dias antes) ou quando você marca o dia de uma consulta.</p>
         <?php else: ?>
             <div class="jr-list">
                 <?php foreach ($j['tasks'] as $t): $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => $back, 'showPatient' => false, 'team' => $team]); endforeach; ?>

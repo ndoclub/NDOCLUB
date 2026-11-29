@@ -61,6 +61,7 @@ $router->get('/admin', 'Admin\DashboardController@index', $A);
 $router->get('/admin/pacientes', 'Admin\PatientController@index', $A);
 $router->get('/admin/pacientes/novo', 'Admin\PatientController@create', $A);
 $router->post('/admin/pacientes', 'Admin\PatientController@store', $A);
+$router->get('/admin/pacientes/{id}/editar', 'Admin\PatientController@edit', $A);
 $router->get('/admin/pacientes/{id}', 'Admin\PatientController@show', $A);
 $router->post('/admin/pacientes/{id}', 'Admin\PatientController@update', $A);
 $router->post('/admin/pacientes/{id}/renovar', 'Admin\PatientController@renew', $A);
@@ -69,7 +70,8 @@ $router->post('/admin/pacientes/{id}/senha', 'Admin\PatientController@resetPassw
 $router->post('/admin/pacientes/{id}/dieta', 'Admin\PatientController@diet', $A);
 $router->post('/admin/pacientes/{id}/dieta/pdf-remover', 'Admin\PatientController@removeDietPdf', $A);
 $router->post('/admin/pacientes/{id}/esporte', 'Admin\PatientController@sport', $A);
-$router->post('/admin/pacientes/{id}/pagamentos', 'Admin\PatientController@addPayment', $A);
+$router->post('/admin/pacientes/{id}/bonus', 'Admin\PatientController@bonus', $A);
+$router->post('/admin/pacientes/{id}/pagamentos', 'Admin\PatientController@addPayment', $A); // sem botão na tela (12.1): só interna
 $router->post('/admin/pacientes/{id}/excluir', 'Admin\PatientController@delete', $A);
 // Jornada do paciente (Atualização 11): ações da aba Jornada da ficha
 $router->post('/admin/pacientes/{id}/jornada/resposta', 'Admin\JourneyController@answer', $A);
@@ -79,6 +81,7 @@ $router->post('/admin/pacientes/{id}/jornada/reativar', 'Admin\JourneyController
 $router->post('/admin/pacientes/{id}/jornada/nota', 'Admin\JourneyController@note', $A);
 $router->post('/admin/pacientes/{id}/jornada/entrada', 'Admin\JourneyController@openEntry', $A);
 $router->post('/admin/pacientes/{id}/jornada/entrada-dia', 'Admin\JourneyController@entryDate', $A);
+$router->post('/admin/pacientes/{id}/jornada/proxima-consulta', 'Admin\JourneyController@scheduleNext', $A);
 $router->post('/admin/pacientes/responsavel', 'Admin\PatientController@assign', $A);
 
 // Importação de pacientes por planilha (modelo oficial NDO). Nada é salvo antes do "Confirmar".
@@ -162,6 +165,10 @@ $router->post('/admin/jornada/tarefas/{id}/responsavel', 'Admin\JourneyControlle
 $router->post('/admin/jornada/passar-marcadas', 'Admin\JourneyController@reassignMany', $A);
 $router->post('/admin/jornada/passar', 'Admin\JourneyController@passAll', $A);
 $router->post('/admin/jornada/plantao', 'Admin\JourneyController@duty', $A);
+$router->post('/admin/jornada/tarefas/{id}/adiar', 'Admin\JourneyController@postpone', $A);
+$router->post('/admin/jornada/adiar-marcadas', 'Admin\JourneyController@postponeMany', $A);
+$router->post('/admin/jornada/tarefas/{id}/aprovar', 'Admin\JourneyController@approve', $A);
+$router->post('/admin/jornada/tarefas/{id}/ajuste', 'Admin\JourneyController@adjust', $A);
 $router->get('/admin/aniversarios', 'Admin\BirthdayController@index', $A);
 $router->get('/admin/responsaveis', 'Admin\ResponsibleController@index', $A);
 $router->get('/admin/responsaveis/novo', 'Admin\ResponsibleController@form', $A);

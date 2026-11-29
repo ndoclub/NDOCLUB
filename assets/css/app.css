@@ -1376,6 +1376,12 @@ p.kcol-more { margin: 0; cursor: default; }
 .jr-pass > summary::-webkit-details-marker { display: none; }
 .jr-pass[open] > summary { margin-bottom: 6px; }
 .jr-pass form { display: flex; flex-direction: column; gap: 6px; min-width: 190px; }
+.jr-postpone { margin-top: 2px; }
+.jr-bulkbar .input { width: auto; min-width: 150px; }
+.jr-bulkbar .jr-or { margin-left: 6px; }
+.next-consult { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+.next-consult.is-late { border-color: var(--warn); background: var(--warn-bg); }
+a.st-warn { text-decoration: none; }
 .jr-date { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .jr-date .input { width: auto; min-width: 150px; }
 .jr-pick { display: inline-flex; align-self: flex-start; }

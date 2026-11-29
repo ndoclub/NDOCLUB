@@ -4,7 +4,8 @@ namespace App\Services;
 use App\Core\DB;
 
 /**
- * Jornada do paciente: Renovação e Saída (Atualização 11) e Entrada do paciente novo (Atualização 12).
+ * Jornada do paciente: Renovação e Saída (Atualização 11), Entrada do paciente novo (Atualização 12) e,
+ * na Atualização 12.1, aprovação do Gabriel, consulta de retorno com prazo ajustável e "Adiar para…".
  *
  * A Jornada é uma lista de TAREFAS que o sistema gera sozinho a partir das datas do paciente
  * (vencimento, plano, consultas) e das respostas que o time registra. Cada tarefa tem gatilho, prazo e
@@ -53,8 +54,8 @@ final class Journey
     /** Tarefas: código => [título, dica, quem faz (chave dos ajustes)]. */
     public const TASKS = [
         'dossie'            => ['Dossiê pronto (Gamma)', 'Antes e depois, gordura perdida e evolução no período. Fica pronto antes da última consulta.', 'dossie'],
-        'ultima_consulta'   => ['Última consulta: apresentar o dossiê e registrar a resposta', 'O Gabriel pergunta se o paciente vai renovar ou subir de plano. Registre a resposta na ficha (aba Jornada).', 'ultima'],
-        'contato_renovacao' => ['Contato de renovação', 'Falar com o paciente sobre a renovação (gerar o link e confirmar o pagamento).', 'contato'],
+        'ultima_consulta'   => ['Última consulta: apresentar o dossiê', 'O Gabriel apresenta o dossiê e conversa sobre a renovação. Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'ultima'],
+        'contato_renovacao' => ['Contato de renovação', 'Falar com o paciente sobre a renovação (gerar o link e confirmar o pagamento). O paciente pediu mais tempo? Use "Adiar para…".', 'contato'],
         'atualizar_plano'   => ['Registrar a renovação (plano, valor e datas)', 'Quando o pagamento cair, use "Renovar" na ficha (aba Plano e financeiro). Esta tarefa fecha sozinha.', 'contato'],
         'sair_grupo'        => ['Remover o paciente do grupo, sair e apagar o grupo', 'O plano venceu sem renovar. O paciente fica em "Vencidos" até o time decidir.', 'suporte'],
         'recontato_pausa'   => ['Recontato da pausa', 'O paciente pediu uma pausa. Ver se quer voltar.', 'contato'],
@@ -62,31 +63,67 @@ final class Journey
         // Entrada (paciente novo ou que voltou)
         'entrada_grupo'    => ['Criar o grupo VIP no WhatsApp e mandar as boas-vindas', 'Nome padrão: ACOMPANHAMENTO PREMIUM – Nome do paciente. Membros: paciente, número comercial e número de suporte. Nas boas-vindas: o que acontece até a consulta, como funciona o suporte e o horário de atendimento.', 'grupo'],
         'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma.', 'grupo'],
-        'entrada_atleta'   => ['Cadastro de atleta', 'Modalidade, assessoria, próximas provas e treinos longos (aba Resumo da ficha, parte "Perfil esportivo").', 'atleta'],
-        'entrada_agendar'  => ['Agendar a 1ª consulta', 'Agende junto com o paciente (ou o Gabriel, se a venda fechou em call, ou o próprio paciente). Informe o dia aqui: a tarefa fecha sozinha.', 'contato'],
-        'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
-        'entrada_plano'    => ['Plano montado e aprovado', 'Lara ou Nívia montam; o Gabriel verifica e aprova. Prazo: 1 dia útil depois da consulta.', 'plano'],
+        'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. O dia já vem da conversão do lead (ou de "Dia da 1ª consulta" na ficha). Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
+        'entrada_plano'    => ['Plano montado', 'Lara ou Nívia montam. Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
         'entrada_treino'   => ['Treino montado (plano com treino)', 'O Gabriel monta em até 2 dias úteis depois da consulta (fim de semana não conta).', 'consulta'],
         'entrada_form'     => ['Formulário do paciente (Escalável)', 'Enviar o formulário e receber de volta. Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
-        'entrada_dieta'    => ['Dieta montada (Escalável)', 'Liberada em até 2 dias úteis depois do formulário.', 'plano'],
+        'entrada_dieta'    => ['Dieta montada (Escalável)', 'Pronta em até 2 dias úteis depois do formulário. Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
+        'entrada_aprovar'  => ['Aprovação do Gabriel (plano ou dieta)', 'O Gabriel confere o que foi montado e aprova, ou pede ajuste. Só depois o plano é liberado. Use a aba Aprovação da Jornada.', 'aprovar'],
         'entrada_liberar'  => ['Liberar o plano no WebDiet e avisar no grupo', 'Mandar também as orientações de suplementação e os materiais. O dia da liberação calcula a confirmação D+1 (e, depois, o Modo Babá e o 1º check-in).', 'consulta'],
         'entrada_acesso'   => ['Confirmar o acesso (D+1)', 'Perguntar se conseguiu acessar, abrir e ver o plano e se ficou alguma dúvida. Sem resposta em 24h, novo contato. Não conseguiu acessar: resolver no mesmo dia.', 'cuidador'],
     ];
 
     /** As tarefas da Entrada, na ordem em que aparecem no checklist. */
-    public const ENTRY_CODES = ['entrada_grupo', 'entrada_welts', 'entrada_atleta', 'entrada_agendar', 'entrada_consulta', 'entrada_plano', 'entrada_treino', 'entrada_form', 'entrada_dieta', 'entrada_liberar', 'entrada_acesso'];
+    public const ENTRY_CODES = ['entrada_grupo', 'entrada_welts', 'entrada_consulta', 'entrada_plano', 'entrada_treino', 'entrada_form', 'entrada_dieta', 'entrada_aprovar', 'entrada_liberar', 'entrada_acesso'];
 
     /** Tarefas da Entrada que o sistema fecha e reabre sozinho, conforme o dado (dia marcado, consulta registrada). */
-    public const ENTRY_AUTO = ['entrada_agendar', 'entrada_consulta', 'entrada_form'];
+    public const ENTRY_AUTO = ['entrada_consulta', 'entrada_form'];
 
     /** Tarefas que o sistema fecha sozinho (não têm botão "Concluir"). */
-    public const AUTO_DONE = ['ultima_consulta', 'atualizar_plano', 'entrada_agendar', 'entrada_consulta', 'entrada_form'];
+    public const AUTO_DONE = ['ultima_consulta', 'atualizar_plano', 'entrada_consulta', 'entrada_form'];
 
     /** Como a Entrada foi aberta. */
     public const ENTRY_KINDS = ['novo' => 'paciente novo', 'reativado' => 'paciente que voltou', 'manual' => 'aberta pela equipe'];
 
     /** Só nascem tarefas de prazo próximo (dias à frente), para a lista não encher de coisa distante. */
     public const HORIZON_DAYS = 30;
+
+    /** Versão das regras de geração das tarefas: quando muda, a primeira visita força uma conciliação (tarefas antigas deixam de valer). */
+    public const RULES = '12.1';
+
+    /** Dados de uma tarefa: [título, dica, quem faz]. Aceita as de retorno (retorno_2, retorno_3...) e não quebra com tarefa antiga que não existe mais. */
+    public static function meta(string $code): array
+    {
+        if (isset(self::TASKS[$code])) {
+            return self::TASKS[$code];
+        }
+        if (preg_match('/^retorno_(\d+)$/', $code, $m)) {
+            return [
+                'Consulta de retorno (consulta ' . (int) $m[1] . ' do plano)',
+                'O paciente deve voltar por volta desta data. Fecha sozinha quando a consulta é registrada. O Gabriel esticou o retorno (recesso, viagem)? Use "Adiar para…": o prazo é sugestão, não regra.',
+                'contato',
+            ];
+        }
+        return [$code !== '' ? 'Tarefa antiga (' . $code . ')' : 'Tarefa', '', 'contato'];
+    }
+
+    /** A tarefa existe nas regras de hoje (as antigas, como "Agendar a 1ª consulta", não)? */
+    public static function known(string $code): bool
+    {
+        return isset(self::TASKS[$code]) || self::isRetorno($code);
+    }
+
+    /** Tarefa de consulta de retorno (retorno_2, retorno_3...). */
+    public static function isRetorno(string $code): bool
+    {
+        return (bool) preg_match('/^retorno_\d+$/', $code);
+    }
+
+    /** O número da consulta de uma tarefa de retorno (retorno_3 = 3). */
+    public static function retornoN(string $code): int
+    {
+        return preg_match('/^retorno_(\d+)$/', $code, $m) ? (int) $m[1] : 0;
+    }
 
     // ------------------------------------------------------------------ ajustes
 
@@ -105,7 +142,6 @@ final class Journey
             'raise_max' => $n('journey_raise_max', 25, 0, 100),
             'd_entry'  => $n('journey_days_entry', 1, 0, 7),
             'd_agenda' => $n('journey_days_schedule', 2, 0, 14),
-            'athlete_on' => (string) Settings::get('journey_athlete_on', '1') !== '0',
             'duty'     => trim((string) Settings::get('journey_duty', '')),
             'duty_on'  => trim((string) Settings::get('journey_duty_on', '')),
             'who' => [
@@ -114,7 +150,7 @@ final class Journey
                 'contato' => $who('journey_who_contact', 'Isabela'),
                 'suporte' => $who('journey_who_support', 'Suporte'),
                 'grupo'   => $who('journey_who_group', 'Lara'),
-                'atleta'  => $who('journey_who_athlete', 'Nívia'),
+                'aprovar' => $who('journey_who_approve', 'Gabriel'),
                 'consulta' => $who('journey_who_consult', 'Gabriel'),
                 'plano'   => $who('journey_who_plan', 'Lara'),
             ],
@@ -150,14 +186,10 @@ final class Journey
     /**
      * Quem recebe a tarefa (nome) ou null = sem responsável.
      * Tarefa "de função": nome dos Ajustes. Tarefa "de cuidado": Responsável da ficha, senão o plantão, senão ninguém.
-     * "Atletas com a Nívia" desligado: o cadastro de atleta também vira tarefa "de cuidado".
      */
     public static function whoFor(string $code, array $u, array $cfg): ?string
     {
-        $key = self::TASKS[$code][2] ?? 'contato';
-        if ($key === 'atleta' && !$cfg['athlete_on']) {
-            $key = 'cuidador';
-        }
+        $key = self::meta($code)[2] ?? 'contato';
         if ($key === 'cuidador') {
             $r = trim((string) ($u['resp_name'] ?? ''));
             if ($r !== '') {
@@ -239,7 +271,8 @@ final class Journey
      */
     public static function sync(bool $force = false): void
     {
-        if (!$force) {
+        $rulesOld = (string) Settings::get('journey_rules', '') !== self::RULES; // regras novas: concilia já na primeira visita
+        if (!$force && !$rulesOld) {
             $last = (int) Settings::get('journey_synced_at', 0);
             if (time() - $last < 600) {
                 return;
@@ -248,6 +281,9 @@ final class Journey
         try {
             Settings::set('journey_synced_at', (string) time());
             self::reconcile(null);
+            if ($rulesOld) {
+                Settings::set('journey_rules', self::RULES);
+            }
         } catch (\PDOException $e) {
             error_log('[Jornada] sync: ' . $e->getMessage());
         }
@@ -273,7 +309,6 @@ final class Journey
                     u.responsible_id, CASE WHEN rs.active = 1 THEN rs.name ELSE NULL END AS resp_name,
                     pl.name AS plan_name, pl.duration_days AS dur, pl.consultations_included AS cota, pl.journey_type AS jtype,
                     pl.with_training AS with_training,
-                    (SELECT 1 FROM athlete_profiles ap WHERE ap.user_id = u.id AND ap.is_athlete = 1) AS is_athlete,
                     (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
                FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id LEFT JOIN responsibles rs ON rs.id = u.responsible_id
               WHERE $where ORDER BY u.id",
@@ -315,12 +350,23 @@ final class Journey
         $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
         $answer = $cyc['answer'] ?? null;
         $withConsults = in_array($type, ['premium', 'smart'], true) && $cota !== null && $cota >= 1;
+        $heldN = count($heldInCycle);
 
-        if ($withConsults && $answer === null) {
+        if ($withConsults && $answer === null && $heldN < $cota) {
+            // dossiê e última consulta: só enquanto a última consulta não foi feita (feita = registrada na ficha; aí a tarefa fecha sozinha)
             $lc = self::lastConsult($cyc, $R, $dur, $cota, $heldInCycle)['date'];
             if ($lc) {
                 $out['dossie'] = [self::addDays($lc, -$cfg['d_dossie']), true];
                 $out['ultima_consulta'] = [$lc, true];
+            }
+        }
+        // Paciente na Entrada que ainda não fez a 1ª consulta: o próximo passo é a "1ª consulta", não o retorno
+        $waitingFirst = $cyc && !empty($cyc['entry_on']) && $heldN === 0;
+        if ($withConsults && $answer === null && $R >= today() && !$waitingFirst) {
+            // Retorno (consulta do meio do plano): o prazo é uma SUGESTÃO (última consulta feita + intervalo) e a equipe pode adiar
+            $next = self::nextReturn($u, $heldInCycle);
+            if ($next) {
+                $out['retorno_' . $next['n']] = [$next['due'], true];
             }
         }
         if ($answer === 'data_combinada' && !empty($cyc['agreed_on'])) {
@@ -330,8 +376,8 @@ final class Journey
         } elseif ($answer === null) {
             if ($type === 'mensal') {
                 $out['mensal_msg'] = [self::addDays($R, -$cfg['d_contato']), true];
-            } elseif ($type === 'escalavel' || !$withConsults) {
-                // sem consultas para marcar o dossiê (Escalável, ou plano sem a cota de consultas preenchida): contato 15 dias antes do fim
+            } else {
+                // todos os outros planos: contato de renovação 15 dias antes do fim (dá para adiar); quem renova segue o fluxo de sempre
                 $out['contato_renovacao'] = [self::addDays($R, -$cfg['d_contato']), true];
             }
         }
@@ -345,12 +391,33 @@ final class Journey
     }
 
     /**
+     * Próxima consulta de retorno do plano (as do meio; a última é a "Última consulta"), ou null se não há.
+     * n = número da consulta (2 em diante); due = consulta anterior feita (ou começo do plano) + intervalo.
+     */
+    public static function nextReturn(array $u, array $heldDates): ?array
+    {
+        $type = self::typeOf($u['jtype'] ?? null);
+        $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
+        if (!in_array($type, ['premium', 'smart'], true) || $cota === null || $cota < 3 || empty($u['renewal_date'])) {
+            return null;
+        }
+        $held = count($heldDates);
+        $n = max($held, 1) + 1;
+        if ($n > $cota - 1) {
+            return null; // o que falta é a última consulta
+        }
+        $int = (int) self::interval((int) $u['dur'], $cota);
+        $base = $held >= 1 ? substr((string) $heldDates[$held - 1], 0, 10) : self::addDays(substr((string) $u['renewal_date'], 0, 10), -(int) $u['dur']);
+        return ['n' => $n, 'due' => self::addDays($base, $int), 'cota' => $cota];
+    }
+
+    /**
      * Tarefas da Entrada que o paciente deveria ter agora (só se a Entrada foi aberta neste ciclo).
      * Retorna ['want' => código => [prazo, false, true], 'done' => código => nota].
      *  - want: tarefas abertas, com o prazo (24h = 1 dia; consulta, plano e treino em dias úteis);
-     *  - done: tarefas que os dados já resolveram (dia da consulta marcado, consulta registrada, formulário recebido).
+     *  - done: tarefas que os dados já resolveram (consulta registrada, formulário recebido).
      * $heldDates = dias das consultas feitas neste ciclo (em ordem). $doneOn = código => dia em que a tarefa foi concluída
-     * (encadeia: plano aprovado -> liberar no mesmo dia útil -> confirmação D+1).
+     * (encadeia: plano ou dieta montado -> aprovação do Gabriel -> liberar no mesmo dia útil -> confirmação D+1).
      */
     public static function entryWant(array $u, array $cfg, array $cyc, array $heldDates, array $doneOn): array
     {
@@ -367,9 +434,6 @@ final class Journey
         };
         $add('entrada_grupo', $d1);
         $add('entrada_welts', $d1);
-        if (!empty($u['is_athlete'])) {
-            $add('entrada_atleta', $d1);
-        }
 
         $approval = 'entrada_plano';
         if ($type === 'escalavel') {
@@ -389,23 +453,24 @@ final class Journey
                     break;
                 }
             }
-            $sched = !empty($cyc['first_consult_on']) ? substr((string) $cyc['first_consult_on'], 0, 10) : null;
             if ($first !== null) {
-                $done['entrada_agendar'] = $sched ? 'Marcada para ' . fmt_date($sched) . '.' : 'A consulta já foi feita.';
                 $done['entrada_consulta'] = 'Consulta registrada em ' . fmt_date($first) . '.';
                 $add('entrada_plano', self::addBusinessDays($first, 1));
                 if (!empty($u['with_training'])) {
                     $add('entrada_treino', self::addBusinessDays($first, 2));
                 }
-            } elseif ($sched !== null) {
-                $done['entrada_agendar'] = 'Marcada para ' . fmt_date($sched) . '.';
-                $add('entrada_consulta', $sched);
             } else {
-                $add('entrada_agendar', self::addDays($E, $cfg['d_agenda']));
+                // o dia da 1ª consulta já vem da conversão do lead (ou da ficha); sem ele, o prazo é uma sugestão
+                $sched = !empty($cyc['first_consult_on']) ? substr((string) $cyc['first_consult_on'], 0, 10) : null;
+                $add('entrada_consulta', $sched ?? self::addDays($E, $cfg['d_agenda']));
             }
         }
+        // Plano (ou dieta) montado -> o Gabriel aprova -> libera -> confirmação D+1
         if (isset($doneOn[$approval])) {
-            $add('entrada_liberar', self::addBusinessDays($doneOn[$approval], 0));
+            $add('entrada_aprovar', self::addBusinessDays($doneOn[$approval], 0));
+        }
+        if (isset($doneOn['entrada_aprovar'])) {
+            $add('entrada_liberar', self::addBusinessDays($doneOn['entrada_aprovar'], 0));
         }
         if (isset($doneOn['entrada_liberar'])) {
             $add('entrada_acesso', self::addDays($doneOn['entrada_liberar'], 1));
@@ -471,6 +536,14 @@ final class Journey
         }
         $horizon = self::addDays($today, self::HORIZON_DAYS);
 
+        // Consulta registrada fecha sozinha a última consulta e os retornos
+        foreach (self::autoClose($u, $cur, $held) as $code => $note) {
+            self::setStatus((int) $cur[$code]['id'], 'done', $note);
+            self::log($uid, $cycle, $code, 'tarefa', 'Fechou sozinha: ' . self::meta($code)[0] . ' (' . rtrim($note, '.') . ').');
+            $cur[$code]['status'] = 'done';
+            $cur[$code]['done_by'] = null;
+        }
+
         foreach ($want as $code => $w) {
             [$due, $gated] = [$w[0], $w[1]];
             $noPrior = !empty($w[2]);
@@ -486,17 +559,23 @@ final class Journey
                 // "deixou de valer" volta se voltou a valer
                 $manual = (int) ($t['assignee_manual'] ?? 0) === 1;
                 $whoNow = $manual ? (string) $t['assignee'] : (string) $who;
-                $same = substr((string) $t['due_on'], 0, 10) === $due && (string) $t['assignee'] === $whoNow && $t['status'] === 'pending';
+                // prazo "adiado" por alguém da equipe (Adiar para…): o sistema não mexe mais nele
+                $dueKept = $t['status'] === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;
+                $dueNow = $dueKept ? substr((string) $t['due_on'], 0, 10) : $due;
+                $same = substr((string) $t['due_on'], 0, 10) === $dueNow && (string) $t['assignee'] === $whoNow && $t['status'] === 'pending';
                 if (!$same) {
                     DB::run(
                         'UPDATE journey_tasks SET due_on = ?, assignee = ?, status = ?, note = ?, updated_at = ? WHERE id = ?',
-                        [$due, $whoNow !== '' ? $whoNow : null, 'pending', $t['status'] === 'skipped' ? null : $t['note'], now(), (int) $t['id']]
+                        [$dueNow, $whoNow !== '' ? $whoNow : null, 'pending', $t['status'] === 'skipped' ? null : $t['note'], now(), (int) $t['id']]
                     );
                 }
-            } elseif ($t['status'] === 'done' && in_array($code, self::ENTRY_AUTO, true) && !isset($entryDone[$code])) {
+                if ($t['status'] === 'skipped' && (int) ($t['due_manual'] ?? 0) === 1) {
+                    DB::run('UPDATE journey_tasks SET due_manual = 0 WHERE id = ?', [(int) $t['id']]); // voltou a valer: o prazo volta a ser o do sistema
+                }
+            } elseif ($t['status'] === 'done' && (in_array($code, self::ENTRY_AUTO, true) || ($code === 'ultima_consulta' && empty($t['done_by']))) && !isset($entryDone[$code])) {
                 // fechou sozinha, mas o dado mudou (apagaram o dia marcado ou a consulta): volta a ficar aberta
                 DB::run("UPDATE journey_tasks SET status = 'pending', due_on = ?, note = NULL, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [$due, now(), (int) $t['id']]);
-                self::log($uid, $cycle, $code, 'tarefa', 'Reaberta sozinha: ' . (self::TASKS[$code][0] ?? $code) . ' (o dado mudou).');
+                self::log($uid, $cycle, $code, 'tarefa', 'Reaberta sozinha: ' . (self::meta($code)[0]) . ' (o dado mudou).');
             }
         }
         foreach ($cur as $code => $t) {
@@ -505,7 +584,7 @@ final class Journey
             } elseif ($t['status'] === 'done' && empty($t['done_by']) && in_array($code, self::ENTRY_AUTO, true) && !isset($want[$code]) && !isset($entryDone[$code])) {
                 // fechou sozinha e o dado que a fechou sumiu (consulta apagada): deixa de valer, e volta se o dado voltar
                 self::setStatus((int) $t['id'], 'skipped', 'Deixou de valer.');
-                self::log($uid, $cycle, $code, 'tarefa', 'Reaberta sozinha: ' . (self::TASKS[$code][0] ?? $code) . ' (o dado mudou).');
+                self::log($uid, $cycle, $code, 'tarefa', 'Reaberta sozinha: ' . (self::meta($code)[0]) . ' (o dado mudou).');
             }
         }
         // Tarefas da Entrada que o dado já resolveu: ficam "feitas" sozinhas (aparecem marcadas no checklist)
@@ -516,9 +595,34 @@ final class Journey
                 self::insertTask($uid, $cycle, $code, $due, 'done', self::whoFor($code, $u, $cfg), $note);
             } elseif ($t['status'] === 'pending' || $t['status'] === 'skipped') {
                 self::setStatus((int) $t['id'], 'done', $note);
-                self::log($uid, $cycle, $code, 'tarefa', 'Fechou sozinha: ' . (self::TASKS[$code][0] ?? $code) . ' (' . rtrim($note, '.') . ').');
+                self::log($uid, $cycle, $code, 'tarefa', 'Fechou sozinha: ' . (self::meta($code)[0]) . ' (' . rtrim($note, '.') . ').');
             }
         }
+    }
+
+    /**
+     * Tarefas abertas que a consulta registrada já resolveu: a última consulta (quando as consultas do plano foram feitas)
+     * e as consultas de retorno (retorno_N fecha quando a consulta de número N é registrada). código => nota.
+     */
+    private static function autoClose(array $u, array $cur, array $heldDates): array
+    {
+        $out = [];
+        $n = count($heldDates);
+        $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
+        foreach ($cur as $code => $t) {
+            if (!in_array($t['status'], ['pending', 'skipped'], true)) {
+                continue;
+            }
+            if (self::isRetorno((string) $code)) {
+                $k = self::retornoN((string) $code);
+                if ($k >= 2 && $n >= $k) {
+                    $out[$code] = 'Consulta registrada em ' . fmt_date(substr((string) $heldDates[$k - 1], 0, 10)) . '.';
+                }
+            } elseif ($code === 'ultima_consulta' && $cota !== null && $cota >= 1 && $n >= $cota) {
+                $out[$code] = 'Consulta registrada em ' . fmt_date(substr((string) $heldDates[$cota - 1], 0, 10)) . '.';
+            }
+        }
+        return $out;
     }
 
     private static function insertTask(int $userId, int $cycle, string $code, string $due, string $status, ?string $who, ?string $note = null): void
@@ -565,13 +669,10 @@ final class Journey
             return ['err' => 'Esta tarefa já não está pendente.'];
         }
         if ($t['code'] === 'ultima_consulta') {
-            return ['err' => 'Para fechar a última consulta, registre a resposta do paciente na ficha (aba Jornada).'];
+            return ['err' => 'Esta tarefa fecha sozinha quando a última consulta é registrada na ficha (aba Acompanhamento, parte Consultas).'];
         }
         if ($t['code'] === 'atualizar_plano') {
             return ['err' => 'Esta tarefa fecha sozinha quando você usa "Renovar" na ficha do paciente.'];
-        }
-        if ($t['code'] === 'entrada_agendar') {
-            return ['err' => 'Para fechar, informe o dia da 1ª consulta (campo na própria tarefa ou na ficha, aba Jornada). Ela fecha sozinha.'];
         }
         if ($t['code'] === 'entrada_form') {
             return ['err' => 'Para fechar, informe o dia em que o formulário chegou (campo na própria tarefa ou na ficha, aba Jornada). Ela fecha sozinha.'];
@@ -580,11 +681,16 @@ final class Journey
             return ['err' => 'Esta tarefa fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).'];
         }
         $note = mb_substr(trim($note), 0, 255);
+        if ($note === '' && $t['code'] === 'entrada_aprovar') {
+            $note = 'Aprovado';
+        }
         self::setStatus($taskId, 'done', $note !== '' ? $note : null, $by);
-        self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Concluída: ' . (self::TASKS[$t['code']][0] ?? $t['code']) . ($note !== '' ? ' (' . $note . ')' : ''), $by);
+        self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Concluída: ' . (self::meta((string) $t['code'])[0]) . ($note !== '' ? ' (' . $note . ')' : ''), $by);
         $extra = '';
         if ($t['code'] === 'entrada_liberar') {
             $extra = ' A confirmação D+1 foi marcada para ' . fmt_date(self::addDays(today(), 1)) . '.';
+        } elseif ($t['code'] === 'entrada_aprovar') {
+            $extra = ' Aprovado: a tarefa de liberar o plano já foi criada.';
         } elseif ($t['code'] === 'entrada_acesso') {
             self::log((int) $t['user_id'], (int) $t['cycle'], null, 'entrada', 'Entrada concluída: acesso confirmado.', $by);
             $extra = ' A Entrada deste paciente está completa.';
@@ -619,7 +725,7 @@ final class Journey
             return ['err' => 'Esta tarefa se fecha sozinha (resposta registrada ou renovação). Para mudar, registre a resposta de novo na ficha.'];
         }
         DB::run("UPDATE journey_tasks SET status = 'pending', note = NULL, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [now(), $taskId]);
-        self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Reaberta: ' . (self::TASKS[$t['code']][0] ?? $t['code']), $by);
+        self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Reaberta: ' . (self::meta((string) $t['code'])[0]), $by);
         self::syncUser((int) $t['user_id']);
         return ['ok' => 'Tarefa reaberta.', 'user_id' => (int) $t['user_id']];
     }
@@ -731,6 +837,9 @@ final class Journey
                     $who = (string) $contact['assignee']; // alguém passou esta tarefa para outra pessoa: continua com ela
                 }
                 DB::run("UPDATE journey_tasks SET status = 'pending', due_on = ?, assignee = ?, note = NULL, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [$due, $who, now(), (int) $contact['id']]);
+                if ((int) ($contact['due_manual'] ?? 0) === 1) {
+                    DB::run('UPDATE journey_tasks SET due_manual = 0 WHERE id = ?', [(int) $contact['id']]);
+                }
             } else {
                 self::insertTask($userId, $cycle, 'contato_renovacao', $due, 'pending', $who);
             }
@@ -813,10 +922,21 @@ final class Journey
         self::syncUser($userId);
     }
 
+    /** Mês bônus: registra na linha do tempo e acerta os prazos (o ciclo continua o mesmo). */
+    public static function onBonus(int $userId, ?int $by, int $days, string $newDate, ?string $note): void
+    {
+        $u = self::patientRow($userId);
+        if (!$u) {
+            return;
+        }
+        self::log($userId, (int) $u['cyc'], null, 'bonus', 'Mês bônus: +' . $days . ' dias, plano até ' . fmt_date($newDate) . ($note ? ' (' . $note . ')' : '') . '.', $by);
+        self::syncUser($userId);
+    }
+
     // ------------------------------------------------------------------ Entrada
 
     /** Abre a Entrada do paciente neste ciclo (paciente novo, que voltou, ou aberta pela equipe). Só uma vez por ciclo. */
-    public static function openEntry(int $userId, ?int $by, string $kind = 'novo'): array
+    public static function openEntry(int $userId, ?int $by, string $kind = 'novo', string $firstConsult = ''): array
     {
         $u = self::patientRow($userId);
         if (!$u) {
@@ -828,20 +948,31 @@ final class Journey
         if ($cyc && !empty($cyc['entry_on'])) {
             return ['err' => 'A Entrada deste paciente já foi aberta neste plano.'];
         }
+        // "Dia da 1ª consulta" (já combinado na conversão do lead ou no cadastro): o Escalável não tem consulta
+        $firstConsult = trim($firstConsult);
+        $fields = ['entry_on' => today(), 'entry_kind' => $kind];
+        $warn = '';
+        if ($firstConsult !== '' && self::typeOf($u['jtype'] ?? null) !== 'escalavel') {
+            if (Payments::validDate($firstConsult) && $firstConsult >= self::addDays(today(), -30) && $firstConsult <= self::addDays(today(), 400)) {
+                $fields['first_consult_on'] = $firstConsult;
+            } else {
+                $warn = ' O dia da 1ª consulta não foi aceito (data inválida): informe de novo na ficha, aba Jornada.';
+            }
+        }
         try {
-            self::upsertCycle($userId, $cycle, ['entry_on' => today(), 'entry_kind' => $kind]);
+            self::upsertCycle($userId, $cycle, $fields);
         } catch (\PDOException $e) {
             error_log('[Jornada] openEntry: ' . $e->getMessage());
             return ['err' => 'Não foi possível abrir a Entrada. Importe o arquivo database/atualizacao_12_entrada.sql no phpMyAdmin e tente de novo.'];
         }
-        self::log($userId, $cycle, null, 'entrada', 'Entrada aberta (' . self::ENTRY_KINDS[$kind] . ').', $by);
+        self::log($userId, $cycle, null, 'entrada', 'Entrada aberta (' . self::ENTRY_KINDS[$kind] . ').' . (isset($fields['first_consult_on']) ? ' 1ª consulta marcada para ' . fmt_date($fields['first_consult_on']) . '.' : ''), $by);
         self::syncUser($userId);
-        return ['ok' => 'Entrada aberta: as tarefas de ' . $u['name'] . ' foram criadas (grupo, Welts, 1ª consulta e as etapas seguintes).'];
+        return ['ok' => 'Entrada aberta: as tarefas de ' . $u['name'] . ' foram criadas (grupo, Welts, 1ª consulta e as etapas seguintes).' . $warn];
     }
 
     /**
      * Marca (ou limpa) o dia da 1ª consulta ($kind = 'consulta') ou do formulário recebido (Escalável, $kind = 'form').
-     * Fecha a tarefa de agendar e cria a seguinte.
+     * O dia da 1ª consulta é o prazo da tarefa "1ª consulta" (fecha sozinha quando a consulta é registrada).
      */
     public static function setEntryDate(int $userId, string $kind, string $date, ?int $by): array
     {
@@ -874,7 +1005,267 @@ final class Journey
         $label = $kind === 'consulta' ? '1ª consulta' : 'Formulário recebido';
         self::log($userId, $cycle, null, 'consulta', $date !== '' ? ($kind === 'consulta' ? '1ª consulta marcada para ' . fmt_date($date) . '.' : 'Formulário recebido em ' . fmt_date($date) . '.') : $label . ': dia limpo.', $by);
         self::syncUser($userId);
-        return ['ok' => $date !== '' ? ($kind === 'consulta' ? '1ª consulta marcada para ' . fmt_date($date) . '.' : 'Formulário registrado em ' . fmt_date($date) . '.') : $label . ': dia limpo, a tarefa voltou a ficar aberta.'];
+        return ['ok' => $date !== '' ? ($kind === 'consulta' ? '1ª consulta marcada para ' . fmt_date($date) . '.' : 'Formulário registrado em ' . fmt_date($date) . '.') : $label . ': dia limpo' . ($kind === 'consulta' ? ' (o prazo volta a ser uma sugestão do sistema).' : ', a tarefa voltou a ficar aberta.')];
+    }
+
+    // ------------------------------------------------------------------ prazos flexíveis (Atualização 12.1)
+
+    /** Prazo novo digitado: dia válido, de hoje em diante (até 400 dias). */
+    private static function validFuture(string $date): bool
+    {
+        return Payments::validDate($date) && $date >= today() && $date <= self::addDays(today(), 400);
+    }
+
+    /** Grava o prazo "adiado" por alguém da equipe (o sistema não mexe mais nele). Sem a coluna nova, avisa para importar o SQL. */
+    private static function setManualDue(int $taskId, string $date): bool
+    {
+        try {
+            DB::run('UPDATE journey_tasks SET due_on = ?, due_manual = 1, updated_at = ? WHERE id = ?', [$date, now(), $taskId]);
+            return true;
+        } catch (\PDOException $e) {
+            error_log('[Jornada] due_manual: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Adia UMA tarefa para outro dia ("Adiar para…"). O prazo das consultas é sugestão: recesso, viagem ou conversa com o
+     * paciente mudam a data, e o sistema respeita (o prazo não volta sozinho). Consultas e última consulta mexem no dia da consulta.
+     */
+    public static function postpone(int $taskId, string $date, ?int $by): array
+    {
+        $t = DB::one('SELECT t.*, u.name FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.id = ?', [$taskId]);
+        if (!$t) {
+            return ['err' => 'Tarefa não encontrada.'];
+        }
+        return self::postponeRow($t, trim($date), $by);
+    }
+
+    /** Adia VÁRIAS tarefas (caixinhas na lista) para o mesmo dia. */
+    public static function postponeMany(array $taskIds, string $date, ?int $by): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $taskIds), fn($i) => $i > 0)));
+        if (!$ids) {
+            return ['err' => 'Marque as tarefas que quer adiar.'];
+        }
+        $date = trim($date);
+        if (!self::validFuture($date)) {
+            return ['err' => 'Informe o novo dia (de hoje em diante).'];
+        }
+        $rows = DB::all('SELECT t.*, u.name FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ") AND t.status = 'pending'", $ids);
+        $n = 0;
+        $err = null;
+        foreach ($rows as $t) {
+            $r = self::postponeRow($t, $date, $by, true);
+            if (isset($r['err'])) {
+                $err = $r['err'];
+                continue;
+            }
+            $n++;
+        }
+        if ($n === 0) {
+            return ['err' => $err ?? 'Nenhuma tarefa pendente para adiar.'];
+        }
+        return ['ok' => ($n === 1 ? '1 tarefa adiada' : $n . ' tarefas adiadas') . ' para ' . fmt_date($date) . '.', 'n' => $n];
+    }
+
+    private static function postponeRow(array $t, string $date, ?int $by, bool $quiet = false): array
+    {
+        if ($t['status'] !== 'pending') {
+            return ['err' => 'Só dá para adiar uma tarefa que ainda está pendente.'];
+        }
+        if (!self::validFuture($date)) {
+            return ['err' => 'Informe o novo dia (de hoje em diante).'];
+        }
+        $uid = (int) $t['user_id'];
+        $code = (string) $t['code'];
+        if ($code === 'entrada_consulta') {
+            $r = self::setEntryDate($uid, 'consulta', $date, $by); // o prazo é o próprio dia da consulta
+            return isset($r['err']) ? $r : ['ok' => ($t['name'] ?? 'Paciente') . ': 1ª consulta adiada para ' . fmt_date($date) . '.'];
+        }
+        if ($code === 'ultima_consulta') {
+            $r = self::setLastConsult($uid, $date, $by); // muda o dia da última consulta (e o dossiê junto)
+            return isset($r['err']) ? $r : ['ok' => ($t['name'] ?? 'Paciente') . ': última consulta adiada para ' . fmt_date($date) . '.'];
+        }
+        $old = substr((string) $t['due_on'], 0, 10);
+        if (!self::setManualDue((int) $t['id'], $date)) {
+            return ['err' => 'Não foi possível adiar. Importe o arquivo database/atualizacao_12_1_ajustes.sql no phpMyAdmin e tente de novo.'];
+        }
+        self::log($uid, (int) $t['cycle'], $code, 'tarefa', 'Adiada de ' . fmt_date($old) . ' para ' . fmt_date($date) . ': ' . self::meta($code)[0] . '.', $by);
+        return ['ok' => 'Tarefa adiada para ' . fmt_date($date) . '.', 'user_id' => $uid];
+    }
+
+    /**
+     * Consulta do paciente que ainda vai acontecer (para o painel Consultas da ficha): 1ª consulta da Entrada, retorno ou última.
+     * ['kind' => first|retorno|last, 'label', 'date', 'source' => marcada|prevista|estimada, 'late' => bool, 'days' => dias de atraso]
+     */
+    public static function nextConsult(int $userId): ?array
+    {
+        $u = DB::one(
+            "SELECT u.id, u.status, u.renewal_date, u.plan_id, pl.duration_days AS dur, pl.consultations_included AS cota, pl.journey_type AS jtype,
+                    (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
+               FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id WHERE u.id = ? AND u.role = 'patient'",
+            [$userId]
+        );
+        if (!$u || $u['status'] !== 'active' || empty($u['plan_id']) || empty($u['renewal_date'])) {
+            return null;
+        }
+        $cycle = (int) $u['cyc'];
+        $cyc = DB::one('SELECT * FROM journey_cycles WHERE user_id = ? AND cycle = ?', [$userId, $cycle]);
+        $held = array_map(fn($r) => (string) $r['held_on'], DB::all('SELECT held_on FROM consultations WHERE user_id = ? AND cycle = ? ORDER BY held_on, id', [$userId, $cycle]));
+        $type = self::typeOf($u['jtype']);
+        $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
+        $mk = function (string $kind, string $label, ?string $date, string $source) {
+            $days = $date ? (int) days_until($date) : null;
+            return ['kind' => $kind, 'label' => $label, 'date' => $date, 'source' => $source, 'late' => $days !== null && $days < 0, 'days' => $days !== null && $days < 0 ? -$days : 0];
+        };
+        // 1ª consulta da Entrada ainda sem registro
+        if ($cyc && !empty($cyc['entry_on']) && $type !== 'escalavel') {
+            $E = substr((string) $cyc['entry_on'], 0, 10);
+            $firstHeld = false;
+            foreach ($held as $h) {
+                if (substr($h, 0, 10) >= $E) {
+                    $firstHeld = true;
+                    break;
+                }
+            }
+            if (!$firstHeld) {
+                $sched = !empty($cyc['first_consult_on']) ? substr((string) $cyc['first_consult_on'], 0, 10) : null;
+                return $mk('first', '1ª consulta', $sched ?? self::addDays($E, self::cfg()['d_agenda']), $sched ? 'marcada' : 'prevista');
+            }
+        }
+        if (!in_array($type, ['premium', 'smart'], true) || $cota === null || $cota < 1 || count($held) >= $cota) {
+            return null;
+        }
+        $nr = self::nextReturn($u, $held);
+        if ($nr) {
+            $task = DB::one('SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code = ?', [$userId, $cycle, 'retorno_' . $nr['n']]);
+            $manual = $task && $task['status'] === 'pending' && (int) ($task['due_manual'] ?? 0) === 1;
+            $date = $manual ? substr((string) $task['due_on'], 0, 10) : $nr['due'];
+            return $mk('retorno', 'Consulta ' . $nr['n'] . ' de ' . $cota . ' (retorno)', $date, $manual ? 'marcada' : 'prevista') + ['code' => 'retorno_' . $nr['n']];
+        }
+        $R = substr((string) $u['renewal_date'], 0, 10);
+        $lc = self::lastConsult($cyc, $R, (int) $u['dur'], $cota, $held);
+        return $mk('last', 'Última consulta (' . $cota . ' de ' . $cota . ')', $lc['date'], $lc['source'] === 'marcada' ? 'marcada' : 'estimada');
+    }
+
+    /**
+     * "Marcar para…": dia da próxima consulta (a 1ª da Entrada, o retorno ou a última). Fica como "marcada" e o prazo
+     * não volta sozinho. Pode ser a qualquer momento (não precisa esperar a tarefa nascer).
+     */
+    public static function scheduleNext(int $userId, string $date, ?int $by): array
+    {
+        $date = trim($date);
+        $n = self::nextConsult($userId);
+        if (!$n) {
+            return ['err' => 'Este paciente não tem uma próxima consulta para marcar (plano sem consultas, ou todas já foram feitas).'];
+        }
+        if ($n['kind'] === 'first') {
+            return self::setEntryDate($userId, 'consulta', $date, $by);
+        }
+        if ($n['kind'] === 'last') {
+            return self::setLastConsult($userId, $date, $by);
+        }
+        if (!self::validFuture($date)) {
+            return ['err' => 'Informe o dia da consulta (de hoje em diante).'];
+        }
+        $u = self::patientRow($userId);
+        $cycle = (int) $u['cyc'];
+        $code = (string) ($n['code'] ?? '');
+        if (!self::isRetorno($code)) {
+            return ['err' => 'Não achei a consulta de retorno deste plano.'];
+        }
+        $task = DB::one('SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code = ?', [$userId, $cycle, $code]);
+        $who = self::whoFor($code, DB::one('SELECT u.*, CASE WHEN rs.active = 1 THEN rs.name ELSE NULL END AS resp_name FROM users u LEFT JOIN responsibles rs ON rs.id = u.responsible_id WHERE u.id = ?', [$userId]) ?: [], self::cfg());
+        if (!$task) {
+            self::insertTask($userId, $cycle, $code, $date, 'pending', $who);
+            $task = DB::one('SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code = ?', [$userId, $cycle, $code]);
+        } elseif (!in_array($task['status'], ['pending'], true)) {
+            DB::run("UPDATE journey_tasks SET status = 'pending', note = NULL, done_at = NULL, done_by = NULL, due_on = ?, updated_at = ? WHERE id = ?", [$date, now(), (int) $task['id']]);
+        }
+        if (!$task || !self::setManualDue((int) $task['id'], $date)) {
+            return ['err' => 'Não foi possível marcar. Importe o arquivo database/atualizacao_12_1_ajustes.sql no phpMyAdmin e tente de novo.'];
+        }
+        self::log($userId, $cycle, $code, 'consulta', 'Consulta ' . self::retornoN($code) . ' marcada para ' . fmt_date($date) . '.', $by);
+        self::syncUser($userId);
+        return ['ok' => 'Consulta marcada para ' . fmt_date($date) . '.'];
+    }
+
+    /** Pacientes com consulta atrasada (1ª consulta, retorno ou última com o prazo vencido e nada registrado): id => dias de atraso. */
+    public static function lateConsults(): array
+    {
+        $out = [];
+        try {
+            foreach (DB::all(
+                "SELECT t.user_id, MIN(t.due_on) AS due FROM journey_tasks t JOIN users u ON u.id = t.user_id
+                  WHERE t.status = 'pending' AND t.due_on < ? AND u.status = 'active'
+                    AND (t.code = 'entrada_consulta' OR t.code = 'ultima_consulta' OR t.code LIKE 'retorno%')
+                  GROUP BY t.user_id",
+                [today()]
+            ) as $r) {
+                $out[(int) $r['user_id']] = max(1, -1 * (int) days_until(substr((string) $r['due'], 0, 10)));
+            }
+        } catch (\Throwable $e) {
+            // sem as tabelas da Jornada: sem a marca
+        }
+        return $out;
+    }
+
+    // ------------------------------------------------------------------ aprovação do Gabriel (Atualização 12.1)
+
+    /** Pedidos de aprovação em aberto: plano (ou dieta, no Escalável) montado e esperando o Gabriel. */
+    public static function approvals(): array
+    {
+        $rows = DB::all(
+            "SELECT t.*, u.name AS patient, u.phone, pl.name AS plan_name, pl.journey_type AS jtype
+               FROM journey_tasks t JOIN users u ON u.id = t.user_id LEFT JOIN plans pl ON pl.id = u.plan_id
+              WHERE t.code = 'entrada_aprovar' AND t.status = 'pending' AND u.role = 'patient' AND u.status = 'active'
+              ORDER BY t.due_on ASC, u.name ASC, t.id ASC"
+        );
+        foreach ($rows as &$r) {
+            $step = DB::one(
+                "SELECT t.code, t.done_at, t.assignee FROM journey_tasks t WHERE t.user_id = ? AND t.cycle = ? AND t.code IN ('entrada_plano', 'entrada_dieta') AND t.status = 'done' ORDER BY t.done_at DESC LIMIT 1",
+                [(int) $r['user_id'], (int) $r['cycle']]
+            );
+            $r['what'] = ($step['code'] ?? '') === 'entrada_dieta' ? 'dieta' : 'plano';
+            $r['built_on'] = $step['done_at'] ?? null;
+            $r['built_by'] = $step['assignee'] ?? null;
+            $adj = DB::one("SELECT summary, happened_at FROM journey_events WHERE user_id = ? AND cycle = ? AND code = 'entrada_aprovar' AND summary LIKE 'Ajuste pedido%' ORDER BY happened_at DESC, id DESC LIMIT 1", [(int) $r['user_id'], (int) $r['cycle']]);
+            $r['adjusted'] = $adj['summary'] ?? null;
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /**
+     * "Pedir ajuste": o Gabriel não aprovou. A etapa de montar (plano ou dieta) volta para a pessoa com o recado e prazo de hoje;
+     * quando ela concluir de novo, o pedido de aprovação volta para o Gabriel.
+     */
+    public static function requestAdjust(int $taskId, string $text, ?int $by): array
+    {
+        $t = DB::one('SELECT t.*, u.name FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.id = ?', [$taskId]);
+        if (!$t || $t['code'] !== 'entrada_aprovar') {
+            return ['err' => 'Pedido de aprovação não encontrado.'];
+        }
+        if ($t['status'] !== 'pending') {
+            return ['err' => 'Este pedido já não está pendente.'];
+        }
+        $text = mb_substr(trim($text), 0, 200);
+        if (mb_strlen($text) < 3) {
+            return ['err' => 'Escreva o que precisa ajustar (a pessoa que montou vai ler).'];
+        }
+        $uid = (int) $t['user_id'];
+        $cycle = (int) $t['cycle'];
+        $step = DB::one("SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code IN ('entrada_plano', 'entrada_dieta') AND status = 'done' ORDER BY done_at DESC, id DESC LIMIT 1", [$uid, $cycle]);
+        if (!$step) {
+            return ['err' => 'Não achei a etapa de montar o plano (ou a dieta) deste paciente.'];
+        }
+        DB::run("UPDATE journey_tasks SET status = 'pending', due_on = ?, note = ?, done_at = NULL, done_by = NULL, updated_at = ? WHERE id = ?", [today(), 'Ajuste pedido: ' . $text, now(), (int) $step['id']]);
+        self::setManualDue((int) $step['id'], today()); // o prazo de hoje não volta para o antigo
+        self::setStatus($taskId, 'skipped', 'Aguardando o ajuste.');
+        self::log($uid, $cycle, 'entrada_aprovar', 'tarefa', 'Ajuste pedido: ' . $text . ' (' . self::meta((string) $step['code'])[0] . ' voltou para ' . ($step['assignee'] ?: 'a equipe') . ').', $by);
+        self::syncUser($uid);
+        return ['ok' => 'Ajuste pedido: ' . ($step['assignee'] ?: 'a equipe') . ' recebeu de volta a tarefa "' . self::meta((string) $step['code'])[0] . '".', 'user_id' => $uid];
     }
 
     // ------------------------------------------------------------------ troca de responsável
@@ -930,7 +1321,7 @@ final class Journey
                 DB::run('UPDATE journey_tasks SET assignee_manual = 0, updated_at = ? WHERE id = ?', [now(), (int) $t['id']]);
             } else {
                 DB::run('UPDATE journey_tasks SET assignee = ?, assignee_manual = 1, updated_at = ? WHERE id = ?', [$to, now(), (int) $t['id']]);
-                self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Passada de ' . ($from !== '' ? $from : 'sem responsável') . ' para ' . $to . ': ' . (self::TASKS[$t['code']][0] ?? $t['code']), $by);
+                self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Passada de ' . ($from !== '' ? $from : 'sem responsável') . ' para ' . $to . ': ' . (self::meta((string) $t['code'])[0]), $by);
             }
             $users[(int) $t['user_id']] = true;
             $n++;
@@ -1023,7 +1414,7 @@ final class Journey
         }
         try {
             DB::run('UPDATE journey_tasks SET assignee = ? WHERE assignee = ?', [$new, $old]);
-            foreach (['journey_who_dossie', 'journey_who_ultima', 'journey_who_contact', 'journey_who_support', 'journey_who_group', 'journey_who_athlete', 'journey_who_consult', 'journey_who_plan', 'journey_duty'] as $k) {
+            foreach (['journey_who_dossie', 'journey_who_ultima', 'journey_who_contact', 'journey_who_support', 'journey_who_group', 'journey_who_athlete', 'journey_who_approve', 'journey_who_consult', 'journey_who_plan', 'journey_duty'] as $k) {
                 if (trim((string) Settings::get($k, '')) === $old) {
                     Settings::set($k, $new);
                 }
@@ -1183,13 +1574,13 @@ final class Journey
             return 'Dossiê a preparar';
         }
         if (in_array('ultima_consulta', $pendingCodes, true)) {
-            return 'Última consulta: registrar a resposta';
+            return 'Última consulta: apresentar o dossiê';
         }
         if (in_array('contato_renovacao', $pendingCodes, true) || in_array('mensal_msg', $pendingCodes, true)) {
             return 'Contato de renovação';
         }
         if ($withConsults) {
-            return ($lastDate !== null && $lastDate < today()) ? 'Última consulta já passou: registrar a resposta' : 'Aguardando a última consulta';
+            return ($lastDate !== null && $lastDate < today()) ? 'Última consulta já passou: confira se foi registrada' : 'Aguardando a última consulta';
         }
         return 'Aguardando o contato de renovação';
     }
@@ -1291,6 +1682,9 @@ final class Journey
         $tasks = [];
         $entryByCode = [];
         foreach ($allTasks as $t) {
+            if (!self::known((string) $t['code'])) {
+                continue; // tarefa de uma regra antiga (ex.: "Agendar a 1ª consulta"): não aparece mais
+            }
             if (in_array($t['code'], self::ENTRY_CODES, true)) {
                 $entryByCode[$t['code']] = $t;
             } else {
@@ -1326,7 +1720,13 @@ final class Journey
                 'max' => round((float) $price['amount'] * (1 + $cfg['raise_max'] / 100), 2),
             ];
         }
+        try {
+            $nextConsult = $userId > 0 ? self::nextConsult($userId) : null;
+        } catch (\Throwable $e) {
+            $nextConsult = null;
+        }
         return [
+            'nextConsult' => $nextConsult,
             'u' => $u, 'cfg' => $cfg, 'cycle' => $cycle, 'cyc' => $cyc, 'type' => $type, 'typeLabel' => self::TYPES[$type],
             'withConsults' => $withConsults, 'last' => $lc, 'interval' => $u ? self::interval((int) $u['dur'], $cota) : null,
             'tasks' => $tasks, 'done' => $done, 'total' => $total,

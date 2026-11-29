@@ -38,6 +38,8 @@ $parts = Payments::schedule($c['amount'], (int) $pay['installments'], $pay['firs
         <dd><strong><?= e($plan['name']) ?></strong> <span class="muted">· <?= (int) $plan['duration_days'] ?> dias</span></dd>
         <dt>Vencimento</dt>
         <dd><?= $renewal ? e(fmt_date($renewal)) : '<span class="muted">sem data</span>' ?><?php if ($isLink): ?> <span class="small muted">(soma <?= (int) $plan['duration_days'] ?> dias ao vencimento atual)</span><?php endif; ?></dd>
+        <?php if (!$isLink && !empty($c['first_consult_on'])): ?><dt>1ª consulta</dt>
+        <dd><strong><?= e(fmt_date($c['first_consult_on'])) ?></strong> <span class="small muted">vira o prazo da tarefa "1ª consulta" na Entrada</span></dd><?php endif; ?>
         <dt>Valor contratado</dt>
         <dd><strong><?= e($value) ?></strong><?php if ($differs): ?> <span class="tag">valor combinado diferente do plano<?= $planPrice ? ' (' . e($planPrice) . ')' : '' ?></span><?php elseif ($planPrice): ?> <span class="small muted">valor do plano</span><?php endif; ?></dd>
         <dt>Pagamento</dt>

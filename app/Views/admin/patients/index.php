@@ -226,7 +226,7 @@ $statusTag = function (array $r) use ($cards) {
                     <td class="chk"><input type="checkbox" form="bulk" name="ids[]" value="<?= $id ?>" data-check-item aria-label="Marcar <?= e($r['name']) ?>"></td>
                     <td class="c-who">
                         <a class="who" href="<?= e(url('/admin/pacientes/' . $id)) ?>"><?= avatar($r, 40) ?>
-                            <span><span class="who-name"><?= e($r['name']) ?></span><br><span class="small muted who-mail" title="<?= e($r['email']) ?>"><?= e($r['email']) ?></span></span></a>
+                            <span><span class="who-name"><?= e($r['name']) ?></span><br><span class="small muted who-mail" title="<?= e($r['email']) ?>"><?= e($r['email']) ?></span><?php $sinceL = !empty($r['joined_on']) ? (string) $r['joined_on'] : (string) ($r['created_at'] ?? ''); if ($sinceL !== ''): ?><br><span class="small muted who-since" title="Paciente desde">desde <?= e(fmt_date(substr($sinceL, 0, 10))) ?></span><?php endif; ?></span></a>
                     </td>
                     <td data-label="Plano"><?php if ($r['plan_name']): ?><span class="plan-pill"><?= e($r['plan_name']) ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
                     <td data-label="Modalidade"><?php if ($sn): ?><span class="mod"><?= e($sn[0]) ?></span><?= count($sn) > 1 ? ' <span class="tag" title="' . e(implode(', ', array_slice($sn, 1))) . '">+' . (count($sn) - 1) . '</span>' : '' ?><?php else: ?><span class="muted">-</span><?php endif; ?>
@@ -248,12 +248,13 @@ $statusTag = function (array $r) use ($cards) {
                     <td data-label="Status">
                         <span class="st st-<?= e($stCls) ?>"><?= e($stTxt) ?></span>
                         <?php if (!empty($r['late'])): ?><span class="st st-bad" title="Tem parcela vencida e ainda não recebida">Parcela atrasada</span><?php endif; ?>
+                        <?php if (!empty($lateConsult[$id])): ?><a class="st st-warn" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id, 'acompanhamento', 'consultas'))) ?>" title="O prazo da consulta passou e ela não foi registrada. Só a equipe vê; o paciente não recebe aviso.">Consulta atrasada (<?= (int) $lateConsult[$id] ?> d)</a><?php endif; ?>
                     </td>
                     <td data-label="Responsável"><?php if ($r['responsible_name']): ?><span class="resp"><span class="ini ini-sm" aria-hidden="true"><?= e(initials($r['responsible_name'])) ?></span><?= e($r['responsible_name']) ?></span><?= $r['responsible_active'] ? '' : ' <span class="small muted">(desativada)</span>' ?><?php else: ?><span class="muted">-</span><?php endif; ?></td>
                     <td class="r c-act">
                         <div class="row-actions">
-                            <a class="ra" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id))) ?>" title="Ver a ficha" aria-label="Ver a ficha de <?= e($r['name']) ?>"><?= icon('eye', 18) ?></a>
-                            <a class="ra" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id, 'resumo', 'dados'))) ?>" title="Editar os dados" aria-label="Editar os dados de <?= e($r['name']) ?>"><?= icon('pencil', 18) ?></a>
+                            <a class="ra" href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id))) ?>" title="Ver a ficha (só leitura)" aria-label="Ver a ficha de <?= e($r['name']) ?>"><?= icon('eye', 18) ?></a>
+                            <a class="ra" href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>" title="Editar os dados" aria-label="Editar os dados de <?= e($r['name']) ?>"><?= icon('pencil', 18) ?></a>
                             <details class="ra-menu">
                                 <summary class="ra" title="Mais opções" aria-label="Mais opções de <?= e($r['name']) ?>"><?= icon('dots', 18) ?></summary>
                                 <div class="menu-pop">

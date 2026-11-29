@@ -84,6 +84,8 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
             <div class="field"><label for="renewal_date">Vence em</label><input class="input" type="date" id="renewal_date" name="renewal_date" value="<?= e($v('renewal_date', $defaultRenewal)) ?>">
                 <p class="hint">Preenchido pelo plano (você pode mudar).</p></div>
             <div class="field"><label for="joined_on">Paciente desde</label><input class="input" type="date" id="joined_on" name="joined_on" max="<?= e(today()) ?>" value="<?= e($v('joined_on', today())) ?>"></div>
+            <div class="field"><label for="first_consult_on">Dia da 1ª consulta</label><input class="input" type="date" id="first_consult_on" name="first_consult_on" min="<?= e(today()) ?>" value="<?= e($v('first_consult_on', '')) ?>">
+                <p class="hint">Se já foi combinado na venda. Vira o prazo da tarefa "1ª consulta" na Entrada (sem isso, o sistema sugere alguns dias depois). Planos Escalável não têm consulta.</p></div>
         <?php endif; ?>
         <div class="field"><label for="responsible_id">Responsável pelo paciente</label>
             <?php $rSel = (string) old('responsible_id', (string) ($lead['responsible_id'] ?? '')); ?>

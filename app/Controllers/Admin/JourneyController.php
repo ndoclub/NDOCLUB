@@ -11,13 +11,14 @@ use App\Services\Payments;
 use App\Services\Settings;
 
 /**
- * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável).
- * Página com 4 abas (Tarefas, Entrada, Renovações, Vencidos), ajustes e as ações da aba "Jornada" da ficha.
+ * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
+ * Atualização 12.1: aprovação do Gabriel e "Adiar para…").
+ * Página com 5 abas (Tarefas, Entrada, Aprovação, Renovações, Vencidos), ajustes e as ações da aba "Jornada" da ficha.
  * O sistema só lembra e registra: nunca manda mensagem.
  */
 final class JourneyController
 {
-    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'renovacoes' => 'Renovações', 'vencidos' => 'Vencidos'];
+    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'aprovacao' => 'Aprovação', 'renovacoes' => 'Renovações', 'vencidos' => 'Vencidos'];
 
     /** Mostra o resultado de uma ação (['ok' => ...] ou ['err' => ...]) como aviso. */
     private function say(array $r): void
@@ -66,9 +67,10 @@ final class JourneyController
             $renewals = Journey::renewals();
             $expired = Journey::expired();
             $entries = Journey::entries();
+            $approvals = Journey::approvals();
             View::render('admin/journey/index', [
                 'title' => 'Jornada do paciente', 'aba' => $aba, 'who' => $who, 'byWho' => $byWho, 'groups' => $groups,
-                'total' => count($tasks), 'renewals' => $renewals, 'expired' => $expired, 'entries' => $entries, 'cfg' => Journey::cfg(),
+                'total' => count($tasks), 'renewals' => $renewals, 'expired' => $expired, 'entries' => $entries, 'approvals' => $approvals, 'cfg' => Journey::cfg(),
                 'work' => Journey::workload(), 'team' => Journey::team(),
                 'attn' => Journey::attention(), 'exitReasons' => Journey::EXIT_REASONS, 'back' => current_path(),
             ], 'admin');
@@ -91,6 +93,62 @@ final class JourneyController
     {
         $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/jornada');
         $r = Journey::reopen($id, (int) Auth::id());
+        $this->say($r);
+        redirect($back);
+    }
+
+    // ---------------------------------------------------------------- prazos flexíveis e aprovação (Atualização 12.1)
+
+    /** "Adiar para…": novo prazo de UMA tarefa (o prazo é sugestão; recesso, viagem e conversa com o paciente mudam a data). */
+    public function postpone(int $id): void
+    {
+        $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/jornada');
+        $r = Journey::postpone($id, input('on'), (int) Auth::id());
+        if (isset($r['ok'])) {
+            Audit::log((int) Auth::id(), 'journey_postpone', 'journey_task', $id, input('on'));
+        }
+        $this->say($r);
+        redirect($back);
+    }
+
+    /** Adia as tarefas marcadas (caixinhas) para o mesmo dia: ex.: todos os retornos do recesso. */
+    public function postponeMany(): void
+    {
+        $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/jornada');
+        $ids = isset($_POST['ids']) && is_array($_POST['ids']) ? $_POST['ids'] : [];
+        $r = Journey::postponeMany($ids, input('on'), (int) Auth::id());
+        if (isset($r['ok'])) {
+            Audit::log((int) Auth::id(), 'journey_postpone', 'journey_task', null, ($r['n'] ?? 0) . ' tarefas -> ' . input('on'));
+        }
+        $this->say($r);
+        redirect($back);
+    }
+
+    /** Gabriel aprova o plano (ou a dieta): libera a etapa seguinte. */
+    public function approve(int $id): void
+    {
+        $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/jornada?aba=aprovacao');
+        $t = DB::one("SELECT code FROM journey_tasks WHERE id = ?", [$id]);
+        if (!$t || $t['code'] !== 'entrada_aprovar') {
+            flash('err', 'Pedido de aprovação não encontrado.');
+            redirect($back);
+        }
+        $r = Journey::complete($id, (int) Auth::id(), input('note'));
+        if (isset($r['ok'])) {
+            Audit::log((int) Auth::id(), 'journey_approve', 'journey_task', $id, 'aprovado');
+        }
+        $this->say($r);
+        redirect($back);
+    }
+
+    /** Gabriel pede ajuste: a etapa de montar volta para quem montou, com o recado. */
+    public function adjust(int $id): void
+    {
+        $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/jornada?aba=aprovacao');
+        $r = Journey::requestAdjust($id, input('text'), (int) Auth::id());
+        if (isset($r['ok'])) {
+            Audit::log((int) Auth::id(), 'journey_adjust', 'journey_task', $id, input('text'));
+        }
         $this->say($r);
         redirect($back);
     }
@@ -152,7 +210,7 @@ final class JourneyController
     public function openEntry(int $id): void
     {
         $p = $this->patientOr404($id);
-        $r = Journey::openEntry($id, (int) Auth::id(), 'manual');
+        $r = Journey::openEntry($id, (int) Auth::id(), 'manual', input('first_consult_on'));
         if (isset($r['ok'])) {
             Audit::log((int) Auth::id(), 'journey_entry_open', 'user', $id, $p['name']);
         }
@@ -167,6 +225,19 @@ final class JourneyController
         $back = safe_back((string) ($_POST['back'] ?? ''), '');
         $this->say(Journey::setEntryDate($id, input('kind'), input('on'), (int) Auth::id()));
         redirect($back !== '' ? $back : PatientController::ficha($id, 'jornada', 'entrada'));
+    }
+
+    /** "Marcar para…": dia da próxima consulta do paciente (1ª consulta, retorno ou última), a partir da ficha. */
+    public function scheduleNext(int $id): void
+    {
+        $this->patientOr404($id);
+        $back = safe_back((string) ($_POST['back'] ?? ''), '');
+        $r = Journey::scheduleNext($id, input('on'), (int) Auth::id());
+        if (isset($r['ok'])) {
+            Audit::log((int) Auth::id(), 'journey_schedule', 'user', $id, input('on'));
+        }
+        $this->say($r);
+        redirect($back !== '' ? $back : PatientController::ficha($id, 'acompanhamento', 'consultas'));
     }
 
     // ---------------------------------------------------------------- ajustes
@@ -202,11 +273,11 @@ final class JourneyController
         }
         $cur = Journey::cfg();
         // campos da Atualização 12: se o formulário não trouxer o campo, mantém o valor atual
-        $dEntry = array_key_exists('d_entry', $_POST) ? $int('d_entry', 0, 7, 'Prazo do grupo, Welts e cadastro de atleta') : $cur['d_entry'];
-        $dAgenda = array_key_exists('d_agenda', $_POST) ? $int('d_agenda', 0, 14, 'Prazo para agendar a 1ª consulta') : $cur['d_agenda'];
+        $dEntry = array_key_exists('d_entry', $_POST) ? $int('d_entry', 0, 7, 'Prazo do grupo e do Welts') : $cur['d_entry'];
+        $dAgenda = array_key_exists('d_agenda', $_POST) ? $int('d_agenda', 0, 14, 'Prazo sugerido para a 1ª consulta e o formulário') : $cur['d_agenda'];
         $who = [];
         foreach (['dossie' => 'Dossiê', 'ultima' => 'Última consulta', 'contato' => 'Contatos e agendamento', 'suporte' => 'Suporte',
-                  'grupo' => 'Grupo e Welts', 'atleta' => 'Cadastro de atleta', 'consulta' => 'Consultas e liberação do plano', 'plano' => 'Plano e dieta'] as $k => $label) {
+                  'grupo' => 'Grupo e Welts', 'aprovar' => 'Aprovação do plano e da dieta', 'consulta' => 'Consultas e liberação do plano', 'plano' => 'Plano e dieta'] as $k => $label) {
             if (!array_key_exists('who_' . $k, $_POST) && isset($cur['who'][$k])) {
                 $who[$k] = $cur['who'][$k];
                 continue;
@@ -236,12 +307,9 @@ final class JourneyController
         Settings::set('journey_who_contact', $who['contato']);
         Settings::set('journey_who_support', $who['suporte']);
         Settings::set('journey_who_group', $who['grupo']);
-        Settings::set('journey_who_athlete', $who['atleta']);
+        Settings::set('journey_who_approve', $who['aprovar']);
         Settings::set('journey_who_consult', $who['consulta']);
         Settings::set('journey_who_plan', $who['plano']);
-        if (array_key_exists('who_atleta', $_POST)) {
-            Settings::set('journey_athlete_on', empty($_POST['athlete_on']) ? '0' : '1'); // caixinha desmarcada não vem no POST
-        }
         Settings::set('journey_days_entry', (string) $dEntry);
         Settings::set('journey_days_schedule', (string) $dAgenda);
         Journey::sync(true); // prazos e responsáveis novos valem já para as tarefas abertas

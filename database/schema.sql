@@ -406,6 +406,7 @@ CREATE TABLE consultations (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
   held_on DATE NOT NULL,
+  kind VARCHAR(10) NOT NULL DEFAULT 'presencial',
   cycle SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   note VARCHAR(160) NULL,
   created_by INT UNSIGNED NULL,
@@ -451,6 +452,7 @@ CREATE TABLE journey_tasks (
   assignee_manual TINYINT(1) NOT NULL DEFAULT 0,
   status VARCHAR(8) NOT NULL DEFAULT 'pending',
   due_on DATE NULL,
+  due_manual TINYINT(1) NOT NULL DEFAULT 0,
   done_at DATETIME NULL,
   done_by INT UNSIGNED NULL,
   note VARCHAR(255) NULL,
@@ -620,6 +622,20 @@ CREATE TABLE renewals (
   PRIMARY KEY (id),
   KEY idx_renewals_user (user_id),
   CONSTRAINT fk_renewals_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE bonus_months (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  previous_date DATE NULL,
+  new_date DATE NOT NULL,
+  days_added INT NOT NULL,
+  note VARCHAR(160) NULL,
+  created_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_bonus_user (user_id),
+  CONSTRAINT fk_bonus_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE audit_log (

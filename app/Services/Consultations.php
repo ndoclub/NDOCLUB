@@ -4,13 +4,16 @@ namespace App\Services;
 use App\Core\DB;
 
 /**
- * Consultas presenciais realizadas. Cada plano tem uma cota (plans.consultations_included).
+ * Consultas realizadas (presenciais ou online). Cada plano tem uma cota (plans.consultations_included).
  * O contador "x de y" vale para o plano atual: cada consulta guarda o "cycle" (quantas renovações o
  * paciente tinha quando ela foi registrada). Ao renovar, o ciclo muda e o contador recomeça do zero;
  * as consultas antigas continuam no histórico. Só o admin vê isso.
  */
 final class Consultations
 {
+    /** Tipos de consulta (Atualização 12.1). */
+    public const KINDS = ['presencial' => 'Presencial', 'online' => 'Online'];
+
     /** Trecho de SQL: consultas do plano atual do paciente (usa o alias "u" para users). */
     public const DONE_SQL = '(SELECT COUNT(*) FROM consultations c WHERE c.user_id = u.id
                                AND c.cycle = (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id))';
@@ -59,12 +62,13 @@ final class Consultations
     {
         $cycle = self::cycle($userId);
         $rows = DB::all(
-            'SELECT id, held_on, cycle, note, created_at FROM consultations WHERE user_id = ?
+            'SELECT * FROM consultations WHERE user_id = ?
               ORDER BY held_on DESC, id DESC LIMIT ' . max(1, $limit),
             [$userId]
         );
         foreach ($rows as &$r) {
             $r['current'] = (int) $r['cycle'] === $cycle;
+            $r['kind'] = isset(self::KINDS[$r['kind'] ?? '']) ? $r['kind'] : 'presencial';
         }
         return $rows;
     }
@@ -79,7 +83,7 @@ final class Consultations
      * Registra $qty consultas (1 a 20) feitas em $heldOn (AAAA-MM-DD, não pode ser futura).
      * Retorna null se deu certo, ou o texto do erro.
      */
-    public static function add(int $userId, string $heldOn, string $note, int $qty, ?int $adminId): ?string
+    public static function add(int $userId, string $heldOn, string $note, int $qty, ?int $adminId, string $kind = 'presencial'): ?string
     {
         if (!Payments::validDate($heldOn)) {
             return 'Data da consulta inválida.';
@@ -94,15 +98,35 @@ final class Consultations
         if (mb_strlen($note) > 160) {
             return 'A observação pode ter até 160 letras.';
         }
-        DB::tx(function () use ($userId, $heldOn, $note, $qty, $adminId) {
-            $cycle = self::cycle($userId);
-            for ($i = 0; $i < $qty; $i++) {
-                DB::run(
-                    'INSERT INTO consultations (user_id, held_on, cycle, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$userId, $heldOn, $cycle, $note !== '' ? $note : null, $adminId, now()]
-                );
-            }
-        });
+        if (!isset(self::KINDS[$kind])) {
+            return 'Escolha se a consulta foi presencial ou online.';
+        }
+        // Antes de importar o SQL 12.1 a coluna "kind" não existe: grava sem o tipo (vale como presencial).
+        $hasKind = true;
+        try {
+            DB::tx(function () use ($userId, $heldOn, $note, $qty, $adminId, $kind) {
+                $cycle = self::cycle($userId);
+                for ($i = 0; $i < $qty; $i++) {
+                    DB::run(
+                        'INSERT INTO consultations (user_id, held_on, kind, cycle, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        [$userId, $heldOn, $kind, $cycle, $note !== '' ? $note : null, $adminId, now()]
+                    );
+                }
+            });
+        } catch (\PDOException $e) {
+            $hasKind = false;
+        }
+        if (!$hasKind) {
+            DB::tx(function () use ($userId, $heldOn, $note, $qty, $adminId) {
+                $cycle = self::cycle($userId);
+                for ($i = 0; $i < $qty; $i++) {
+                    DB::run(
+                        'INSERT INTO consultations (user_id, held_on, cycle, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$userId, $heldOn, $cycle, $note !== '' ? $note : null, $adminId, now()]
+                    );
+                }
+            });
+        }
         return null;
     }
 

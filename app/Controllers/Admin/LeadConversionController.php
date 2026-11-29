@@ -22,7 +22,7 @@ final class LeadConversionController
 {
     /** Campos que o resumo repete escondidos, para a confirmação conferir tudo de novo. */
     private const KEEP = [
-        'modo', 'ok_dup', 'patient_id', 'name', 'email', 'phone', 'goal', 'birth_date', 'joined_on', 'renewal_date', 'plan_id', 'responsible_id',
+        'modo', 'ok_dup', 'patient_id', 'name', 'email', 'phone', 'goal', 'birth_date', 'joined_on', 'renewal_date', 'first_consult_on', 'plan_id', 'responsible_id',
         'plan_price', 'plan_currency', 'method', 'installments', 'card_brand', 'fee_pct', 'first_due', 'first_paid', 'received_brl',
     ];
 
@@ -156,6 +156,7 @@ final class LeadConversionController
         $birth = input('birth_date');
         $joined = input('joined_on') ?: today();
         $renewal = input('renewal_date');
+        $firstConsult = input('first_consult_on');
         if (mb_strlen($name) < 2 || mb_strlen($name) > 120) {
             $err[] = 'Informe o nome completo do paciente.';
         }
@@ -186,6 +187,9 @@ final class LeadConversionController
         if ($renewal !== '' && !Payments::validDate($renewal)) {
             $err[] = 'Data de vencimento inválida.';
         }
+        if ($firstConsult !== '' && !(Payments::validDate($firstConsult) && $firstConsult >= date('Y-m-d', strtotime(today() . ' -30 days')) && $firstConsult <= date('Y-m-d', strtotime(today() . ' +400 days')))) {
+            $err[] = 'Dia da 1ª consulta inválido (use uma data de hoje em diante).';
+        }
         if ($renewal === '' && $plan) {
             $renewal = date('Y-m-d', strtotime(today() . ' +' . (int) $plan['duration_days'] . ' days'));
         }
@@ -198,7 +202,7 @@ final class LeadConversionController
             $err[] = 'Já existe o paciente ' . $dups['patient']['name'] . ' com os mesmos dados de contato. Vincule a ele, ou confirme que é outra pessoa.';
         }
         $c += ['name' => $name, 'email' => $email, 'phone' => $phone !== '' ? mb_substr($phone, 0, 30) : null, 'goal' => $goal !== '' ? $goal : null,
-            'birth' => $birth !== '' ? $birth : null, 'joined_on' => $joined, 'renewal_date' => $renewal !== '' ? $renewal : null, 'pd' => $pd];
+            'birth' => $birth !== '' ? $birth : null, 'joined_on' => $joined, 'renewal_date' => $renewal !== '' ? $renewal : null, 'first_consult_on' => $firstConsult !== '' ? $firstConsult : null, 'pd' => $pd];
         return [$c, $err, $dups];
     }
 
