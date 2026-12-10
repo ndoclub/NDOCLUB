@@ -231,6 +231,17 @@
         if (label) { label.classList.toggle('has-file', !!(t.files && t.files.length)); }
     });
 
+    // Contas a pagar: "Por quantos meses?" só aparece quando "Repete todo mês" está marcado (sem JavaScript, o campo fica sempre visível)
+    function initBillRepeat() {
+        var chk = document.getElementById('repeat');
+        var box = document.getElementById('months-field');
+        if (!chk || !box) { return; }
+        var sync = function () { box.hidden = !chk.checked; };
+        chk.addEventListener('change', sync);
+        sync();
+    }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initBillRepeat); } else { initBillRepeat(); }
+
     // Copiar texto (mensagem de boas-vindas)
     document.addEventListener('click', function (ev) {
         var b = ev.target.closest ? ev.target.closest('[data-copy]') : null;

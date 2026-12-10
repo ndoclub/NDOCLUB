@@ -656,6 +656,61 @@ CREATE TABLE audit_log (
   KEY idx_audit_date (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Contas a pagar (Atualização 14): despesas do negócio. Nada disso aparece para o paciente.
+CREATE TABLE expense_categories (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(60) NOT NULL,
+  restricted TINYINT(1) NOT NULL DEFAULT 0,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  sort_order INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_expcat_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE bill_series (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  description VARCHAR(120) NOT NULL,
+  category_id INT UNSIGNED NOT NULL,
+  payee VARCHAR(120) NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  day_of_month TINYINT UNSIGNED NOT NULL,
+  start_on DATE NOT NULL,
+  months SMALLINT UNSIGNED NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  notes VARCHAR(300) NULL,
+  created_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_series_active (active),
+  CONSTRAINT fk_series_cat FOREIGN KEY (category_id) REFERENCES expense_categories (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE bills (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  description VARCHAR(120) NOT NULL,
+  category_id INT UNSIGNED NOT NULL,
+  payee VARCHAR(120) NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  due_on DATE NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'pending',
+  paid_on DATE NULL,
+  paid_amount DECIMAL(10,2) NULL,
+  proof_file VARCHAR(48) NULL,
+  notes VARCHAR(300) NULL,
+  series_id INT UNSIGNED NULL,
+  seq SMALLINT UNSIGNED NULL,
+  created_by INT UNSIGNED NULL,
+  paid_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NULL,
+  PRIMARY KEY (id),
+  KEY idx_bills_status_due (status, due_on),
+  KEY idx_bills_cat (category_id),
+  UNIQUE KEY uq_bills_series_seq (series_id, seq),
+  CONSTRAINT fk_bills_cat FOREIGN KEY (category_id) REFERENCES expense_categories (id),
+  CONSTRAINT fk_bills_series FOREIGN KEY (series_id) REFERENCES bill_series (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================================
 -- DADOS INICIAIS
 -- =====================================================================
@@ -745,3 +800,10 @@ INSERT INTO settings (skey, svalue) VALUES ('journey_start_on', CURDATE());
 -- (o sistema obriga a trocar a senha no primeiro acesso)
 INSERT INTO users (role, name, email, password_hash, status, must_change_password, created_at) VALUES
 ('admin', 'Gabriel', 'admin@ndoclub.local', '$2y$10$naYT2oSKa9O877BWg6MVUOYmZlbsFfFNbxh6VtVqRuP2U9fVT7qhG', 'active', 1, NOW());
+
+-- Categorias de contas a pagar (editáveis em Admin > Contas a pagar > Categorias). "restricted" = só quem tem permissão vê.
+INSERT INTO expense_categories (name, restricted, active, sort_order) VALUES
+  ('Contas fixas', 0, 1, 1),
+  ('Fornecedores e compras avulsas', 0, 1, 2),
+  ('Equipe e PJs', 1, 1, 3),
+  ('Impostos e contador', 0, 1, 4);

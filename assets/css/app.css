@@ -1438,3 +1438,21 @@ a.st-warn { text-decoration: none; }
     .jr-row { grid-template-columns: 1fr; }
     .jr-act { justify-content: flex-start; }
 }
+
+/* ---------- Contas a pagar (admin) ---------- */
+.bill-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.bill-links .btn { display: inline-flex; align-items: center; gap: 6px; }
+.bill-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.bill-filter select { flex: 0 1 220px; min-width: 0; }
+.bill-filter .input { flex: 1 1 200px; min-width: 0; max-width: 320px; }
+.inline-form.wrap { flex-wrap: wrap; }
+.bill-more { display: inline-block; position: relative; }
+.bill-more > summary { list-style: none; cursor: pointer; }
+.bill-more > summary::-webkit-details-marker { display: none; }
+.bill-more-body { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.bill-more-body label { display: flex; flex-direction: column; gap: 3px; }
+.bill-more-body .input { flex: none; width: 150px; }
+.bill-cat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bill-cat:last-child { border-bottom: 0; }
+.bill-cat .input { flex: 1 1 220px; min-width: 0; }
+

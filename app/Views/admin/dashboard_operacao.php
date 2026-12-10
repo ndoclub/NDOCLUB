@@ -44,6 +44,16 @@ $nOld = (int) $stats['expired'];
 </div>
 <?php endif; ?>
 
+<?php if (!empty($bills) && ($bills['late'] + $bills['today'] + $bills['week']) > 0): ?>
+<div class="ocrm<?= $bills['late'] > 0 ? ' is-alert' : '' ?>" aria-label="Contas a pagar">
+    <span class="ocrm-t"><?= icon('card', 18) ?> Contas a pagar</span>
+    <?php if ($bills['late'] > 0): ?><a class="bad" href="<?= e(url('/admin/contas')) ?>"><?= e($plural((int) $bills['late'], 'conta atrasada', 'contas atrasadas')) ?> · <?= e(money((float) $bills['late_t'])) ?></a><?php endif; ?>
+    <?php if ($bills['today'] > 0): ?><a href="<?= e(url('/admin/contas')) ?>"><?= e($plural((int) $bills['today'], 'conta vence hoje', 'contas vencem hoje')) ?> · <?= e(money((float) $bills['today_t'])) ?></a><?php endif; ?>
+    <?php if ($bills['week'] > 0): ?><a href="<?= e(url('/admin/contas')) ?>"><?= e($plural((int) $bills['week'], 'conta vence', 'contas vencem')) ?> em até 7 dias · <?= e(money((float) $bills['week_t'])) ?></a><?php endif; ?>
+    <a class="ocrm-go" href="<?= e(url('/admin/contas')) ?>">Abrir as Contas a pagar →</a>
+</div>
+<?php endif; ?>
+
 <?php $jEsc = $journey['esc'] ?? [1 => 0, 2 => 0, 3 => 0]; $jEscN = (int) array_sum($jEsc); ?>
 <?php if (($journey['late'] ?? 0) + ($journey['today'] ?? 0) + $jEscN > 0): ?>
 <div class="ocrm<?= ($journey['late'] > 0 || ($jEsc[2] + $jEsc[3]) > 0) ? ' is-alert' : '' ?>" aria-label="Jornada do paciente">

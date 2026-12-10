@@ -55,6 +55,15 @@ final class Auth
         return self::isAdmin();
     }
 
+    /**
+     * Pode usar o Contas a pagar? Hoje só o administrador. A Equipe e os perfis (Atualização 10) mudam apenas esta regra
+     * (e, se quiserem, separam quem vê as categorias sensíveis em Bills::sensitiveVisible()).
+     */
+    public static function canPayables(): bool
+    {
+        return self::isAdmin();
+    }
+
     public static function login(array $user): void
     {
         session_regenerate_id(true);

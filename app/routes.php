@@ -115,6 +115,27 @@ $router->get('/admin/parcelas/{id}/comprovante', 'Admin\FinanceController@proof'
 $router->get('/admin/financeiro/taxas', 'Admin\FinanceController@fees', $A);
 $router->post('/admin/financeiro/taxas', 'Admin\FinanceController@saveFees', $A);
 
+// Contas a pagar (Atualização 14). Todas as telas passam pela regra 'payables' (hoje = só administrador; a Equipe e os perfis entram na Atualização 10).
+$PAY = ['auth', 'payables'];
+$router->get('/admin/contas', 'Admin\BillController@index', $PAY);
+$router->get('/admin/contas/nova', 'Admin\BillController@form', $PAY);
+$router->post('/admin/contas', 'Admin\BillController@store', $PAY);
+$router->get('/admin/contas/repeticoes', 'Admin\BillController@seriesIndex', $PAY);
+$router->get('/admin/contas/repeticoes/{id}', 'Admin\BillController@seriesEdit', $PAY);
+$router->post('/admin/contas/repeticoes/{id}', 'Admin\BillController@seriesUpdate', $PAY);
+$router->post('/admin/contas/repeticoes/{id}/encerrar', 'Admin\BillController@seriesEnd', $PAY);
+$router->get('/admin/contas/categorias', 'Admin\BillController@categories', $PAY);
+$router->post('/admin/contas/categorias', 'Admin\BillController@categoryStore', $PAY);
+$router->post('/admin/contas/categorias/{id}', 'Admin\BillController@categoryUpdate', $PAY);
+$router->get('/admin/contas/{id}', 'Admin\BillController@form', $PAY);
+$router->post('/admin/contas/{id}', 'Admin\BillController@update', $PAY);
+$router->post('/admin/contas/{id}/pagar', 'Admin\BillController@pay', $PAY);
+$router->post('/admin/contas/{id}/desfazer', 'Admin\BillController@undo', $PAY);
+$router->post('/admin/contas/{id}/cancelar', 'Admin\BillController@cancel', $PAY);
+$router->post('/admin/contas/{id}/reativar', 'Admin\BillController@reactivate', $PAY);
+$router->post('/admin/contas/{id}/comprovante', 'Admin\BillController@attach', $PAY);
+$router->get('/admin/contas/{id}/comprovante', 'Admin\BillController@proof', $PAY);
+
 $router->get('/admin/modalidades', 'Admin\SportController@index', $A);
 $router->get('/admin/modalidades/novo', 'Admin\SportController@form', $A);
 $router->post('/admin/modalidades', 'Admin\SportController@store', $A);

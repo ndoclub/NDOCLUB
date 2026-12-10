@@ -36,7 +36,7 @@ WhatsApp) · **planos e valores** (só o admin vê R$) · pacientes (cadastro co
 renovar com a duração do plano e bônus, pontos manuais, dieta, senha provisória, exclusão LGPD) · **lista de pacientes completa** (status Ativo/Vencido/Inativo, vencimento, consultas "x de y" por plano, responsável da equipe, ordenar clicando na coluna, filtros por vencimento 15/30 dias, status, responsável e consultas, atribuição em lote) · **responsáveis** ("modo babá": quem cuida de quais pacientes) · **importação de pacientes por planilha** (modelo oficial em Excel, prévia antes de salvar, duplicados e erros) ·
 **atletas** (etiquetas de modalidade nos pacientes, filtros Atletas / Competem / Sem assessoria / por modalidade,
 cartão **Próximas provas** no painel, tela Modalidades) · **financeiro** (pagamento já no cadastro do paciente, vendido × já caiu × falta cair, cartão que cai sozinho em dia útil com taxa
-e valor líquido, Pix para cobrar com WhatsApp e comprovante, agenda de recebíveis dos próximos 12 meses, e valores em R$, US$ e €) · treinos · moderação do feed e denúncias · mural fixado · loja e
+e valor líquido, Pix para cobrar com WhatsApp e comprovante, agenda de recebíveis dos próximos 12 meses, e valores em R$, US$ e €) · **contas a pagar** (contas fixas que repetem todo mês, avulsas, equipe/PJs e impostos, com "Paguei", comprovante e aviso de vencimento; só o admin vê) · treinos · moderação do feed e denúncias · mural fixado · loja e
 resgates · regras de pontos · ranking · configurações (limites dos selos, WhatsApp, níveis, versão
 do termo) · auditoria.
 
@@ -635,6 +635,33 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 
 **Segurança e LGPD:** só administrador; todas as ações usam o token de segurança (CSRF); respostas e observações ficam na linha do tempo da Jornada; **nada disso aparece no app do paciente** (existe teste automático); a exclusão LGPD do paciente apaga também as tarefas e a linha do tempo. **Importante:** enquanto não existir login por pessoa (Atualização 10), "quem cuida" é o **nome na tarefa**: cada um filtra pelo seu nome.
 
+### Atualização 14 (Contas a pagar)
+**Esta atualização TEM SQL** (cria 3 tabelas novas; não mexe em nenhuma que já existe e não apaga nada). Faça nesta ordem:
+1. Atualize os arquivos (`git pull`, ou o ZIP por cima). **Cuidado com o ZIP:** ele traz o `config/config.php` de exemplo; se você já mexeu no seu, **não deixe o ZIP sobrescrevê-lo**.
+2. **phpMyAdmin** → clique no banco `nodaysoffclub` (menu da esquerda) → aba **Importar** → **Escolher arquivo** → `database/atualizacao_14_contas_a_pagar.sql` → **Executar** (no fim da página).
+3. Abra o sistema com **Ctrl + F5** (o app passa para a versão `ndo-v29`).
+
+**Ordem dos SQLs de quem já tinha o sistema:** 05 → 06 → 07 → 08 → 08.1 → 09 → 09.2 → 11 → 12 → 12.1 → 12.2 → **14**. (As Atualizações 13, 13.1 e 13.2 não têm SQL.) Se abrir o sistema **sem** importar, nada quebra: o painel todo funciona e a tela *Contas a pagar* mostra um aviso com este passo a passo.
+
+**A ideia:** um lugar para **lembrar e controlar** o que o negócio precisa pagar. Menu **Dia a dia > Contas a pagar** (abaixo de Financeiro). **Só o administrador vê**; o paciente nunca vê nada (existe teste automático). Neste primeiro momento ele **não** entra nas contas do Painel (nada de "Recebido − Pago"): é só controle.
+
+| O que | Como funciona |
+|---|---|
+| **Nova conta** | O que é, categoria, quem recebe (opcional), valor em R$, vencimento e observação. Limite de R$ 99.999,99 por conta. **Só em reais.** |
+| **Repete todo mês** | Marque na conta nova (aluguel, internet, sistemas, contador...). O sistema cria a conta de cada mês sozinho, no mesmo dia (dia 31 vira o último dia dos meses menores). "Por quantos meses?" em branco = sem fim. |
+| **Paguei** | Marca como paga hoje, com o valor cheio. **Data/valor** abre os campos para pagar em outro dia (nunca no futuro) ou um valor diferente (juros, desconto). O **clipe** anexa o comprovante (foto ou PDF), guardado em pasta privada. |
+| **Desfazer** | Volta uma conta paga para "em aberto" (o comprovante continua guardado). |
+| **Cancelar / Reativar** | Cancelar tira a conta das somas (lançada por engano, não vai mais pagar). Conta **paga** precisa de Desfazer antes. As canceladas ficam em "Canceladas", com Reativar. Contas não são apagadas. |
+| **Em aberto** | Tudo que não foi pago, de qualquer mês, em grupos: Atrasadas, Vencem hoje, Próximos 7 dias, Mais para frente. Também há Todas do mês, Pagas no mês e Canceladas, com busca e filtro por categoria. |
+| **Cartões** | Atrasadas · Vencem em 7 dias · A pagar no mês · Pago no mês. |
+| **Avisos** | Selo no menu (atrasadas + as de hoje) e uma faixa **Contas a pagar** no Painel > Operação. |
+| **Categorias** | Começam 4: Contas fixas, Fornecedores e compras avulsas, **Equipe e PJs** (restrita) e Impostos e contador. Dá para criar, renomear e desativar (nunca apagar). **Restrita** = só quem tem permissão enxerga; hoje todo mundo que usa o módulo é administrador, então a regra já fica pronta para a Equipe e perfis (Atualização 10). |
+| **Contas que repetem** | Lista das repetições: **Editar** (descrição, categoria, quem recebe, valor e observação, valendo para as contas em aberto que ainda vão vencer) e **Encerrar** (para de criar e cancela as contas futuras; o que já venceu ou foi pago continua). O dia do mês não muda: encerre e crie outra. |
+
+**Combinados feitos por mim, para você e o Gabriel confirmarem:** (1) só em reais; (2) o sistema mantém prontas as contas que vencem **de 35 dias atrás até 62 dias à frente** (uma conta antiga demais não vira atraso de repente); (3) editar uma repetição **não** mexe no que já venceu ou foi pago; (4) "Equipe e PJs" já nasce restrita; (5) não há "apagar conta": use Cancelar.
+
+**Segurança e privacidade:** só administrador (regra única `payables`, no mesmo molde do CRM); todas as ações usam o token de segurança (CSRF); comprovantes ficam fora da área pública e só o admin abre; as ações ficam na **Auditoria**.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1048,6 +1075,24 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Paciente inativo:** inative um paciente: ele sai das abas e não recebe mais lembrete.
 - [ ] **Privacidade:** entrar como paciente e tentar abrir a Jornada, a aba Modo Babá ou a aba Sem resposta → bloqueado. O app do paciente não mostra nada disso.
 
+### E14. Contas a pagar
+> Antes: importou `database/atualizacao_14_contas_a_pagar.sql` no phpMyAdmin e deu Ctrl + F5 (versão `ndo-v29`). Use a janela anônima, entrando como administrador. **Não use valores reais ainda**: lance contas de teste.
+- [ ] **Menu:** em *Dia a dia* aparece **Contas a pagar**, abaixo de Financeiro. A tela abre com os 4 cartões e "Nenhuma conta em aberto".
+- [ ] **Nova conta:** crie "Aluguel da sala", categoria *Contas fixas*, R$ 1.250,00, vencendo daqui a 10 dias. Ela aparece em **Mais para frente** com "Vence em 10 dias". Tente salvar sem nome, sem categoria, com valor `abc` e com data vazia: cada erro é explicado e nada é criado.
+- [ ] **Atrasada e de hoje:** crie uma conta com vencimento de 3 dias atrás (vermelha, "Atrasada há 3 dias") e outra para hoje. O menu mostra o selo **2** e o Painel > Operação mostra a faixa **Contas a pagar**.
+- [ ] **Paguei:** na conta de hoje, clique **Paguei**: ela sai de "Em aberto" e vai para **Pagas no mês**. Na atrasada, abra **Data/valor**, escolha ontem, valor R$ 310,00 e anexe uma foto no clipe: aparece "pago R$ 310,00" e o botão **Comprovante** abre a foto. Tente uma data no futuro: o sistema recusa.
+- [ ] **Desfazer:** em *Pagas no mês*, **Desfazer** devolve a conta para "em aberto" (o comprovante continua).
+- [ ] **Cancelar / Reativar:** cancele uma conta (o sistema pergunta antes). Ela some das somas e aparece em **Canceladas**; **Reativar** traz de volta. Uma conta **paga** não cancela (pede o Desfazer).
+- [ ] **Editar:** em uma conta em aberto, mude valor e data. Numa conta **paga** só dá para mudar nome, categoria, quem recebe e observação (valor e vencimento ficam travados).
+- [ ] **Repete todo mês:** crie "Internet", R$ 129,90, vencendo daqui a 3 dias, marcando **Repete todo mês** (sem número de meses). Aparecem as contas dos próximos ~2 meses, "repete todo mês (1)", "(2)". Em **Contas que repetem** a repetição está **Ativa**. Recarregar a tela **não** cria contas repetidas.
+- [ ] **Editar a repetição:** mude o valor para R$ 139,90: as contas **em aberto que ainda vão vencer** mudam; uma conta já paga continua com o valor antigo.
+- [ ] **Encerrar:** **Encerrar** a repetição: as contas futuras em aberto são canceladas, as pagas ou vencidas ficam, e nenhuma conta nova nasce.
+- [ ] **Busca e filtros:** busque por parte do nome ou de quem recebe; filtre por categoria; troque de mês com as setas.
+- [ ] **Categorias:** crie "Marketing", renomeie, marque **Restrita** e desative. Nome repetido (mesmo com maiúscula diferente) é recusado. A categoria desativada some na hora de escolher numa conta nova, mas as contas antigas continuam normais.
+- [ ] **Privacidade:** entrar como paciente e abrir `/admin/contas` → **bloqueado** (Acesso negado). Nada de Contas a pagar aparece no app do paciente.
+- [ ] **Celular:** a lista, o "Data/valor", o formulário e as categorias abrem sem rolagem lateral.
+- [ ] **Auditoria:** *Auditoria* registra criar, pagar, desfazer, cancelar, anexar comprovante e as mudanças de repetição e categoria.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1060,13 +1105,14 @@ Ideal: faça no celular e depois no computador.
 - [ ] No navegador, abrir uma imagem de perfil em janela anônima (sem login) → bloqueado.
 - [ ] Trocar para `'debug' => false` em `config/config.php` → erros não mostram detalhes na tela.
 
-> **Como foi testado aqui:** o código passou por uma bateria automática de **2927 verificações** (login,
+> **Como foi testado aqui:** o código passou por uma bateria automática de **3104 verificações** (login,
 > primeiro acesso, pontos, limites diários, ranking, loja, moderação, admin, planos e valores,
 > perfil esportivo, lista de pacientes (status, ordenação, filtros, consultas, responsáveis), importação por planilha (modelo, prévia, duplicados, erros, "Paciente desde", arquivos quebrados, acesso dos importados, lote de 500), painel gerencial (períodos, cartões, gráficos, carteira, crescimento, equipe e alertas conferidos contra um cálculo independente), aniversários (janelas, 29/02, autorização, mensagem editável, privacidade), cadastro com sexo, CPF (dígitos, duplicado), Instagram e endereço (Brasil e exterior), importação v4 e gráfico por sexo (conferido contra cálculo independente), ficha em abas (cada coisa na aba certa, cada botão volta para a aba certa, privacidade) e menu em grupos, tela Pacientes nova (indicadores conferidos contra o Painel e o banco, atalhos e contagens, "Em atraso", busca por CPF e WhatsApp, paginação, lote, tabela sem valores, parâmetros estranhos na URL, cores e frase do painel), Painel mais limpo (Operação primeiro, cartões de tarefa conferidos contra o banco, pontos de atenção iguais aos alertas, quatro números iguais ao Insights, rótulos do gráfico sem sobreposição, abas da carteira, endereços antigos, venda cancelada saindo do Vendido), CRM / Leads (cadastro e validações, duplicados por e-mail, telefone em qualquer formato, Instagram e paciente, linha do tempo que só ganha linhas, próximo retorno, "Não contatar" e autorização, filtros e indicadores conferidos contra o banco, origens e etapas editáveis, exclusão LGPD, auditoria, acesso só do administrador, escape de HTML), CRM Follow-up 09.4 (colunas por prazo conferidas contra o banco, reagendar com data/tipo/responsável preservados, tarefas de reativação, limite de 40 por coluna, alertas do Painel e do menu, mensagens de WhatsApp por tipo de retorno), CRM evoluído 09.2 (indicadores comerciais conferidos contra cálculo independente, atribuição em lote, estados do follow-up, ficha, perdidos e cadência de reativação 20/30/45 com datas, reabrir, conversão em paciente com resumo antes de gravar, duplicidade, vínculo com paciente existente, venda e parcelas no Financeiro, transação única, reenvio sem duplicar, moedas, segurança e escape de HTML), Jornada do paciente 11 (tarefas por tipo de plano com prazos conferidos contra datas calculadas à parte, só nascer perto do prazo, respostas de renovação e suas validações, ciclo novo ao renovar, Vencido × Inativo × Desativado, saída com motivo e pausa, voltar renovando ou pela edição, bloqueio do app ao inativar, "anterior ao sistema", ajustes e nomes dos responsáveis, linha do tempo que só cresce, alertas do Painel e do menu conferidos contra o banco, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada do paciente 12 (Entrada para paciente novo, voltou e aberta à mão, cadeia de tarefas com prazos em dias úteis conferidos contra um cálculo independente, fechamento e reabertura sozinhos conforme a consulta e o formulário, Escalável, plano com treino, passar uma, várias e todas as tarefas de uma pessoa, plantão, atletas ligado e desligado, atrasos por pessoa no Painel, renomear e desativar Responsável, Novo paciente e conversão de lead, import ausente simulado, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada 12.1 (ficha só leitura × edição, renovar por plano, mês bônus sem Financeiro, consultas presencial/online, retorno sugerido com "Adiar para…" um a um e em lote, "Consulta atrasada" só para a equipe, aprovação do Gabriel com pedido de ajuste para plano e dieta, contato de renovação em todos os planos, tarefas antigas escondidas, banco sem o SQL 12.1 simulado, segurança e CSRF; também conferida no Chrome, computador e celular), financeiro (cadastro com pagamento, cartão automático em dia útil, taxas e líquido, Pix para cobrar, comprovantes, cancelamento, moedas, recebíveis), privacidade dos valores e das provas, segurança e CSRF),
 > rodando com o PHP 8 e uma cópia do banco em SQLite. O **import real no MySQL do XAMPP não pôde
 > ser executado nesse ambiente** — por isso o passo 4/5 da instalação (e, para quem já tinha o banco, os
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql` e `atualizacao_12_2_aprovacoes.sql`; a Atualização 13 não tem SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
+> **Atualização 14 (Contas a pagar):** além da bateria acima, o motor de datas e as regras de permissão têm **430 conferências próprias**, e o SQL novo foi conferido contra a lista de palavras reservadas do MySQL/MariaDB (uma coluna chamada `sensitive` quase foi, e só o MySQL reclamaria; foi renomeada para `restricted`). Mesmo assim, como o import real no MariaDB do XAMPP não roda aqui, **se o phpMyAdmin acusar erro ao importar `atualizacao_14_contas_a_pagar.sql`, me mande um print da mensagem**.
 
 ---
 
@@ -1114,6 +1160,7 @@ Ideal: faça no celular e depois no computador.
 | **Jornada, parte 3 (Atualização 13)**: **Modo Babá** de entrada (terça e sexta, 8 contatos em 4 semanas), **check-in** quinzenal de sábado às 9h (mensal no Escalável), **contato da sexta** nas semanas sem check-in, **mensagem de aniversário** como tarefa e **escalonamento** de quem não responde (4 dias Suporte, 7 dias a equipe às quintas, 14 dias Gabriel); usa o mesmo jeito flexível de responsável; **quem renova não passa pelo Modo Babá**; **sem SQL** | ✅ **Neste MVP** (atualização 13) |
 | **Jornada, 13.1 (ajustes depois do teste)**: Escalável com contato na sexta, check-in quinzenal e reavaliação com fotos a cada 30 dias; calendário dos 8 contatos do Modo Babá na aba e na ficha; **sem SQL** | ✅ **Neste MVP** (atualização 13.1) |
 | **Jornada, 13.2 (sem nomes fixos e treino dos atletas)**: assistentes e estagiários **sem nome por padrão** (a tarefa aparece para a equipe toda; o manual da equipe define quem faz o quê), botão "Salvar e deixar sem nome fixo", rotina de **treino dos atletas** (segunda coletar, quinta enviar orientações ou plano de prova) e contatos do atleta como os dos outros pacientes; **sem SQL** | ✅ **Neste MVP** (atualização 13.2) |
+| **Contas a pagar (Atualização 14)**: contas fixas que repetem todo mês, avulsas, equipe/PJs (categoria restrita) e impostos; "Paguei" com comprovante, desfazer, cancelar; faixa no Painel e selo no menu; só administrador | ✅ **Neste MVP** (atualização 14; precisa importar o SQL) |
 | Jornada, **13.3**: **Modo Babá excepcional** (paciente que precisa de mais atenção, com contatos extras escolhidos pela equipe) | ⏭️ Próxima rodada (Atualização 13.3) |
 | **Botão SOS** no app (o que o paciente faz, quem recebe, meta de resposta e aviso de que não é emergência; precisa do paciente com acesso ao app) | ⏭️ Peça à parte, a definir com o Gabriel |
 | CRM 09.5 Bloco Comercial no Painel e filtros dos indicadores por período, origem, responsável e modalidade | ⏭️ Próxima rodada (atualização 09, por etapas) |

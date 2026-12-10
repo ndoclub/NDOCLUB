@@ -55,6 +55,15 @@ final class Middleware
                 }
                 break;
 
+            case 'payables':
+                // Única porta de entrada do Contas a pagar (mesma ideia do CRM): hoje só o administrador passa.
+                if (!Auth::canPayables()) {
+                    http_response_code(403);
+                    View::render('errors/403', ['title' => 'Acesso negado'], 'app');
+                    exit;
+                }
+                break;
+
             case 'admin':
                 if (!Auth::isAdmin()) {
                     http_response_code(403);
