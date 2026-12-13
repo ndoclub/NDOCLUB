@@ -29,7 +29,6 @@ $trend = function (?array $t, string $unit = '%') {
     $word = ['up' => 'a mais', 'down' => 'a menos', 'flat' => 'igual'][$t['dir']];
     return '<span class="trend ' . e($t['dir']) . '"><span aria-hidden="true">' . $arrow . '</span> ' . $sign . (int) $t['pct'] . $unit . '<span class="sr-only"> ' . $word . '</span> <span class="muted">vs. mês passado</span></span>';
 };
-$foreign = array_diff_key(array_filter($c['sold']['by'], fn($v) => $v > 0), ['BRL' => 1]);
 $rate = $c['renewal']['rate'];
 // Filtros que ficam dentro de "Mais filtros": se algum estiver ligado, o quadro já abre
 $moreOn = ($respFilter !== '' || $consFilter !== '' || $ord !== 'name_asc' || isset($more[$filter]));
@@ -42,7 +41,7 @@ sort($nums);
 $statusTag = function (array $r) use ($cards) {
     $k = $r['plan_status']['key'];
     if ($k === 'active') {
-        $soon = $r['renew']['days'] !== null && $r['renew']['days'] <= $cards['yellow'];
+        $soon = $r['renew']['days'] !== null && $r['renew']['days'] <= $cards['soonDays'];
         return $soon ? ['warn', 'Renovação próxima'] : ['ok', 'Ativo'];
     }
     return [$k === 'expired' ? 'off' : 'off', $r['plan_status']['label']];
@@ -59,38 +58,82 @@ $statusTag = function (array $r) use ($cards) {
     </div>
 </div>
 
-<div class="pcards" role="list" aria-label="Indicadores do mês">
-    <a class="pcard" role="listitem" href="<?= e(url('/admin/pacientes?st=active')) ?>">
-        <span class="pic"><?= icon('users', 22) ?></span>
-        <span class="pbig num"><?= (int) $c['active']['value'] ?></span>
-        <span class="plbl">Pacientes em carteira</span>
+<?php
+// Cartões do alto. Cada cartão é um bloco só; o link grande (::after) cobre o cartão e os links pequenos de dentro ficam por cima.
+$plans = $c['active']['plans'];
+$planTop = array_slice($plans, 0, 3);
+$planRest = array_slice($plans, 3);
+$planRestN = array_sum(array_column($planRest, 'count'));
+$activeN = (int) $c['active']['value'];
+$sb = $cards['soonBands'];
+$bands = [['d7', '0–7 dias', 'hot'], ['d15', '8–15 dias', 'mid'], ['d30', '16–30 dias', 'low']];
+$today0 = today();
+$monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][(int) date('n', strtotime($today0))];
+?>
+<div class="pcards pcards-x" role="list" aria-label="Indicadores do mês">
+    <div class="pcard pcard-x" role="listitem">
+        <div class="pc-top"><span class="pic"><?= icon('users', 20) ?></span><a class="pc-link plbl" href="<?= e(url('/admin/pacientes?st=active')) ?>">Pacientes em carteira</a></div>
+        <div class="pc-main"><span class="pbig num"><?= $activeN ?></span></div>
         <?= $trend($c['active']['trend']) ?>
-    </a>
-    <div class="pcard" role="listitem">
-        <span class="pic"><?= icon('calendar', 22) ?></span>
-        <span class="pbig num"><?= (int) $c['new']['value'] ?></span>
-        <span class="plbl">Novos no mês</span>
-        <?= $trend($c['new']['trend']) ?>
+        <div class="pc-det">
+            <?php if ($plans): ?>
+                <div class="pc-bar" role="img" aria-label="Pacientes por plano">
+                    <?php foreach ($planTop as $i => $pl): ?><span class="seg seg-<?= $i + 1 ?>" style="flex:<?= (int) $pl['count'] ?>"></span><?php endforeach; ?>
+                    <?php if ($planRestN > 0): ?><span class="seg seg-4" style="flex:<?= (int) $planRestN ?>"></span><?php endif; ?>
+                </div>
+                <ul class="pc-leg">
+                    <?php foreach ($planTop as $i => $pl): ?>
+                        <li><a href="<?= e(url('/admin/pacientes?st=active&plan=' . (int) $pl['id'])) ?>"><i class="dot seg-<?= $i + 1 ?>"></i><span class="pc-name"><?= e($pl['name']) ?></span><b class="num"><?= (int) $pl['count'] ?></b></a></li>
+                    <?php endforeach; ?>
+                    <?php if ($planRestN > 0): ?><li class="pc-more"><span><i class="dot seg-4"></i><span class="pc-name">Outros planos</span><b class="num"><?= (int) $planRestN ?></b></span></li><?php endif; ?>
+                </ul>
+            <?php else: ?>
+                <p class="pc-note">Nenhum paciente com plano em dia.</p>
+            <?php endif; ?>
+        </div>
     </div>
-    <a class="pcard" role="listitem" href="<?= e(url('/admin/financeiro')) ?>">
-        <span class="pic"><?= icon('cash', 22) ?></span>
-        <span class="pbig num"><?= $c['sold']['brl'] > 0 ? e(money($c['sold']['brl'], 0)) : '—' ?></span>
-        <span class="plbl">Faturamento contratado</span>
-        <?= $trend($c['sold']['trend']) ?>
-        <?php if ($foreign): ?><span class="trend flat">+ <?= e(money_multi($foreign)) ?> (exterior)</span><?php endif; ?>
-    </a>
-    <a class="pcard" role="listitem" href="<?= e($link(['f' => 'soon'])) ?>">
-        <span class="pic"><?= icon('refresh', 22) ?></span>
-        <span class="pbig num"><?= (int) $cards['soon'] ?></span>
-        <span class="plbl">Renovações próximas</span>
-        <span class="trend flat"><?= (int) $cards['soon7'] > 0 ? (int) $cards['soon7'] . ' ' . ($cards['soon7'] === 1 ? 'vence' : 'vencem') . ' em até 7 dias' : 'nenhuma em até 7 dias' ?></span>
-    </a>
-    <div class="pcard" role="listitem">
-        <span class="pic"><?= icon('star', 22) ?></span>
-        <span class="pbig num"><?= $rate['pct'] === null ? '—' : (int) $rate['pct'] . '%' ?></span>
-        <span class="plbl">Taxa de renovação</span>
+
+    <div class="pcard pcard-x" role="listitem">
+        <div class="pc-top"><span class="pic"><?= icon('calendar', 20) ?></span><a class="pc-link plbl" href="<?= e(url('/admin/pacientes?f=new')) ?>">Entraram no mês</a></div>
+        <div class="pc-main"><span class="pbig num"><?= (int) $c['new']['value'] ?></span></div>
+        <?= $trend($c['new']['trend']) ?>
+        <div class="pc-det">
+            <ul class="pc-rows">
+                <li><span>Nos últimos 7 dias</span><b class="num"><?= (int) $c['new']['last7'] ?></b></li>
+                <li><span>Mês passado (até dia <?= (int) date('j', strtotime($today0)) ?>)</span><b class="num"><?= (int) $c['new']['prev'] ?></b></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="pcard pcard-x" role="listitem">
+        <div class="pc-top"><span class="pic"><?= icon('refresh', 20) ?></span><a class="pc-link plbl" href="<?= e(url('/admin/pacientes?f=soon')) ?>">Renovação próxima</a></div>
+        <div class="pc-main"><span class="pbig num"><?= (int) $cards['soon'] ?></span><span class="pc-unit">em até <?= (int) $cards['soonDays'] ?> dias</span></div>
+        <div class="pc-det">
+            <div class="pc-bands">
+                <?php foreach ($bands as [$bk, $bl, $bc]): ?>
+                    <a class="pc-band <?= e($bc) ?><?= (int) $sb[$bk] === 0 ? ' zero' : '' ?>" href="<?= e(url('/admin/pacientes?v=' . $bk)) ?>" title="Ver quem vence em <?= e($bl) ?>">
+                        <b class="num"><?= (int) $sb[$bk] ?></b><span><?= e($bl) ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <ul class="pc-rows">
+                <li><a href="<?= e(url('/admin/pacientes?f=expired')) ?>"><span>Vencidos, sem decisão</span><b class="num<?= (int) $cards['expired'] > 0 ? ' bad' : '' ?>"><?= (int) $cards['expired'] ?></b></a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="pcard pcard-x" role="listitem">
+        <div class="pc-top"><span class="pic"><?= icon('star', 20) ?></span><span class="plbl">Taxa de renovação</span></div>
+        <div class="pc-main"><span class="pbig num"><?= $rate['pct'] === null ? '—' : (int) $rate['pct'] . '%' ?></span><span class="pc-unit">em <?= e($monthName) ?></span></div>
         <?php if ($rate['due'] > 0 && $c['renewal']['trend'] !== null): ?><?= $trend($c['renewal']['trend'], ' pp') ?>
-        <?php else: ?><span class="trend flat"><?= $rate['due'] > 0 ? (int) $rate['renewed'] . ' de ' . (int) $rate['due'] . ' planos' : 'nenhum plano venceu' ?></span><?php endif; ?>
+        <?php else: ?><span class="trend flat"><?= $rate['due'] > 0 ? 'sem taxa do mês passado para comparar' : 'nenhum plano venceu em ' . e($monthName) . ' até agora' ?></span><?php endif; ?>
+        <div class="pc-det">
+            <div class="pc-prog" role="img" aria-label="<?= $rate['pct'] === null ? 'Sem planos vencidos no mês' : (int) $rate['pct'] . '% dos planos que venceram foram renovados' ?>"><span style="width:<?= (int) ($rate['pct'] ?? 0) ?>%"></span></div>
+            <ul class="pc-rows">
+                <li><span>Renovaram</span><b class="num"><?= (int) $rate['renewed'] ?> de <?= (int) $rate['due'] ?></b></li>
+                <li><span>Ainda vencem no mês</span><b class="num"><?= (int) $cards['leftInMonth'] ?></b></li>
+            </ul>
+        </div>
     </div>
 </div>
 

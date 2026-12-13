@@ -117,13 +117,19 @@ final class Insights
     /** Quantos pacientes estavam ativos num dia (conta ativa, já tinha começado e o plano ainda valia). */
     private static function activeAt(array $pats, string $day): int
     {
-        $n = 0;
+        return count(self::activeListAt($pats, $day));
+    }
+
+    /** Os pacientes que estavam ativos num dia (mesma regra de activeAt). */
+    private static function activeListAt(array $pats, string $day): array
+    {
+        $out = [];
         foreach ($pats as $p) {
             if ($p['status'] === 'active' && $p['renewal_date'] !== null && substr((string) $p['since'], 0, 10) <= $day && substr((string) $p['renewal_date'], 0, 10) >= $day) {
-                $n++;
+                $out[] = $p;
             }
         }
-        return $n;
+        return $out;
     }
 
     private static function newBetween(array $pats, string $from, string $to): int
@@ -290,11 +296,11 @@ final class Insights
         foreach ($plans as $pl) {
             $n = $count[(int) $pl['id']] ?? 0;
             if ($n > 0) {
-                $out[] = ['name' => (string) $pl['name'], 'count' => $n, 'pct' => $total ? (int) round($n / $total * 100) : 0, 'none' => false];
+                $out[] = ['id' => (int) $pl['id'], 'name' => (string) $pl['name'], 'count' => $n, 'pct' => $total ? (int) round($n / $total * 100) : 0, 'none' => false];
             }
         }
         if (!empty($count[0])) {
-            $out[] = ['name' => 'Sem plano', 'count' => $count[0], 'pct' => $total ? (int) round($count[0] / $total * 100) : 0, 'none' => true];
+            $out[] = ['id' => 0, 'name' => 'Sem plano', 'count' => $count[0], 'pct' => $total ? (int) round($count[0] / $total * 100) : 0, 'none' => true];
         }
         return $out;
     }
@@ -432,6 +438,8 @@ final class Insights
         $activePrev = self::activeAt($pats, $w['pTo']);
         $newNow = self::newBetween($pats, $w['from'], $w['to']);
         $newPrev = self::newBetween($pats, $w['pFrom'], $w['pTo']);
+        $new7 = self::newBetween($pats, date('Y-m-d', strtotime($w['to'] . ' -6 day')), $w['to']);
+        $carteiraPlans = self::byPlan(self::activeListAt($pats, $w['to']));
         $rateNow = self::renewalRate($events, $w['from'], $w['to']);
         $ratePrev = self::renewalRate($events, $w['pFrom'], $w['pTo']);
         $openNext = self::open(false);
@@ -461,12 +469,12 @@ final class Insights
             'window' => $w,
             'graph' => $graph,
             'cards' => [
-                'active' => ['value' => $activeNow, 'trend' => self::trend($activeNow, $activePrev), 'spark' => array_column($last6, 'active')],
+                'active' => ['value' => $activeNow, 'prev' => $activePrev, 'plans' => $carteiraPlans, 'trend' => self::trend($activeNow, $activePrev), 'spark' => array_column($last6, 'active')],
                 'sold' => ['by' => $soldNow, 'brl' => (float) ($soldNow['BRL'] ?? 0), 'trend' => self::trend((float) ($soldNow['BRL'] ?? 0), (float) ($soldPrev['BRL'] ?? 0)), 'spark' => array_column($last6, 'sold')],
                 'received' => ['value' => $recvNow, 'trend' => self::trend($recvNow, $recvPrev), 'spark' => array_column($last6, 'received')],
                 'open' => $openNext,
-                'new' => ['value' => $newNow, 'trend' => self::trend($newNow, $newPrev), 'spark' => array_column($last6, 'new')],
-                'renewal' => ['rate' => $rateNow, 'trend' => self::trendPoints($rateNow['pct'], $ratePrev['pct'])],
+                'new' => ['value' => $newNow, 'prev' => $newPrev, 'last7' => $new7, 'trend' => self::trend($newNow, $newPrev), 'spark' => array_column($last6, 'new')],
+                'renewal' => ['rate' => $rateNow, 'prev' => $ratePrev, 'trend' => self::trendPoints($rateNow['pct'], $ratePrev['pct'])],
             ],
             'finance' => ['sold' => $soldNow, 'yearSold' => $yearSold, 'received' => $recvNow, 'open' => $openNext, 'late' => $openLate],
             'chart' => $chart,

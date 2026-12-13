@@ -23,6 +23,9 @@ use App\Services\Streak;
 
 final class PatientController
 {
+    /** "Renovação próxima" = o plano vence de hoje até este número de dias (atalho, selo da lista e cartão do alto). */
+    public const SOON_DAYS = 30;
+
     /** Abas da ficha do paciente (?aba=). A primeira é a padrão. */
     public const ABAS = ['resumo' => 'Resumo', 'plano' => 'Plano e financeiro', 'acompanhamento' => 'Acompanhamento', 'jornada' => 'Jornada', 'app' => 'App do paciente'];
 
@@ -89,7 +92,7 @@ final class PatientController
     /** Outros atalhos (dentro de "Mais filtros"). Os links antigos do Painel continuam funcionando. */
     public static function moreFilters(): array
     {
-        return ['green' => 'Em dia', 'yellow' => 'Vencem logo', 'red' => 'Críticos', 'exited' => 'Inativos (saíram)', 'inactive' => 'Desativados',
+        return ['new' => 'Entraram no mês', 'green' => 'Em dia', 'yellow' => 'Vencem logo', 'red' => 'Críticos', 'exited' => 'Inativos (saíram)', 'inactive' => 'Desativados',
                 'athletes' => 'Atletas', 'compete' => 'Competem', 'nocoach' => 'Sem assessoria', 'incomplete' => 'Cadastro incompleto'];
     }
 
@@ -105,9 +108,10 @@ final class PatientController
     /**
      * Um paciente entra no atalho? Definições:
      *  Ativos = plano em dia · Vencidos = plano vencido e ainda sem decisão · Inativos = saíram com motivo (Jornada)
-     *  Em atraso = plano vencido OU parcela pendente já vencida · Renovação próxima = vence de hoje até o limite do selo amarelo.
+     *  Em atraso = plano vencido OU parcela pendente já vencida · Renovação próxima = vence de hoje até SOON_DAYS (30) dias
+     *  Entraram no mês = começaram neste mês (mesma conta do cartão "Entraram no mês").
      */
-    private static function matchesQuick(string $f, array $r, int $yellowDays): bool
+    private static function matchesQuick(string $f, array $r): bool
     {
         $active = $r['status'] === 'active';
         $isAthlete = (int) ($r['is_athlete'] ?? 0) === 1;
@@ -115,7 +119,8 @@ final class PatientController
             'active'     => $r['plan_status']['key'] === 'active',
             'expired'    => $r['plan_status']['key'] === 'expired',
             'late'       => $r['plan_status']['key'] === 'expired' || !empty($r['late']),
-            'soon'       => $active && $r['renew']['days'] !== null && $r['renew']['days'] >= 0 && $r['renew']['days'] <= $yellowDays,
+            'soon'       => $active && $r['renew']['days'] !== null && $r['renew']['days'] >= 0 && $r['renew']['days'] <= self::SOON_DAYS,
+            'new'        => self::startedThisMonth($r),
             'inactive'   => $r['status'] === 'inactive' && empty($r['exit_reason']),
             'exited'     => $r['status'] === 'inactive' && !empty($r['exit_reason']),
             'green', 'yellow', 'red' => $active && $r['renew']['seal'] === $f,
@@ -127,6 +132,14 @@ final class PatientController
             'nocoach'    => $isAthlete && (int) $r['has_coach'] === 0,
             default      => true,
         };
+    }
+
+    /** Começou neste mês? (data de início da ficha; sem ela, a data do cadastro) */
+    private static function startedThisMonth(array $r): bool
+    {
+        $since = !empty($r['joined_on']) ? (string) $r['joined_on'] : (string) ($r['created_at'] ?? '');
+        $since = substr($since, 0, 10);
+        return $since !== '' && $since >= date('Y-m-01', strtotime(today())) && $since <= today();
     }
 
     public function index(): void
@@ -231,7 +244,6 @@ final class PatientController
             "SELECT DISTINCT p.user_id AS id FROM payment_installments i JOIN payments p ON p.id = i.payment_id WHERE i.status = 'pending' AND i.due_on < ?",
             [today()]
         ), 'id')), true);
-        $yellowDays = (int) Settings::get('warn_yellow_days', 15);
 
         // 1) Filtros de fora dos atalhos (status, vencimento, consultas). Dá a base para contar os atalhos.
         $base = [];
@@ -268,14 +280,14 @@ final class PatientController
         $counts = array_fill_keys(array_keys(self::quickFilters()), 0);
         foreach ($base as $r) {
             foreach ($counts as $k => $n) {
-                if (self::matchesQuick($k, $r, $yellowDays)) {
+                if (self::matchesQuick($k, $r)) {
                     $counts[$k]++;
                 }
             }
         }
 
         // 3) O atalho escolhido
-        $list = array_values(array_filter($base, fn($r) => self::matchesQuick($filter, $r, $yellowDays)));
+        $list = array_values(array_filter($base, fn($r) => self::matchesQuick($filter, $r)));
 
         // 4) Paginação
         $total = count($list);
@@ -286,21 +298,37 @@ final class PatientController
 
         // 5) Indicadores do alto (mês atual contra o mês passado até o mesmo dia; mesmas definições do Painel)
         $ins = Insights::build('mes', '6');
-        $soon = 0;
-        $soon7 = 0;
-        foreach (DB::all("SELECT renewal_date FROM users WHERE role = 'patient' AND status = 'active' AND renewal_date IS NOT NULL") as $x) {
+        // Renovação próxima: quem vence de hoje a 30 dias, por faixa (as mesmas faixas do filtro "Vencimento", então o clique bate)
+        $soonBands = ['d7' => 0, 'd15' => 0, 'd30' => 0];
+        $expiredN = 0;
+        $leftInMonth = 0;
+        $today = today();
+        $monthEnd = date('Y-m-t', strtotime($today));
+        foreach (DB::all("SELECT status, renewal_date FROM users WHERE role = 'patient' AND status <> 'inactive' AND renewal_date IS NOT NULL") as $x) {
             $dd = (int) days_until($x['renewal_date']);
-            if ($dd >= 0 && $dd <= $yellowDays) {
-                $soon++;
+            if ($dd < 0) {
+                $expiredN++;
+                continue;
             }
-            if ($dd >= 0 && $dd <= 7) {
-                $soon7++;
+            if ($x['status'] !== 'active') {
+                continue;
+            }
+            if ($dd <= 7) {
+                $soonBands['d7']++;
+            } elseif ($dd <= 15) {
+                $soonBands['d15']++;
+            } elseif ($dd <= self::SOON_DAYS) {
+                $soonBands['d30']++;
+            }
+            $rd = substr((string) $x['renewal_date'], 0, 10);
+            if ($rd > $today && $rd <= $monthEnd) {
+                $leftInMonth++;
             }
         }
         View::render('admin/patients/index', [
             'lateConsult' => Journey::lateConsults(),
             'title' => 'Pacientes', 'list' => $shown, 'q' => $q, 'filter' => $filter,
-            'cards' => ['ins' => $ins, 'soon' => $soon, 'soon7' => $soon7, 'yellow' => $yellowDays],
+            'cards' => ['ins' => $ins, 'soonBands' => $soonBands, 'soon' => array_sum($soonBands), 'soonDays' => self::SOON_DAYS, 'expired' => $expiredN, 'leftInMonth' => $leftInMonth],
             'counts' => $counts, 'quick' => self::quickFilters(), 'more' => self::moreFilters(), 'appf' => self::appFilters(),
             'total' => $total, 'page' => $page, 'pages' => $pages, 'perPage' => $perPage, 'perOptions' => $perOptions, 'offset' => $offset,
             'sportId' => $sportId, 'sports' => Athletes::sports(false),
