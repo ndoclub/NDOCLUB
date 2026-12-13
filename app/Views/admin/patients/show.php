@@ -28,7 +28,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                 <span class="tag<?= $planStatus['tag'] ? ' ' . e($planStatus['tag']) : '' ?>"><?= e($planStatus['label']) ?></span>
                 <?php if ($p['status'] !== 'inactive') { partial('seal', ['renew' => $renew]); } ?>
                 <?php foreach ($athleteNames as $sn): ?><span class="sport"><?= e($sn) ?></span><?php endforeach; ?>
-                <?php if ($planRow): ?><span class="tag"><?= $consSummary['quota'] !== null ? (int) $consSummary['done'] . ' de ' . (int) $consSummary['quota'] . ' consultas' : (int) $consSummary['done'] . ' consultas' ?></span><?php endif; ?>
+                <?php if ($planRow): ?><span class="tag"><?= $consSummary['quota'] !== null ? (int) $consSummary['done'] . ' de ' . (int) $consSummary['quota'] . ' consultas feitas' : (int) $consSummary['done'] . ' consultas feitas' ?></span><?php endif; ?>
                 <?php $sinceH = !empty($p['joined_on']) ? (string) $p['joined_on'] : (string) ($p['created_at'] ?? ''); if ($sinceH !== ''): ?><span class="tag" title="Paciente desde">Desde <?= e(fmt_date(substr($sinceH, 0, 10))) ?></span><?php endif; ?>
                 <?php if ($respName): ?><span class="tag">Responsável: <?= e($respName) ?></span><?php endif; ?>
                 <?php if (!empty($p['instagram'])): ?><a class="tag" href="<?= e(\App\Services\PersonalData::instagramUrl((string) $p['instagram'])) ?>" target="_blank" rel="noopener noreferrer" title="Abrir o Instagram do paciente">@<?= e($p['instagram']) ?></a><?php endif; ?>
@@ -225,14 +225,28 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             <p class="muted small"><strong class="num"><?= (int) $consSummary['done'] ?></strong> no plano atual. O plano <?= e($planRow['name']) ?> ainda não tem a quantidade de consultas definida: <a href="<?= e(url('/admin/planos/' . (int) $planRow['id'])) ?>">defina em Planos</a> para ver "x de y".</p>
         <?php else: ?>
             <p style="margin:0 0 12px"><strong class="num" style="font-size:26px"><?= (int) $consSummary['done'] ?> de <?= (int) $consSummary['quota'] ?></strong>
-                <span class="muted small">consultas do plano atual (<?= e($planRow['name']) ?>)</span>
+                <span class="muted small">consultas feitas do plano atual (<?= e($planRow['name']) ?>)</span>
                 <?= $consSummary['full'] ? '<span class="tag ok">cota completa</span>' : '<span class="tag">restam ' . (int) $consSummary['left'] . '</span>' ?></p>
+            <?php if (!empty($nextConsult)): ?><p class="hint" style="margin:-4px 0 12px">"Feitas" são as consultas já registradas. O dia marcado abaixo é só a agenda: a consulta passa a contar quando você clicar em registrar.</p><?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($nextConsult)): $nc = $nextConsult; ?>
         <div class="next-consult<?= $nc['late'] ? ' is-late' : '' ?>">
             <p style="margin:0 0 8px"><strong>Próxima consulta:</strong> <?= e($nc['label']) ?> · <strong class="num"><?= $nc['date'] ? e(fmt_date($nc['date'])) : 'sem data' ?></strong>
                 <span class="tag"><?= e($nc['source']) ?></span>
+                <?php if ($nc['date'] && $nc['date'] === today()): ?><span class="tag ok">É hoje</span><?php endif; ?>
                 <?php if ($nc['late']): ?><span class="tag bad">Consulta atrasada há <?= (int) $nc['days'] ?> <?= $nc['days'] === 1 ? 'dia' : 'dias' ?></span><?php endif; ?></p>
+            <?php if ($nc['date'] && $nc['date'] <= today()): ?>
+            <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/consultas')) ?>" style="margin-bottom:10px">
+                <?= csrf_field() ?>
+                <input type="hidden" name="qty" value="1">
+                <div class="field"><label for="nc-held">A consulta aconteceu em</label><input class="input" type="date" id="nc-held" name="held_on" value="<?= e(today()) ?>" max="<?= e(today()) ?>" required></div>
+                <div class="field"><label for="nc-kind">Tipo</label>
+                    <select id="nc-kind" name="kind">
+                        <?php foreach (\App\Services\Consultations::KINDS as $kk => $kl): ?><option value="<?= e($kk) ?>"><?= e($kl) ?></option><?php endforeach; ?>
+                    </select></div>
+                <button class="btn btn-sm" type="submit">Registrar como realizada</button>
+            </form>
+            <?php endif; ?>
             <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/proxima-consulta')) ?>">
                 <?= csrf_field() ?>
                 <div class="field"><label for="nc-on">Marcar para…</label><input class="input" type="date" id="nc-on" name="on" min="<?= e(today()) ?>" required></div>
@@ -241,6 +255,8 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             <p class="hint" style="margin-top:4px">A data é uma sugestão, não uma regra: recesso, viagem ou o Gabriel esticando o retorno? Marque o dia novo e o sistema respeita. Se o paciente não aparecer depois do prazo, a consulta fica sinalizada como atrasada (só para a equipe; o paciente não recebe aviso).</p>
         </div>
         <?php endif; ?>
+        <details class="cons-add"<?= empty($nextConsult) ? ' open' : '' ?>>
+        <summary class="btn btn-ghost btn-sm">Lançar outra consulta ou consultas antigas</summary>
         <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/consultas')) ?>">
             <?= csrf_field() ?>
             <div class="form-grid">
@@ -255,6 +271,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             </div>
             <div class="form-actions"><button class="btn btn-sm" type="submit">Registrar consulta</button></div>
         </form>
+        </details>
         <p class="hint">Ao <strong>renovar</strong> o plano, o contador "x de y" recomeça do zero. As consultas antigas continuam no histórico. Só o admin vê.</p>
         <?php if ($consultations): ?>
             <div class="tbl-wrap"><table class="tbl" style="min-width:0">

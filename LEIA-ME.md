@@ -662,6 +662,20 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 
 **Segurança e privacidade:** só administrador (regra única `payables`, no mesmo molde do CRM); todas as ações usam o token de segurança (CSRF); comprovantes ficam fora da área pública e só o admin abre; as ações ficam na **Auditoria**.
 
+### Atualização 14.1 (Consultas mais claras na ficha)
+**Esta atualização NÃO tem SQL.** Basta atualizar os arquivos (`git pull`, ou o ZIP por cima; cuidado para o ZIP não sobrescrever o seu `config/config.php`) e dar **Ctrl + F5** (o app passa para a versão `ndo-v30`).
+
+**O que estava confuso (aba Acompanhamento da ficha):** o paciente tinha a 1ª consulta marcada para hoje e a tela dizia "0 de 4". Os dois estavam certos, mas pareciam contraditórios: o **"x de y" conta só as consultas já registradas (feitas)**, e a data marcada é só a **agenda**. Além disso havia dois campos de data parecidos ("Marcar para…" e "Data da consulta").
+
+| O que mudou | Como ficou |
+|---|---|
+| **Contador** | Passou a dizer **"consultas feitas"** (também na etiqueta do topo da ficha), com uma frase curta explicando que o dia marcado é só a agenda e que a consulta passa a contar quando for registrada. |
+| **Consulta de hoje ou atrasada** | O cartão "Próxima consulta" mostra **"É hoje"** (ou "Consulta atrasada há N dias") e ganhou o botão **Registrar como realizada**, com a data (hoje, mas dá para trocar) e o tipo (presencial ou online). Um clique e o contador sobe para "1 de 4". |
+| **Consulta ainda no futuro** | Não aparece o botão de registrar (a consulta ainda não aconteceu). O "Marcar para…" continua para remarcar. |
+| **Formulário geral** | Ficou recolhido em **"Lançar outra consulta ou consultas antigas"** (para várias consultas antigas de uma vez, outra data etc.). Quando o paciente não tem próxima consulta (plano sem cota, por exemplo), ele já vem aberto. |
+
+**Decisão que NÃO mudou (confirmar com o Gabriel):** a consulta só conta no "x de y" quando alguém **registra que ela aconteceu**. O sistema não registra sozinho no dia marcado, porque não tem como saber se o paciente apareceu (faltou, remarcou, viajou...). Se o Gabriel preferir que conte automaticamente no dia marcado, é possível, mas uma falta passaria a contar como consulta feita.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1093,6 +1107,15 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Celular:** a lista, o "Data/valor", o formulário e as categorias abrem sem rolagem lateral.
 - [ ] **Auditoria:** *Auditoria* registra criar, pagar, desfazer, cancelar, anexar comprovante e as mudanças de repetição e categoria.
 
+### E14.1. Consultas mais claras na ficha
+> Antes: deu `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v30`). Não tem SQL. Use um paciente de teste com plano que tenha cota de consultas (ex.: Semestral, 4 consultas).
+- [ ] **Cadastro com a 1ª consulta para hoje:** em *Novo paciente* preencha "Dia da 1ª consulta" com a data de hoje e salve. Abra a aba **Acompanhamento**: aparece **0 de 4 consultas feitas**, a frase sobre a agenda e o cartão **Próxima consulta: 1ª consulta · hoje · marcada · É hoje**.
+- [ ] **Registrar com um clique:** no cartão, escolha o tipo (presencial ou online) e clique **Registrar como realizada**. O aviso "Consulta registrada." aparece, o contador vira **1 de 4 (restam 3)** e o cartão passa a mostrar o retorno (consulta 2 de 4), sem o botão.
+- [ ] **Dia no futuro:** em outro paciente, marque a 1ª consulta para daqui a 5 dias: o cartão mostra a data, **sem** "É hoje" e **sem** o botão de registrar; o contador segue 0 de 4.
+- [ ] **Consulta atrasada:** com a data marcada já passada, aparece "Consulta atrasada há N dias" e o botão de registrar (dá para escolher o dia em que ela de fato aconteceu).
+- [ ] **Formulário geral:** clique em **Lançar outra consulta ou consultas antigas**: abre a data, o tipo, a quantidade e a observação.
+- [ ] **Celular:** a aba Acompanhamento abre sem rolagem lateral e o botão fica fácil de tocar.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1105,7 +1128,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] No navegador, abrir uma imagem de perfil em janela anônima (sem login) → bloqueado.
 - [ ] Trocar para `'debug' => false` em `config/config.php` → erros não mostram detalhes na tela.
 
-> **Como foi testado aqui:** o código passou por uma bateria automática de **3104 verificações** (login,
+> **Como foi testado aqui:** o código passou por uma bateria automática de **3121 verificações** (login,
 > primeiro acesso, pontos, limites diários, ranking, loja, moderação, admin, planos e valores,
 > perfil esportivo, lista de pacientes (status, ordenação, filtros, consultas, responsáveis), importação por planilha (modelo, prévia, duplicados, erros, "Paciente desde", arquivos quebrados, acesso dos importados, lote de 500), painel gerencial (períodos, cartões, gráficos, carteira, crescimento, equipe e alertas conferidos contra um cálculo independente), aniversários (janelas, 29/02, autorização, mensagem editável, privacidade), cadastro com sexo, CPF (dígitos, duplicado), Instagram e endereço (Brasil e exterior), importação v4 e gráfico por sexo (conferido contra cálculo independente), ficha em abas (cada coisa na aba certa, cada botão volta para a aba certa, privacidade) e menu em grupos, tela Pacientes nova (indicadores conferidos contra o Painel e o banco, atalhos e contagens, "Em atraso", busca por CPF e WhatsApp, paginação, lote, tabela sem valores, parâmetros estranhos na URL, cores e frase do painel), Painel mais limpo (Operação primeiro, cartões de tarefa conferidos contra o banco, pontos de atenção iguais aos alertas, quatro números iguais ao Insights, rótulos do gráfico sem sobreposição, abas da carteira, endereços antigos, venda cancelada saindo do Vendido), CRM / Leads (cadastro e validações, duplicados por e-mail, telefone em qualquer formato, Instagram e paciente, linha do tempo que só ganha linhas, próximo retorno, "Não contatar" e autorização, filtros e indicadores conferidos contra o banco, origens e etapas editáveis, exclusão LGPD, auditoria, acesso só do administrador, escape de HTML), CRM Follow-up 09.4 (colunas por prazo conferidas contra o banco, reagendar com data/tipo/responsável preservados, tarefas de reativação, limite de 40 por coluna, alertas do Painel e do menu, mensagens de WhatsApp por tipo de retorno), CRM evoluído 09.2 (indicadores comerciais conferidos contra cálculo independente, atribuição em lote, estados do follow-up, ficha, perdidos e cadência de reativação 20/30/45 com datas, reabrir, conversão em paciente com resumo antes de gravar, duplicidade, vínculo com paciente existente, venda e parcelas no Financeiro, transação única, reenvio sem duplicar, moedas, segurança e escape de HTML), Jornada do paciente 11 (tarefas por tipo de plano com prazos conferidos contra datas calculadas à parte, só nascer perto do prazo, respostas de renovação e suas validações, ciclo novo ao renovar, Vencido × Inativo × Desativado, saída com motivo e pausa, voltar renovando ou pela edição, bloqueio do app ao inativar, "anterior ao sistema", ajustes e nomes dos responsáveis, linha do tempo que só cresce, alertas do Painel e do menu conferidos contra o banco, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada do paciente 12 (Entrada para paciente novo, voltou e aberta à mão, cadeia de tarefas com prazos em dias úteis conferidos contra um cálculo independente, fechamento e reabertura sozinhos conforme a consulta e o formulário, Escalável, plano com treino, passar uma, várias e todas as tarefas de uma pessoa, plantão, atletas ligado e desligado, atrasos por pessoa no Painel, renomear e desativar Responsável, Novo paciente e conversão de lead, import ausente simulado, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada 12.1 (ficha só leitura × edição, renovar por plano, mês bônus sem Financeiro, consultas presencial/online, retorno sugerido com "Adiar para…" um a um e em lote, "Consulta atrasada" só para a equipe, aprovação do Gabriel com pedido de ajuste para plano e dieta, contato de renovação em todos os planos, tarefas antigas escondidas, banco sem o SQL 12.1 simulado, segurança e CSRF; também conferida no Chrome, computador e celular), financeiro (cadastro com pagamento, cartão automático em dia útil, taxas e líquido, Pix para cobrar, comprovantes, cancelamento, moedas, recebíveis), privacidade dos valores e das provas, segurança e CSRF),
 > rodando com o PHP 8 e uma cópia do banco em SQLite. O **import real no MySQL do XAMPP não pôde
@@ -1161,6 +1184,7 @@ Ideal: faça no celular e depois no computador.
 | **Jornada, 13.1 (ajustes depois do teste)**: Escalável com contato na sexta, check-in quinzenal e reavaliação com fotos a cada 30 dias; calendário dos 8 contatos do Modo Babá na aba e na ficha; **sem SQL** | ✅ **Neste MVP** (atualização 13.1) |
 | **Jornada, 13.2 (sem nomes fixos e treino dos atletas)**: assistentes e estagiários **sem nome por padrão** (a tarefa aparece para a equipe toda; o manual da equipe define quem faz o quê), botão "Salvar e deixar sem nome fixo", rotina de **treino dos atletas** (segunda coletar, quinta enviar orientações ou plano de prova) e contatos do atleta como os dos outros pacientes; **sem SQL** | ✅ **Neste MVP** (atualização 13.2) |
 | **Contas a pagar (Atualização 14)**: contas fixas que repetem todo mês, avulsas, equipe/PJs (categoria restrita) e impostos; "Paguei" com comprovante, desfazer, cancelar; faixa no Painel e selo no menu; só administrador | ✅ **Neste MVP** (atualização 14; precisa importar o SQL) |
+| **Consultas mais claras na ficha (Atualização 14.1)**: "x de y" passa a dizer "feitas", cartão "É hoje" com **Registrar como realizada** e formulário geral recolhido | ✅ **Neste MVP** (atualização 14.1; sem SQL) |
 | Jornada, **13.3**: **Modo Babá excepcional** (paciente que precisa de mais atenção, com contatos extras escolhidos pela equipe) | ⏭️ Próxima rodada (Atualização 13.3) |
 | **Botão SOS** no app (o que o paciente faz, quem recebe, meta de resposta e aviso de que não é emergência; precisa do paciente com acesso ao app) | ⏭️ Peça à parte, a definir com o Gabriel |
 | CRM 09.5 Bloco Comercial no Painel e filtros dos indicadores por período, origem, responsável e modalidade | ⏭️ Próxima rodada (atualização 09, por etapas) |

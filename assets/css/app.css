@@ -1456,3 +1456,7 @@ a.st-warn { text-decoration: none; }
 .bill-cat:last-child { border-bottom: 0; }
 .bill-cat .input { flex: 1 1 220px; min-width: 0; }
 
+/* Atualização 14.1: Consultas da ficha (formulário geral recolhido) */
+details.cons-add { margin: 0 0 14px; }
+details.cons-add > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+details.cons-add > summary::-webkit-details-marker { display: none; }
