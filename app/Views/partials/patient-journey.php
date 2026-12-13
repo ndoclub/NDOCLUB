@@ -100,14 +100,6 @@ $next = $j['nextConsult'] ?? null;
             <?php if ($ck['kind'] === 'bi'): ?>
             <div><dt>Contato da semana (sexta)</dt><dd><?= !empty($cfg['care']['routine']) && $ca['contact']['next'] ? e(fmt_date($ca['contact']['next'])) : '<span class="muted">-</span>' ?><br><span class="small muted">só nas semanas sem check-in<?= empty($ck['escalavel']) ? ' e depois do Modo Babá' : '' ?></span></dd></div>
             <?php endif; ?>
-            <?php if (!empty($ca['is_athlete'])): ?>
-            <div class="jr-wide"><dt>Treino do atleta</dt><dd>
-                <?php if (empty($cfg['athlete_on'])): ?><span class="muted">Desligado nos Ajustes</span>
-                <?php else: ?>Segunda: coletar os treinos e as provas do fim de semana. Até quinta: enviar as orientações de treino ou o plano de prova.
-                    <br><span class="small muted">Quem faz: <?= e(\App\Services\Journey::whoLabel($cfg['who']['atleta'])) ?><?= trim((string) $cfg['who']['atleta']) === '' ? ' (a tarefa aparece para todos)' : '' ?>. Os contatos do Modo Babá, do check-in e da sexta seguem o Responsável da ficha.</span>
-                <?php endif; ?>
-            </dd></div>
-            <?php endif; ?>
             <div><dt>Resposta</dt><dd>
                 <?php if ($sl['since']): ?><span class="tag <?= $sl['level'] > 0 ? e($lvlTag[$sl['level']]) : 'warn' ?>">Sem resposta há <?= (int) $sl['days'] ?> <?= $sl['days'] === 1 ? 'dia' : 'dias' ?></span>
                     <?php if ($sl['who']): ?><br><span class="small muted">Agora com <?= e($sl['who']) ?></span><?php endif; ?>

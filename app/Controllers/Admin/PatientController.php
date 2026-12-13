@@ -572,6 +572,16 @@ final class PatientController
         }
     }
 
+    /** Envios semanais do atleta (aba Acompanhamento); null se não é atleta ou se o SQL da Atualização 15 ainda não foi importado. */
+    private static function athleteWeeksOrNull(int $id): ?array
+    {
+        $ap = Athletes::profile($id);
+        if (!$ap || empty($ap['is_athlete']) || !\App\Services\AthleteWeeks::ready()) {
+            return null;
+        }
+        return \App\Services\AthleteWeeks::historyFor($id);
+    }
+
     /** Planos para o seletor: os ativos mais o plano atual do paciente (mesmo desativado). */
     private function plansFor(array $p): array
     {
@@ -674,6 +684,7 @@ final class PatientController
             'planStatus' => Renewal::planStatus((string) $p['status'], $p['renewal_date'], $p['exit_reason'] ?? null),
             'journey' => $aba === 'jornada' ? self::journeyOrNull($id) : null,
             'nextConsult' => $aba === 'acompanhamento' ? self::nextConsultOrNull($id) : null,
+            'athleteWeeks' => $aba === 'acompanhamento' ? self::athleteWeeksOrNull($id) : null,
             'plans' => $plansList,
             'planRow' => $planRow,
             'customPrice' => Plans::customPrice($id),

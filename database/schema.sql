@@ -711,6 +711,28 @@ CREATE TABLE bills (
   CONSTRAINT fk_bills_series FOREIGN KEY (series_id) REFERENCES bill_series (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE athlete_weeks (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  week_start DATE NOT NULL,
+  kind VARCHAR(10) NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'pending',
+  note VARCHAR(200) NULL,
+  adjust_note VARCHAR(200) NULL,
+  built_on DATE NULL,
+  built_by VARCHAR(80) NULL,
+  approved_on DATE NULL,
+  approved_by INT UNSIGNED NULL,
+  sent_on DATE NULL,
+  sent_by VARCHAR(80) NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_athweek_user_week (user_id, week_start),
+  KEY idx_athweek_status (status, week_start),
+  CONSTRAINT fk_athweek_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================================
 -- DADOS INICIAIS
 -- =====================================================================

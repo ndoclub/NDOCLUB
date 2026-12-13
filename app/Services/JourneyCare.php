@@ -15,9 +15,9 @@ namespace App\Services;
  *  - ESCALONAMENTO: sem resposta há 4 dias (Suporte), 7 dias (às quintas, por quem os Ajustes indicarem; sem nome, a equipe) e 14 dias
  *    (conversa direta, por padrão o Gabriel). O sistema só sabe que o paciente sumiu porque a equipe registra, em cada contato,
  *    "Respondeu" ou "Sem resposta".
- *  - TREINO DOS ATLETAS (13.2): toda segunda alguém coleta os treinos e as provas do fim de semana (at1) e, até a quinta, envia as
- *    orientações de treino da semana ou o plano de prova (at2). É uma rotina à parte: os contatos do Modo Babá, do check-in e da sexta
- *    do atleta seguem o Responsável da ficha (ou o plantão), como os de qualquer paciente. Quem faz vem dos Ajustes; em branco, a equipe.
+ *  - TREINO DOS ATLETAS: NÃO é mais da Jornada. Desde a Atualização 15 o envio semanal do treino e do plano de prova fica na área
+ *    Atletas (AthleteWeeks). Os contatos do atleta no Modo Babá, no check-in e na sexta seguem o Responsável da ficha (ou o plantão),
+ *    como os de qualquer paciente. Os códigos at1 e at2 abaixo só existem para as tarefas antigas (que "deixam de valer").
  *
  * As tarefas recorrentes só nascem numa janela curta (poucos dias à frente) e, passado o prazo, "vencem" sozinhas: o próximo contato
  * já vale. Assim a lista nunca vira uma pilha de contatos de semanas atrás. O que não foi feito fica na linha do tempo.
@@ -31,8 +31,7 @@ namespace App\Services;
  *   ct_AAAAMMDD   contato de sexta da rotina
  *   ni_AAAA       mensagem de aniversário do ano
  *   es1_AAAAMMDD, es2_..., es3_...   escalonamento (amarelo, laranja, vermelho); a data é o início do silêncio
- *   at1_AAAAMMDD  atleta, segunda: coletar os treinos e as provas do fim de semana
- *   at2_AAAAMMDD  atleta, quinta: enviar as orientações de treino ou o plano de prova
+ *   at1_AAAAMMDD, at2_AAAAMMDD  (antigos, até a Atualização 14.1) treino dos atletas; hoje a rotina está na área Atletas
  */
 final class JourneyCare
 {
@@ -459,11 +458,9 @@ final class JourneyCare
         $c = $cfg['care'] ?? [];
         $since = (string) ($cfg['care_since'] ?? '');
         // primeiro dia da janela de cada tipo: alguns dias para trás, mas nunca antes do dia em que o recurso foi ligado
-        $aSince = (string) ($cfg['athlete_since'] ?? '');
-        $lo = function (string $kind) use ($today, $since, $aSince): string {
+        $lo = function (string $kind) use ($today, $since): string {
             $d = self::add($today, -self::EXPIRE[$kind]);
-            $from = $kind === 'at' ? max($since, $aSince) : $since; // o treino dos atletas tem o próprio "ligado em"
-            return ($from !== '' && $from > $d) ? $from : $d;
+            return ($since !== '' && $since > $d) ? $since : $d;
         };
         $hi = self::add($today, self::AHEAD);
         $put = function (string $code, string $due, bool $noPrior = false) use (&$want): void {
@@ -512,20 +509,7 @@ final class JourneyCare
         }
         $R = $x['R'];
 
-        // Treino dos atletas (13.2): segunda coleta os treinos do fim de semana, até a quinta vão as orientações ou o plano de prova.
-        // Só para atleta com plano em andamento; na Entrada, só depois da liberação do plano.
-        if (!empty($cfg['athlete_on']) && !empty($u['is_athlete'])) {
-            for ($d = $lo('at'); $d <= $hi; $d = self::add($d, 1)) {
-                $dw = self::dow($d);
-                if (($dw !== 1 && $dw !== 4) || $d > $R || $d < $x['planStart']) {
-                    continue;
-                }
-                if ($x['entry'] && ($x['rel'] === null || $d <= $x['rel'])) {
-                    continue;
-                }
-                $put(($dw === 1 ? 'at1_' : 'at2_') . self::nodash($d), $d);
-            }
-        }
+        // O treino semanal dos atletas NÃO é mais da Jornada: desde a Atualização 15 fica na área Atletas (AthleteWeeks).
 
         // Modo Babá de entrada: terça e sexta, 8 contatos
         if (!empty($c['baba']) && $x['S'] !== null) {

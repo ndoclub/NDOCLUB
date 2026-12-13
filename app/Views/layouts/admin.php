@@ -6,6 +6,7 @@ $crmBadge = (int) \App\Services\Leads::attention()['due']; // retornos de leads 
 $jrBadge = (int) \App\Services\Journey::attention()['due']; // tarefas da Jornada atrasadas ou para hoje (Atualização 11)
 $canBills = \App\Core\Auth::canPayables(); // Contas a pagar (Atualização 14): só quem tem permissão vê o item e o selo
 $billBadge = $canBills ? (int) \App\Services\Bills::attention()['badge'] : 0; // contas atrasadas ou que vencem hoje
+$athBadge = (int) \App\Services\AthleteWeeks::attention()['badge']; // envios dos atletas atrasados, de hoje ou esperando aprovação (Atualização 15)
 $appBadge = (int) \App\Services\AppModule::pending()['total']; // resgates pendentes + denúncias abertas (09.5)
 // Menu em grupos: o que a equipe usa todo dia, os cadastros, o que é do app do paciente e o sistema.
 // 09.5: o grupo "App do paciente" é uma barra com seta (recolhida); abre sozinha quando a página é do app.
@@ -14,6 +15,7 @@ $navGroups = [
         ['/admin',             'Painel',         'grid',     $path === '/admin'],
         ['/admin/pacientes',   'Pacientes',      'users',    $is('/admin/pacientes') || $is('/admin/importar')],
         ['/admin/jornada',     'Jornada',        'flag',     $is('/admin/jornada')],
+        ['/admin/atletas',     'Atletas',        'dumbbell', $is('/admin/atletas')],
         [\App\Services\Leads::homeUrl(), 'CRM',        'filter',   $is('/admin/crm')],
         ['/admin/aniversarios', 'Aniversários',  'gift',     $is('/admin/aniversarios')],
         ['/admin/financeiro',  'Financeiro',     'cash',     $is('/admin/financeiro')],
@@ -72,7 +74,7 @@ if (!$canBills) {
         <div class="nav-sec" role="group" aria-labelledby="nav-g<?= $gi ?>">
             <p class="nav-label" id="nav-g<?= $gi ?>"><?= e($gLabel) ?></p>
             <?php foreach ($gItems as [$href, $label, $ico, $active]): ?>
-                <a href="<?= e(url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= icon($ico, 20) ?><span><?= e($label) ?></span><?php if ($href === '/admin/financeiro' && $finBadge > 0): ?><b class="nav-badge" title="Pix para cobrar ou conferir"><?= (int) $finBadge ?></b><?php endif; ?><?php if ($href === '/admin/contas' && $billBadge > 0): ?><b class="nav-badge" title="Contas atrasadas ou que vencem hoje"><?= (int) $billBadge ?></b><?php endif; ?><?php if ($href === '/admin/jornada' && $jrBadge > 0): ?><b class="nav-badge" title="Tarefas da Jornada atrasadas ou para hoje"><?= $jrBadge ?></b><?php endif; ?><?php if ($label === 'CRM' && $crmBadge > 0): ?><b class="nav-badge" title="Retornos de leads atrasados ou para hoje"><?= $crmBadge ?></b><?php endif; ?></a>
+                <a href="<?= e(url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= icon($ico, 20) ?><span><?= e($label) ?></span><?php if ($href === '/admin/financeiro' && $finBadge > 0): ?><b class="nav-badge" title="Pix para cobrar ou conferir"><?= (int) $finBadge ?></b><?php endif; ?><?php if ($href === '/admin/contas' && $billBadge > 0): ?><b class="nav-badge" title="Contas atrasadas ou que vencem hoje"><?= (int) $billBadge ?></b><?php endif; ?><?php if ($href === '/admin/atletas' && $athBadge > 0): ?><b class="nav-badge" title="Envios dos atletas atrasados, de hoje ou esperando aprovação"><?= $athBadge ?></b><?php endif; ?><?php if ($href === '/admin/jornada' && $jrBadge > 0): ?><b class="nav-badge" title="Tarefas da Jornada atrasadas ou para hoje"><?= $jrBadge ?></b><?php endif; ?><?php if ($label === 'CRM' && $crmBadge > 0): ?><b class="nav-badge" title="Retornos de leads atrasados ou para hoje"><?= $crmBadge ?></b><?php endif; ?></a>
             <?php endforeach; ?>
         </div>
         <?php endforeach; ?>

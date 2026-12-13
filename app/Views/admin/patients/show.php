@@ -292,6 +292,36 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
         <?php endif; ?>
     </div>
 
+    <?php if ($athleteWeeks !== null): $awCur = ($athleteWeeks && $athleteWeeks[0]['current_week']) ? $athleteWeeks[0] : null; ?>
+    <div class="panel" id="treino-semana">
+        <h3>Treino da semana (atleta)</h3>
+        <?php if (!$athleteWeeks): ?>
+            <p class="muted small" style="margin:0 0 10px">Ainda não há semana criada para este atleta. Ela nasce quando o plano está em andamento (e, em paciente novo, depois que a Entrada libera o plano).</p>
+        <?php else: ?>
+            <p style="margin:0 0 10px">
+                <?php if ($awCur): ?><strong>Esta semana (<?= e(\App\Services\AthleteWeeks::weekLabel($awCur['week_start'])) ?>):</strong>
+                    <span class="tag<?= $awCur['status'] === 'sent' ? ' ok' : ($awCur['late'] ? ' bad' : '') ?>"><?= $awCur['late'] ? 'Atrasado há ' . (int) $awCur['late_days'] . ($awCur['late_days'] === 1 ? ' dia' : ' dias') : e(\App\Services\AthleteWeeks::STATUS[$awCur['status']]) ?></span>
+                    <?php if ($awCur['kind']): ?><span class="small muted"><?= e(\App\Services\AthleteWeeks::KINDS[$awCur['kind']] ?? '') ?></span><?php endif; ?>
+                <?php else: ?><span class="muted small">Ainda não há envio previsto para esta semana.</span><?php endif; ?>
+                <a class="small" href="<?= e(url('/admin/atletas')) ?>" style="margin-left:8px">Abrir em Atletas →</a>
+            </p>
+            <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+                <thead><tr><th>Semana</th><th>Situação</th><th>O quê</th></tr></thead>
+                <tbody>
+                <?php foreach ($athleteWeeks as $aw): ?>
+                    <tr>
+                        <td class="num"><?= e(\App\Services\AthleteWeeks::weekLabel($aw['week_start'])) ?></td>
+                        <td><span class="tag<?= $aw['status'] === 'sent' ? ' ok' : '' ?>"><?= e(\App\Services\AthleteWeeks::STATUS[$aw['status']]) ?></span></td>
+                        <td class="small"><?= $aw['kind'] ? e(\App\Services\AthleteWeeks::KINDS[$aw['kind']] ?? '') : '<span class="muted">-</span>' ?><?= $aw['status'] === 'sent' && $aw['sent_on'] ? ' · enviado em ' . e(fmt_date(substr((string) $aw['sent_on'], 0, 10))) : '' ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
+        <?php endif; ?>
+        <p class="hint">Só o administrador vê. O sistema não manda nada ao atleta: a equipe envia pelo WhatsApp e marca "enviado" na área Atletas.</p>
+    </div>
+    <?php endif; ?>
+
 <?php elseif ($aba === 'jornada'): ?>
 <?php if ($journey === null): ?>
     <div class="panel"><h3>Falta importar uma atualização do banco</h3>

@@ -184,7 +184,6 @@ final class Journey
                 'consulta' => $who('journey_who_consult', 'Gabriel'),
                 'plano'   => $who('journey_who_plan', ''),
                 'treino'  => $who('journey_who_training', '') ?: $who('journey_who_consult', 'Gabriel'),
-                'atleta'  => $who('journey_who_athlete', ''),
                 'laranja' => $who('journey_who_orange', ''),
                 'vermelho' => $who('journey_who_red', 'Gabriel'),
             ],
@@ -204,8 +203,6 @@ final class Journey
             ],
             'ck_ref'     => trim((string) Settings::get('journey_checkin_ref', '')),
             'care_since' => trim((string) Settings::get('journey_care_since', '')),
-            'athlete_on' => (string) Settings::get('journey_athlete_on', '1') !== '0',
-            'athlete_since' => trim((string) Settings::get('journey_athlete_since', '')),
         ];
     }
 
@@ -243,7 +240,7 @@ final class Journey
     {
         $key = self::meta($code)[2] ?? 'contato';
         if ($key === 'cuidador') {
-            // atleta é paciente como os outros aqui (13.2): o treino dele tem rotina própria (at1 e at2, chave "atleta")
+            // atleta é paciente como os outros aqui (13.2); o envio semanal do treino fica na área Atletas (Atualização 15)
             $r = trim((string) ($u['resp_name'] ?? ''));
             if ($r !== '') {
                 return $r;
@@ -736,7 +733,7 @@ final class Journey
         }
         foreach ($cur as $code => $t) {
             if ($t['status'] === 'pending' && !isset($want[$code]) && !isset($entryDone[$code])) {
-                if (JourneyCare::isCare((string) $code) && (int) ($t['due_manual'] ?? 0) === 1) {
+                if (JourneyCare::isCare((string) $code) && JourneyCare::kind((string) $code) !== 'at' && (int) ($t['due_manual'] ?? 0) === 1) {
                     continue; // contato adiado pela equipe: vale até o novo prazo (e vence se passar dele)
                 }
                 self::setStatus((int) $t['id'], 'skipped', JourneyCare::isCare((string) $code) ? JourneyCare::skipNote((string) $code) : 'Deixou de valer.');

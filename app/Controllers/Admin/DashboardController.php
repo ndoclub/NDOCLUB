@@ -71,7 +71,7 @@ final class DashboardController
         }
         unset($b);
 
-        View::render('admin/dashboard', ['title' => 'Painel', 'aba' => 'operacao', 'stats' => $stats, 'risk' => $risk, 'yellow' => $yellow, 'due30' => Plans::dueWithin(30), 'pix' => Payments::attentionStats(), 'crm' => Leads::attention(), 'journey' => Journey::attention(), 'bills' => \App\Core\Auth::canPayables() ? \App\Services\Bills::attention() : null,
+        View::render('admin/dashboard', ['title' => 'Painel', 'aba' => 'operacao', 'stats' => $stats, 'risk' => $risk, 'yellow' => $yellow, 'due30' => Plans::dueWithin(30), 'pix' => Payments::attentionStats(), 'crm' => Leads::attention(), 'journey' => Journey::attention(), 'bills' => \App\Core\Auth::canPayables() ? \App\Services\Bills::attention() : null, 'athletes' => \App\Services\AthleteWeeks::attention(),
             'events' => $events, 'eventSports' => Athletes::namesFor(array_column($events, 'id')), 'birthdays' => $birthdays,
         ], 'admin');
     }

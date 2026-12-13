@@ -136,6 +136,16 @@ $router->post('/admin/contas/{id}/reativar', 'Admin\BillController@reactivate', 
 $router->post('/admin/contas/{id}/comprovante', 'Admin\BillController@attach', $PAY);
 $router->get('/admin/contas/{id}/comprovante', 'Admin\BillController@proof', $PAY);
 
+// Atletas (Atualização 15): envio semanal do treino e do plano de prova
+$router->get('/admin/atletas', 'Admin\AthleteWeekController@index', $A);
+$router->post('/admin/atletas/ajustes', 'Admin\AthleteWeekController@saveSettings', $A);
+$router->post('/admin/atletas/{id}/montei', 'Admin\AthleteWeekController@build', $A);
+$router->post('/admin/atletas/{id}/aprovar', 'Admin\AthleteWeekController@approve', $A);
+$router->post('/admin/atletas/{id}/ajuste', 'Admin\AthleteWeekController@adjust', $A);
+$router->post('/admin/atletas/{id}/enviado', 'Admin\AthleteWeekController@send', $A);
+$router->post('/admin/atletas/{id}/desfazer', 'Admin\AthleteWeekController@unsend', $A);
+$router->post('/admin/atletas/{id}/dispensar', 'Admin\AthleteWeekController@skip', $A);
+$router->post('/admin/atletas/{id}/reabrir', 'Admin\AthleteWeekController@reopen', $A);
 $router->get('/admin/modalidades', 'Admin\SportController@index', $A);
 $router->get('/admin/modalidades/novo', 'Admin\SportController@form', $A);
 $router->post('/admin/modalidades', 'Admin\SportController@store', $A);

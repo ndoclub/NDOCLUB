@@ -44,6 +44,17 @@ $nOld = (int) $stats['expired'];
 </div>
 <?php endif; ?>
 
+<?php if (!empty($athletes) && ($athletes['pending'] + $athletes['approval'] + $athletes['ready']) > 0): ?>
+<div class="ocrm<?= $athletes['late'] > 0 ? ' is-alert' : '' ?>" aria-label="Atletas">
+    <span class="ocrm-t"><?= icon('dumbbell', 18) ?> Atletas da semana</span>
+    <?php if ($athletes['late'] > 0): ?><a class="bad" href="<?= e(url('/admin/atletas')) ?>"><?= e($plural((int) $athletes['late'], 'envio atrasado', 'envios atrasados')) ?></a><?php endif; ?>
+    <?php if ($athletes['approval'] > 0): ?><a href="<?= e(url('/admin/atletas?aba=aprovacao')) ?>"><?= e($plural((int) $athletes['approval'], 'item aguardando aprovação', 'itens aguardando aprovação')) ?></a><?php endif; ?>
+    <?php if ($athletes['pending'] > 0): ?><a href="<?= e(url('/admin/atletas')) ?>"><?= e($plural((int) $athletes['pending'], 'falta montar', 'faltam montar')) ?></a><?php endif; ?>
+    <?php if ($athletes['ready'] > 0): ?><a href="<?= e(url('/admin/atletas')) ?>"><?= e($plural((int) $athletes['ready'], 'falta enviar', 'faltam enviar')) ?></a><?php endif; ?>
+    <a class="ocrm-go" href="<?= e(url('/admin/atletas')) ?>">Abrir os Atletas →</a>
+</div>
+<?php endif; ?>
+
 <?php if (!empty($bills) && ($bills['late'] + $bills['today'] + $bills['week']) > 0): ?>
 <div class="ocrm<?= $bills['late'] > 0 ? ' is-alert' : '' ?>" aria-label="Contas a pagar">
     <span class="ocrm-t"><?= icon('card', 18) ?> Contas a pagar</span>
