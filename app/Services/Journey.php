@@ -162,7 +162,6 @@ final class Journey
         $who = fn(string $k, string $d): string => trim((string) Settings::get($k, $d));
         return [
             'start'    => (string) Settings::get('journey_start_on', today()),
-            'window'   => $n('journey_window', 75, 15, 365),
             'd_dossie' => $n('journey_days_dossie', 7, 0, 60),
             'd_contato' => $n('journey_days_contact', 15, 0, 90),
             'd_pausa'  => $n('journey_days_pause', 60, 1, 365),
@@ -2003,117 +2002,6 @@ final class Journey
             ];
         }
         usort($rows, fn($a, $b) => [$b['days'], $a['name']] <=> [$a['days'], $b['name']]);
-        return $rows;
-    }
-
-    /** Em que ponto o paciente está na renovação (texto curto para a lista). */
-    public static function stageText(?array $cyc, array $pendingCodes, bool $withConsults, ?string $lastDate = null): string
-    {
-        $answer = $cyc['answer'] ?? null;
-        if ($answer === 'renova') {
-            return 'Vai renovar: falta registrar a renovação';
-        }
-        if ($answer === 'data_combinada') {
-            return 'Data combinada: ' . fmt_date($cyc['agreed_on'] ?? null);
-        }
-        if ($answer === 'vai_pensar') {
-            return 'Vai pensar: contato antes de ' . fmt_date($cyc['next_consult_on'] ?? null);
-        }
-        if ($answer === 'nao_renova') {
-            return 'Não renova (segue até o fim do plano)';
-        }
-        if (in_array('dossie', $pendingCodes, true)) {
-            return 'Dossiê a preparar';
-        }
-        if (in_array('ultima_consulta', $pendingCodes, true)) {
-            return 'Última consulta: apresentar o dossiê';
-        }
-        if (in_array('contato_renovacao', $pendingCodes, true) || in_array('mensal_msg', $pendingCodes, true)) {
-            return 'Contato de renovação';
-        }
-        if ($withConsults) {
-            return ($lastDate !== null && $lastDate < today()) ? 'Última consulta já passou: confira se foi registrada' : 'Aguardando a última consulta';
-        }
-        return 'Aguardando o contato de renovação';
-    }
-
-    /**
-     * Aba "Renovações": quem vence dentro da janela (ou já tem tarefa de renovação aberta) e em que ponto está.
-     * Não inclui quem já venceu (vai para "Vencidos") nem quem saiu.
-     */
-    public static function renewals(): array
-    {
-        $cfg = self::cfg();
-        $limit = self::addDays(today(), $cfg['window']);
-        [$users, $cycles, $tasks, $held] = self::load(null);
-        $rows = [];
-        foreach ($users as $u) {
-            if ($u['status'] !== 'active' || empty($u['renewal_date']) || empty($u['plan_id'])) {
-                continue;
-            }
-            $R = substr((string) $u['renewal_date'], 0, 10);
-            if ($R < today()) {
-                continue;
-            }
-            $id = (int) $u['id'];
-            $cycle = (int) $u['cyc'];
-            $cyc = $cycles[$id][$cycle] ?? null;
-            $pend = [];
-            foreach ($tasks[$id] ?? [] as $t) {
-                if ((int) $t['cycle'] === $cycle && $t['status'] === 'pending') {
-                    $pend[$t['code']] = $t;
-                }
-            }
-            $renewalTask = array_intersect_key($pend, array_flip(['dossie', 'ultima_consulta', 'contato_renovacao', 'atualizar_plano', 'mensal_msg']));
-            if ($R > $limit && !$renewalTask && empty($cyc['answer'])) {
-                continue;
-            }
-            $type = self::typeOf($u['jtype']);
-            $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
-            $withConsults = in_array($type, ['premium', 'smart'], true) && $cota !== null && $cota >= 1;
-            $lc = $withConsults ? self::lastConsult($cyc, $R, (int) $u['dur'], $cota, $held[$id][$cycle] ?? []) : ['date' => null, 'source' => null];
-            $next = null;
-            foreach ($renewalTask as $t) {
-                if ($next === null || (string) $t['due_on'] < (string) $next['due_on']) {
-                    $next = $t;
-                }
-            }
-            $rows[] = [
-                'id' => $id, 'name' => $u['name'], 'plan' => $u['plan_name'], 'type' => $type, 'renewal' => $R,
-                'days' => (int) days_until($R), 'last' => $lc, 'answer' => $cyc['answer'] ?? null, 'cyc' => $cyc,
-                'stage' => self::stageText($cyc, array_keys($pend), $withConsults, $lc['date']), 'next' => $next,
-            ];
-        }
-        usort($rows, fn($a, $b) => [$a['renewal'], $a['name']] <=> [$b['renewal'], $b['name']]);
-        return $rows;
-    }
-
-    /** Aba "Vencidos": plano venceu e ninguém decidiu ainda (nem renovou, nem inativou). */
-    public static function expired(): array
-    {
-        $rows = DB::all(
-            "SELECT u.id, u.name, u.renewal_date, u.phone, pl.name AS plan_name, u.plan_id,
-                    (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
-               FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id
-              WHERE u.role = 'patient' AND u.status = 'active' AND u.renewal_date IS NOT NULL AND u.renewal_date < ?
-              ORDER BY u.renewal_date DESC, u.name ASC",
-            [today()]
-        );
-        $tasks = [];
-        foreach (DB::all("SELECT user_id, cycle, code, status FROM journey_tasks WHERE code = 'sair_grupo'") as $t) {
-            $tasks[(int) $t['user_id'] . ':' . (int) $t['cycle']] = $t['status'];
-        }
-        $answers = [];
-        foreach (DB::all('SELECT user_id, cycle, answer FROM journey_cycles WHERE answer IS NOT NULL') as $c) {
-            $answers[(int) $c['user_id'] . ':' . (int) $c['cycle']] = $c['answer'];
-        }
-        foreach ($rows as &$r) {
-            $k = (int) $r['id'] . ':' . (int) $r['cyc'];
-            $r['group'] = $tasks[$k] ?? null; // pending, done, prior ou null
-            $r['answer'] = $answers[$k] ?? null;
-            $r['days'] = (int) days_until(substr((string) $r['renewal_date'], 0, 10));
-        }
-        unset($r);
         return $rows;
     }
 

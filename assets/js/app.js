@@ -101,6 +101,17 @@
         if (ev.key === 'Escape') { closeMenus(null); }
     });
 
+    // Botão "Filtros" da lista de pacientes: abre e fecha o quadro dos filtros
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('[data-toggle-panel]') : null;
+        if (!b) { return; }
+        var p = document.getElementById(b.getAttribute('data-toggle-panel'));
+        if (!p) { return; }
+        var wasHidden = p.hasAttribute('hidden');
+        if (wasHidden) { p.removeAttribute('hidden'); } else { p.setAttribute('hidden', ''); }
+        b.setAttribute('aria-expanded', wasHidden ? 'true' : 'false');
+    });
+
     // Confirmação em botões que escolhem a ação (ex.: Recusar resgate)
     document.addEventListener('click', function (ev) {
         var b = ev.target.closest ? ev.target.closest('[data-confirm-click]') : null;

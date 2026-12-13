@@ -92,8 +92,20 @@ final class PatientController
     /** Outros atalhos (dentro de "Mais filtros"). Os links antigos do Painel continuam funcionando. */
     public static function moreFilters(): array
     {
-        return ['new' => 'Entraram no mês', 'green' => 'Em dia', 'yellow' => 'Vencem logo', 'red' => 'Críticos', 'exited' => 'Inativos (saíram)', 'inactive' => 'Desativados',
+        return ['new' => 'Entraram no mês', 'left' => 'Saíram no mês', 'green' => 'Em dia', 'yellow' => 'Vencem logo', 'red' => 'Críticos', 'exited' => 'Inativos (saíram)', 'inactive' => 'Desativados',
                 'athletes' => 'Atletas', 'compete' => 'Competem', 'nocoach' => 'Sem assessoria', 'incomplete' => 'Cadastro incompleto'];
+    }
+
+    /** Grupos do quadro "Filtros" (um só campo "Grupo"): chave => nome. Os links antigos ?f=athletes etc. viram este filtro. */
+    public static function groupFilters(): array
+    {
+        return ['athletes' => 'Atletas', 'compete' => 'Competem', 'nocoach' => 'Sem assessoria', 'incomplete' => 'Cadastro incompleto'];
+    }
+
+    /** Barra do alto da lista: Todos, Ativos e Inativos (Atualização 15.2). Desativado e Inativo contam juntos como Inativo. */
+    public static function statusTabs(): array
+    {
+        return ['' => 'Todos', 'active' => 'Ativos', 'inactive' => 'Inativos'];
     }
 
     /**
@@ -109,7 +121,7 @@ final class PatientController
      * Um paciente entra no atalho? Definições:
      *  Ativos = plano em dia · Vencidos = plano vencido e ainda sem decisão · Inativos = saíram com motivo (Jornada)
      *  Em atraso = plano vencido OU parcela pendente já vencida · Renovação próxima = vence de hoje até SOON_DAYS (30) dias
-     *  Entraram no mês = começaram neste mês (mesma conta do cartão "Entraram no mês").
+     *  Entraram no mês = começaram neste mês (mesma conta do cartão "Entraram no mês") · Saíram no mês = inativados neste mês.
      */
     private static function matchesQuick(string $f, array $r): bool
     {
@@ -121,6 +133,7 @@ final class PatientController
             'late'       => $r['plan_status']['key'] === 'expired' || !empty($r['late']),
             'soon'       => $active && $r['renew']['days'] !== null && $r['renew']['days'] >= 0 && $r['renew']['days'] <= self::SOON_DAYS,
             'new'        => self::startedThisMonth($r),
+            'left'       => $r['status'] === 'inactive' && self::inThisMonth((string) ($r['exited_on'] ?? '')),
             'inactive'   => $r['status'] === 'inactive' && empty($r['exit_reason']),
             'exited'     => $r['status'] === 'inactive' && !empty($r['exit_reason']),
             'green', 'yellow', 'red' => $active && $r['renew']['seal'] === $f,
@@ -138,8 +151,14 @@ final class PatientController
     private static function startedThisMonth(array $r): bool
     {
         $since = !empty($r['joined_on']) ? (string) $r['joined_on'] : (string) ($r['created_at'] ?? '');
-        $since = substr($since, 0, 10);
-        return $since !== '' && $since >= date('Y-m-01', strtotime(today())) && $since <= today();
+        return self::inThisMonth($since);
+    }
+
+    /** A data cai neste mês (do dia 1 até hoje)? */
+    private static function inThisMonth(string $date): bool
+    {
+        $d = substr($date, 0, 10);
+        return $d !== '' && $d >= date('Y-m-01', strtotime(today())) && $d <= today();
     }
 
     public function index(): void
@@ -150,6 +169,10 @@ final class PatientController
         $filter = $get('f', 'all');
         if (!isset(self::quickFilters()[$filter]) && !isset(self::moreFilters()[$filter]) && !isset(self::appFilters()[$filter])) {
             $filter = 'all';
+        }
+        $groupFilter = $get('g');
+        if (!isset(self::groupFilters()[$groupFilter])) {
+            $groupFilter = '';
         }
         $perOptions = [10, 25, 50, 100];
         $perPage = (int) $get('pp', '25');
@@ -163,8 +186,18 @@ final class PatientController
         $dueFilter = $get('v');
         $respFilter = $get('r');
         $consFilter = $get('c');
-        if (!in_array($stFilter, ['active', 'expired', 'exited', 'disabled', 'nodate'], true)) {
+        // st = a barra Todos/Ativos/Inativos (active, inactive). Expired, exited, disabled e nodate só vêm de links antigos e continuam valendo.
+        if (!in_array($stFilter, ['active', 'inactive', 'expired', 'exited', 'disabled', 'nodate'], true)) {
             $stFilter = '';
+        }
+        // Links antigos: ?f=active vira a aba Ativos; ?f=athletes (e parecidos) vira o campo Grupo
+        if ($filter === 'active') {
+            $filter = 'all';
+            $stFilter = $stFilter !== '' ? $stFilter : 'active';
+        }
+        if (isset(self::groupFilters()[$filter])) {
+            $groupFilter = $groupFilter !== '' ? $groupFilter : $filter;
+            $filter = 'all';
         }
         if (!isset(self::dueBuckets()[$dueFilter])) {
             $dueFilter = '';
@@ -186,7 +219,7 @@ final class PatientController
         $sortDir = $sortDir === 'desc' ? 'desc' : 'asc';
         $ord = $sortKey . '_' . $sortDir;
 
-        $sql = "SELECT u.id, u.name, u.email, u.phone, u.avatar, u.status, u.renewal_date, u.joined_on, u.created_at, u.last_seen_at, u.responsible_id, u.app_access, u.exit_reason,
+        $sql = "SELECT u.id, u.name, u.email, u.phone, u.avatar, u.status, u.renewal_date, u.joined_on, u.created_at, u.last_seen_at, u.responsible_id, u.app_access, u.exit_reason, u.exited_on,
                        u.cpf, u.addr_street, u.addr_city,
                        pl.name AS plan_name, COALESCE(bl.price, pl.price) AS plan_value,
                        CASE WHEN bl.price IS NOT NULL THEN bl.currency ELSE 'BRL' END AS plan_currency,
@@ -245,7 +278,7 @@ final class PatientController
             [today()]
         ), 'id')), true);
 
-        // 1) Filtros de fora dos atalhos (status, vencimento, consultas). Dá a base para contar os atalhos.
+        // 1) Filtros do alto (status, grupo, vencimento, consultas)
         $base = [];
         foreach (DB::all($sql, $params) as $r) {
             $r['renew'] = Renewal::info($r['renewal_date']);
@@ -254,7 +287,14 @@ final class PatientController
             $r['plan_status'] = Renewal::planStatus((string) $r['status'], $r['renewal_date'], $r['exit_reason'] ?? null);
             $r['cons'] = Consultations::summary((int) $r['done_count'], $r['quota']);
             $r['late'] = isset($lateIds[(int) $r['id']]);
-            if ($stFilter !== '' && $r['plan_status']['key'] !== $stFilter) {
+            if ($stFilter === 'inactive') {
+                if ($r['status'] !== 'inactive') {
+                    continue;
+                }
+            } elseif ($stFilter !== '' && $r['plan_status']['key'] !== $stFilter) {
+                continue;
+            }
+            if ($groupFilter !== '' && !self::matchesQuick($groupFilter, $r)) {
                 continue;
             }
             // Faixas de vencimento só olham contas ativas (conta desativada não precisa de plano de ação)
@@ -276,27 +316,17 @@ final class PatientController
             $base[] = $r;
         }
 
-        // 2) Quantos pacientes cada atalho mostraria (com a busca e os outros filtros já aplicados)
-        $counts = array_fill_keys(array_keys(self::quickFilters()), 0);
-        foreach ($base as $r) {
-            foreach ($counts as $k => $n) {
-                if (self::matchesQuick($k, $r)) {
-                    $counts[$k]++;
-                }
-            }
-        }
-
-        // 3) O atalho escolhido
+        // 2) O atalho escolhido (cartões e links antigos)
         $list = array_values(array_filter($base, fn($r) => self::matchesQuick($filter, $r)));
 
-        // 4) Paginação
+        // 3) Paginação
         $total = count($list);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $pages);
         $offset = ($page - 1) * $perPage;
         $shown = array_slice($list, $offset, $perPage);
 
-        // 5) Indicadores do alto (mês atual contra o mês passado até o mesmo dia; mesmas definições do Painel)
+        // 4) Indicadores do alto (mês atual contra o mês passado até o mesmo dia; mesmas definições do Painel)
         $ins = Insights::build('mes', '6');
         // Renovação próxima: quem vence de hoje a 30 dias, por faixa (as mesmas faixas do filtro "Vencimento", então o clique bate)
         $soonBands = ['d7' => 0, 'd15' => 0, 'd30' => 0];
@@ -304,6 +334,8 @@ final class PatientController
         $leftInMonth = 0;
         $today = today();
         $monthEnd = date('Y-m-t', strtotime($today));
+        // Saíram no mês: inativados neste mês (mesma regra do atalho ?f=left)
+        $exitedN = (int) DB::val("SELECT COUNT(*) FROM users WHERE role = 'patient' AND status = 'inactive' AND exited_on >= ? AND exited_on <= ?", [date('Y-m-01', strtotime($today)), $today]);
         foreach (DB::all("SELECT status, renewal_date FROM users WHERE role = 'patient' AND status <> 'inactive' AND renewal_date IS NOT NULL") as $x) {
             $dd = (int) days_until($x['renewal_date']);
             if ($dd < 0) {
@@ -328,8 +360,8 @@ final class PatientController
         View::render('admin/patients/index', [
             'lateConsult' => Journey::lateConsults(),
             'title' => 'Pacientes', 'list' => $shown, 'q' => $q, 'filter' => $filter,
-            'cards' => ['ins' => $ins, 'soonBands' => $soonBands, 'soon' => array_sum($soonBands), 'soonDays' => self::SOON_DAYS, 'expired' => $expiredN, 'leftInMonth' => $leftInMonth],
-            'counts' => $counts, 'quick' => self::quickFilters(), 'more' => self::moreFilters(), 'appf' => self::appFilters(),
+            'cards' => ['ins' => $ins, 'soonBands' => $soonBands, 'soon' => array_sum($soonBands), 'soonDays' => self::SOON_DAYS, 'expired' => $expiredN, 'leftInMonth' => $leftInMonth, 'exited' => $exitedN],
+            'quick' => self::quickFilters(), 'more' => self::moreFilters(), 'appf' => self::appFilters(), 'groups' => self::groupFilters(), 'tabs' => self::statusTabs(), 'group' => $groupFilter,
             'total' => $total, 'page' => $page, 'pages' => $pages, 'perPage' => $perPage, 'perOptions' => $perOptions, 'offset' => $offset,
             'sportId' => $sportId, 'sports' => Athletes::sports(false),
             'planFilter' => $planFilter, 'planOptions' => Plans::withCounts(),

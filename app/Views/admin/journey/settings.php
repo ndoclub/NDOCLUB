@@ -15,8 +15,6 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
         <div class="form-grid">
             <div class="field"><label for="start">Início da Jornada</label><input class="input" type="date" id="start" name="start" value="<?= e($v('start', $cfg['start'])) ?>" required>
                 <p class="hint">O que venceu <strong>antes</strong> deste dia vira "anterior ao sistema" e não conta como tarefa atrasada. Para cobrar renovações que já estavam em andamento, escolha uma data mais antiga.</p></div>
-            <div class="field"><label for="window">Aba Renovações: mostrar quem vence em até (dias)</label><input class="input" type="number" id="window" name="window" min="15" max="365" value="<?= e($v('window', $cfg['window'])) ?>" required>
-                <p class="hint">Só muda o que aparece na lista; não muda as tarefas.</p></div>
         </div>
     </div>
 

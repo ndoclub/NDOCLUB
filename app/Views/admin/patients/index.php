@@ -1,15 +1,15 @@
 <?php
 // Nos filtros de atletas (ou ao escolher uma modalidade) a lista ganha as colunas Prova e Assessoria
-$athleteCols = in_array($filter, ['athletes', 'compete', 'nocoach'], true) || $sportId > 0;
+$athleteCols = in_array($group, ['athletes', 'compete', 'nocoach'], true) || $sportId > 0;
 
 // Endereço da lista mantendo todos os filtros e a ordenação (só troca o que vier em $over)
-$cur = ['f' => $filter, 'q' => $q, 's' => $sportId, 'plan' => $planFilter, 'st' => $stFilter, 'v' => $dueFilter, 'r' => $respFilter, 'c' => $consFilter, 'ord' => $ord, 'pp' => $perPage];
+$cur = ['f' => $filter, 'g' => $group, 'q' => $q, 's' => $sportId, 'plan' => $planFilter, 'st' => $stFilter, 'v' => $dueFilter, 'r' => $respFilter, 'c' => $consFilter, 'ord' => $ord, 'pp' => $perPage];
 $defaults = ['f' => 'all', 'ord' => 'name_asc', 'pp' => 25];
 $link = function (array $over = []) use ($cur, $defaults) {
     $m = array_filter(array_merge($cur, $over), fn($v, $k) => $v !== '' && $v !== 0 && $v !== null && !(isset($defaults[$k]) && $defaults[$k] === $v), ARRAY_FILTER_USE_BOTH);
     return url('/admin/pacientes') . ($m ? '?' . http_build_query($m) : '');
 };
-$hasFilters = ($filter !== 'all' || $q !== '' || $sportId || $planFilter || $stFilter !== '' || $dueFilter !== '' || $respFilter !== '' || $consFilter !== '');
+$hasFilters = ($filter !== 'all' || $group !== '' || $q !== '' || $sportId || $planFilter || $stFilter !== '' || $dueFilter !== '' || $respFilter !== '' || $consFilter !== '');
 // Título de coluna que ordena ao clicar (clicar de novo inverte)
 $th = function (string $key, string $label, string $class = '') use ($sorts, $sortKey, $sortDir, $link) {
     $on = $sortKey === $key;
@@ -30,8 +30,31 @@ $trend = function (?array $t, string $unit = '%') {
     return '<span class="trend ' . e($t['dir']) . '"><span aria-hidden="true">' . $arrow . '</span> ' . $sign . (int) $t['pct'] . $unit . '<span class="sr-only"> ' . $word . '</span> <span class="muted">vs. mês passado</span></span>';
 };
 $rate = $c['renewal']['rate'];
-// Filtros que ficam dentro de "Mais filtros": se algum estiver ligado, o quadro já abre
-$moreOn = ($respFilter !== '' || $consFilter !== '' || $ord !== 'name_asc' || isset($more[$filter]));
+// Barra do alto (15.2): abas Todos/Ativos/Inativos, busca e o botão "Filtros" (quadro fechado; abre sozinho se algum filtro de dentro estiver ligado)
+$nPanel = ($planFilter > 0 ? 1 : 0) + ($sportId > 0 ? 1 : 0) + ($dueFilter !== '' ? 1 : 0) + ($respFilter !== '' ? 1 : 0) + ($consFilter !== '' ? 1 : 0) + ($group !== '' ? 1 : 0);
+$moreOn = $nPanel > 0 || $ord !== 'name_asc';
+// Aba marcada: legados (?st=exited, ?f=exited...) acendem Inativos; ?st=expired e ?st=nodate não acendem nenhuma
+$tab = $stFilter === 'active' ? 'active'
+    : (in_array($stFilter, ['inactive', 'exited', 'disabled'], true) || ($stFilter === '' && in_array($filter, ['exited', 'inactive'], true)) ? 'inactive'
+    : ($stFilter === '' ? '' : null));
+$tabLink = fn(string $k) => $link(['st' => $k, 'f' => in_array($filter, ['exited', 'inactive', 'expired'], true) ? 'all' : $filter]);
+// Etiquetas dos filtros ligados (cada uma tira o seu filtro ao clicar)
+$planNames = array_column($planOptions, 'name', 'id');
+$sportNames0 = array_column($sports, 'name', 'id');
+$respNames = array_column($responsibles, 'name', 'id');
+$fLabels = $quick + $more + $appf;
+$stLegacy = ['expired' => 'Vencidos', 'exited' => 'Inativos (saíram)', 'disabled' => 'Desativados', 'nodate' => 'Sem data de vencimento'];
+$consLabels = ['left' => 'Ainda têm consultas a fazer', 'full' => 'Cota de consultas completa', 'zero' => 'Nenhuma consulta feita', 'noquota' => 'Plano sem cota definida'];
+$chips = [];
+if ($filter !== 'all' && isset($fLabels[$filter])) { $chips[] = [$fLabels[$filter], $link(['f' => 'all'])]; }
+if (isset($stLegacy[$stFilter])) { $chips[] = [$stLegacy[$stFilter], $link(['st' => ''])]; }
+if ($group !== '') { $chips[] = [$groups[$group], $link(['g' => ''])]; }
+if ($planFilter > 0) { $chips[] = ['Plano: ' . ($planNames[$planFilter] ?? '?'), $link(['plan' => 0])]; }
+if ($sportId > 0) { $chips[] = ['Modalidade: ' . ($sportNames0[$sportId] ?? '?'), $link(['s' => 0])]; }
+if ($dueFilter !== '') { $chips[] = [$dueBuckets[$dueFilter], $link(['v' => ''])]; }
+if ($respFilter !== '') { $chips[] = [$respFilter === 'none' ? 'Sem responsável' : 'Responsável: ' . ($respNames[(int) $respFilter] ?? '?'), $link(['r' => ''])]; }
+if ($consFilter !== '') { $chips[] = ['Consultas: ' . mb_strtolower($consLabels[$consFilter]), $link(['c' => ''])]; }
+if ($q !== '') { $chips[] = ['Busca: ' . mb_strimwidth($q, 0, 24, '…'), $link(['q' => ''])]; }
 $from = $total > 0 ? $offset + 1 : 0;
 $to = min($total, $offset + $perPage);
 $pageLink = fn(int $n) => $link(['pg' => $n]);
@@ -100,7 +123,8 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
         <div class="pc-det">
             <ul class="pc-rows">
                 <li><span>Nos últimos 7 dias</span><b class="num"><?= (int) $c['new']['last7'] ?></b></li>
-                <li><span>Mês passado (até dia <?= (int) date('j', strtotime($today0)) ?>)</span><b class="num"><?= (int) $c['new']['prev'] ?></b></li>
+                <li><span>Mês passado<span class="pc-extra"> (até dia <?= (int) date('j', strtotime($today0)) ?>)</span></span><b class="num"><?= (int) $c['new']['prev'] ?></b></li>
+                <li><a href="<?= e(url('/admin/pacientes?f=left')) ?>"><span>Saíram no mês</span><b class="num"><?= (int) $cards['exited'] ?></b></a></li>
             </ul>
         </div>
     </div>
@@ -137,51 +161,55 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
     </div>
 </div>
 
-<form class="pfilters" method="get" action="<?= e(url('/admin/pacientes')) ?>">
+<form class="pbar-form" method="get" action="<?= e(url('/admin/pacientes')) ?>">
     <input type="hidden" name="f" value="<?= e($filter) ?>">
     <input type="hidden" name="pp" value="<?= (int) $perPage ?>">
-    <div class="pf-row">
-        <div class="pf-search">
-            <span class="pf-ico"><?= icon('search', 18) ?></span>
-            <label class="sr-only" for="q">Buscar</label>
-            <input class="input" type="search" id="q" name="q" value="<?= e($q) ?>" placeholder="Nome, e-mail, CPF ou WhatsApp">
+    <?php if ($stFilter !== ''): ?><input type="hidden" name="st" value="<?= e($stFilter) ?>"><?php endif; ?>
+    <div class="pbar">
+        <nav class="tabs pbar-tabs" aria-label="Mostrar pacientes">
+            <?php foreach ($tabs as $k => $label): ?>
+                <a href="<?= e($tabLink((string) $k)) ?>"<?= $tab === (string) $k ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
+        <div class="pbar-tools">
+            <div class="pbar-search">
+                <button class="pbar-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?></button>
+                <label class="sr-only" for="q">Buscar por nome, e-mail, CPF ou WhatsApp</label>
+                <input class="input" type="search" id="q" name="q" value="<?= e($q) ?>" placeholder="Buscar paciente" title="Busca por nome, e-mail, CPF ou WhatsApp">
+            </div>
+            <button class="pbar-btn<?= $moreOn ? ' on' : '' ?>" type="button" data-toggle-panel="pf-panel" aria-expanded="<?= $moreOn ? 'true' : 'false' ?>" aria-controls="pf-panel"><?= icon('filter', 16) ?> <span>Filtros</span><?= $nPanel > 0 ? ' <b class="pbar-n" title="' . (int) $nPanel . ' filtro(s) ligado(s) aqui dentro">' . (int) $nPanel . '</b>' : '' ?></button>
         </div>
-        <label class="sr-only" for="plan">Plano</label>
-        <select id="plan" name="plan" data-autosubmit>
-            <option value="">Plano</option>
-            <?php foreach ($planOptions as $po): ?>
-                <option value="<?= (int) $po['id'] ?>"<?= (int) $planFilter === (int) $po['id'] ? ' selected' : '' ?>><?= e($po['name']) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <label class="sr-only" for="s">Modalidade</label>
-        <select id="s" name="s" data-autosubmit>
-            <option value="">Modalidade</option>
-            <?php foreach ($sports as $sp): ?>
-                <option value="<?= (int) $sp['id'] ?>"<?= (int) $sportId === (int) $sp['id'] ? ' selected' : '' ?>><?= e($sp['name']) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <label class="sr-only" for="st">Status</label>
-        <select id="st" name="st" data-autosubmit>
-            <option value="">Status</option>
-            <option value="active"<?= $stFilter === 'active' ? ' selected' : '' ?>>Ativos (plano em dia)</option>
-            <option value="expired"<?= $stFilter === 'expired' ? ' selected' : '' ?>>Vencidos (plano vencido, sem decisão)</option>
-            <option value="exited"<?= $stFilter === 'exited' ? ' selected' : '' ?>>Inativos (saíram, com motivo)</option>
-            <option value="disabled"<?= $stFilter === 'disabled' ? ' selected' : '' ?>>Desativados (conta bloqueada, sem motivo)</option>
-            <option value="nodate"<?= $stFilter === 'nodate' ? ' selected' : '' ?>>Sem data de vencimento</option>
-        </select>
-        <label class="sr-only" for="v">Vencimento</label>
-        <select id="v" name="v" data-autosubmit>
-            <option value="">Vencimento</option>
-            <?php foreach ($dueBuckets as $k => $label): ?>
-                <option value="<?= e($k) ?>"<?= $dueFilter === $k ? ' selected' : '' ?>><?= e($label) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
 
-    <details class="pf-more"<?= $moreOn ? ' open' : '' ?>>
-        <summary><?= icon('filter', 16) ?> Mais filtros<?= $moreOn ? ' <span class="pf-dot" title="Há filtros ligados aqui dentro"></span>' : '' ?></summary>
-        <div class="pf-more-grid">
+    <div class="pf-panel" id="pf-panel"<?= $moreOn ? '' : ' hidden' ?>>
+        <div class="pf-grid">
+            <div>
+                <label for="plan">Plano</label>
+                <select id="plan" name="plan" data-autosubmit>
+                    <option value="">Todos</option>
+                    <?php foreach ($planOptions as $po): ?>
+                        <option value="<?= (int) $po['id'] ?>"<?= (int) $planFilter === (int) $po['id'] ? ' selected' : '' ?>><?= e($po['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="s">Modalidade</label>
+                <select id="s" name="s" data-autosubmit>
+                    <option value="">Todas</option>
+                    <?php foreach ($sports as $sp): ?>
+                        <option value="<?= (int) $sp['id'] ?>"<?= (int) $sportId === (int) $sp['id'] ? ' selected' : '' ?>><?= e($sp['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="v">Vencimento</label>
+                <select id="v" name="v" data-autosubmit>
+                    <option value="">Todos</option>
+                    <?php foreach ($dueBuckets as $k => $label): ?>
+                        <option value="<?= e($k) ?>"<?= $dueFilter === $k ? ' selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div>
                 <label for="r">Responsável</label>
                 <select id="r" name="r" data-autosubmit>
@@ -196,10 +224,18 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
                 <label for="c">Consultas</label>
                 <select id="c" name="c" data-autosubmit>
                     <option value="">Todas</option>
-                    <option value="left"<?= $consFilter === 'left' ? ' selected' : '' ?>>Ainda têm consultas a fazer</option>
-                    <option value="full"<?= $consFilter === 'full' ? ' selected' : '' ?>>Cota de consultas completa</option>
-                    <option value="zero"<?= $consFilter === 'zero' ? ' selected' : '' ?>>Nenhuma consulta feita</option>
-                    <option value="noquota"<?= $consFilter === 'noquota' ? ' selected' : '' ?>>Plano sem cota definida</option>
+                    <?php foreach ($consLabels as $k => $label): ?>
+                        <option value="<?= e($k) ?>"<?= $consFilter === $k ? ' selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="g">Grupo</label>
+                <select id="g" name="g" data-autosubmit>
+                    <option value="">Todos</option>
+                    <?php foreach ($groups as $k => $label): ?>
+                        <option value="<?= e($k) ?>"<?= $group === $k ? ' selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div>
@@ -212,22 +248,17 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
                 </select>
             </div>
         </div>
-        <p class="pf-more-h">Outros atalhos</p>
-        <div class="chips pf-chips">
-            <?php foreach ($more as $k => $label): ?>
-                <a class="chip" href="<?= e($link(['f' => $k])) ?>"<?= $filter === $k ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
-            <?php endforeach; ?>
-        </div>
-    </details>
-</form>
+    </div>
 
-<div class="chips quick" role="group" aria-label="Atalhos">
-    <?php foreach ($quick as $k => $label): ?>
-        <a class="chip" href="<?= e($link(['f' => $k])) ?>"<?= $filter === $k ? ' aria-current="true"' : '' ?>><?= e($label) ?> <span class="chip-n">(<?= (int) $counts[$k] ?>)</span></a>
-    <?php endforeach; ?>
-    <?php if (isset($appf[$filter])): ?><a class="chip" href="<?= e($link(['f' => $filter])) ?>" aria-current="true"><?= e($appf[$filter]) ?></a><?php endif; ?>
-    <?php if ($hasFilters): ?><a class="chip chip-clear" href="<?= e(url('/admin/pacientes' . ($ord !== 'name_asc' ? '?ord=' . urlencode($ord) : ''))) ?>">Limpar filtros</a><?php endif; ?>
-</div>
+    <?php if ($chips): ?>
+    <div class="pf-active" role="group" aria-label="Filtros ligados">
+        <?php foreach ($chips as [$label, $off]): ?>
+            <a class="fchip" href="<?= e($off) ?>" title="Tirar este filtro" aria-label="Tirar o filtro: <?= e($label) ?>"><?= e($label) ?> <span aria-hidden="true">×</span></a>
+        <?php endforeach; ?>
+        <a class="pf-clear" href="<?= e(url('/admin/pacientes' . ($ord !== 'name_asc' ? '?ord=' . urlencode($ord) : ''))) ?>">Limpar filtros</a>
+    </div>
+    <?php endif; ?>
+</form>
 
 <?php if (!$list): ?>
     <div class="empty"><strong>Nenhum paciente encontrado</strong>Ajuste a busca ou os filtros.</div>

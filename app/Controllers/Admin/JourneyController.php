@@ -14,12 +14,13 @@ use App\Services\Settings;
  * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
  * Atualização 12.1: aprovação do Gabriel e "Adiar para…").
  * Atualização 13: Modo Babá de entrada, check-in quinzenal, contato da rotina, aniversário e escalonamento de quem não responde.
- * Página com 7 abas (Tarefas, Entrada, Modo Babá, Sem resposta, Aprovação, Renovações, Vencidos), ajustes e as ações da aba "Jornada" da ficha.
+ * Página com 5 abas (Tarefas, Entrada, Modo Babá, Sem resposta, Aprovação), ajustes e as ações da aba "Jornada" da ficha.
+ * Atualização 15.2: saíram as abas Renovações e Vencidos (quem vence e quem já venceu está nos cartões da tela Pacientes).
  * O sistema só lembra e registra: nunca manda mensagem.
  */
 final class JourneyController
 {
-    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'baba' => 'Modo Babá', 'semresposta' => 'Sem resposta', 'aprovacao' => 'Aprovação', 'renovacoes' => 'Renovações', 'vencidos' => 'Vencidos'];
+    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'baba' => 'Modo Babá', 'semresposta' => 'Sem resposta', 'aprovacao' => 'Aprovação'];
 
     /** Filtro por tipo na aba Tarefas (Atualização 13): código da sigla => nome. */
     public const TIPOS = ['bb' => 'Modo Babá', 'ck' => 'Check-in', 'ct' => 'Contato da semana', 'ni' => 'Aniversário', 'es' => 'Sem resposta'];
@@ -80,8 +81,6 @@ final class JourneyController
                 $k = $d < $t ? 'late' : ($d === $t ? 'today' : ($d <= $week ? 'week' : 'later'));
                 $groups[$k][] = $row;
             }
-            $renewals = Journey::renewals();
-            $expired = Journey::expired();
             $entries = Journey::entries();
             $approvals = Journey::approvals();
             $baba = Journey::babaList();
@@ -89,7 +88,7 @@ final class JourneyController
             View::render('admin/journey/index', [
                 'title' => 'Jornada do paciente', 'aba' => $aba, 'who' => $who, 'byWho' => $byWho, 'groups' => $groups,
                 'tipo' => $tipo, 'byTipo' => $byTipo, 'baba' => $baba, 'silent' => $silent, 'nBaba' => count($baba),
-                'total' => count($tasks), 'renewals' => $renewals, 'expired' => $expired, 'entries' => $entries, 'approvals' => $approvals, 'cfg' => Journey::cfg(),
+                'total' => count($tasks), 'entries' => $entries, 'approvals' => $approvals, 'cfg' => Journey::cfg(),
                 'work' => Journey::workload(), 'team' => Journey::team(),
                 'attn' => Journey::attention(), 'exitReasons' => Journey::EXIT_REASONS, 'back' => current_path(),
             ], 'admin');
@@ -318,7 +317,6 @@ final class JourneyController
         if (!Payments::validDate($start)) {
             $errors[] = 'Início da Jornada: informe uma data válida.';
         }
-        $window = $int('window', 15, 365, 'Janela da aba Renovações');
         $dDossie = $int('d_dossie', 0, 60, 'Dossiê pronto antes da última consulta');
         $dContato = $int('d_contato', 0, 90, 'Contato de renovação antes do prazo');
         $dPausa = $int('d_pausa', 1, 365, 'Recontato da pausa');
@@ -379,7 +377,6 @@ final class JourneyController
             redirect('/admin/jornada/ajustes');
         }
         Settings::set('journey_start_on', $start);
-        Settings::set('journey_window', (string) $window);
         Settings::set('journey_days_dossie', (string) $dDossie);
         Settings::set('journey_days_contact', (string) $dContato);
         Settings::set('journey_days_pause', (string) $dPausa);

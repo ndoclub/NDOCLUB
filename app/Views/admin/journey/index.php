@@ -7,15 +7,15 @@ use App\Services\Journey;
  * Jornada do paciente (Atualização 11: Renovação e Saída; Atualização 12: Entrada e troca de responsável;
  * Atualização 12.1: Aprovação do Gabriel e "Adiar para…"; 12.2: aprovações de treino, dossiê e valor da renovação;
  * Atualização 13: Modo Babá e Sem resposta).
- * Sete abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Modo Babá (as 4 semanas de contato),
- * Sem resposta (quem não responde aos contatos), Aprovação (plano, dieta, treino, dossiê
- * ou valor da renovação esperando o Gabriel), Renovações (quem está perto de vencer e em que ponto está) e Vencidos (plano venceu e ninguém decidiu).
+ * Cinco abas: Tarefas (o que fazer, por prazo), Entrada (pacientes novos em andamento), Modo Babá (as 4 semanas de contato),
+ * Sem resposta (quem não responde aos contatos) e Aprovação (plano, dieta, treino, dossiê ou valor da renovação esperando o Gabriel).
+ * Atualização 15.2: saíram as abas Renovações e Vencidos; quem vence e quem já venceu está nos cartões da tela Pacientes.
  * O sistema só lembra e registra; nunca manda mensagem.
  */
 $plural = fn(int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
 $nLate = count($groups['late']);
 $nToday = count($groups['today']);
-$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'baba' => $nBaba, 'semresposta' => count($silent), 'aprovacao' => count($approvals), 'renovacoes' => count($renewals), 'vencidos' => count($expired)];
+$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'baba' => $nBaba, 'semresposta' => count($silent), 'aprovacao' => count($approvals)];
 $link = fn(array $q) => url('/admin/jornada') . ($q ? '?' . http_build_query($q) : '');
 $sections = [
     'late' => ['Atrasadas', 'bad'],
@@ -25,13 +25,11 @@ $sections = [
 ];
 $lvlName = \App\Services\JourneyCare::LEVEL_NAMES;
 $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
-$typeShort = ['premium' => 'Premium', 'smart' => 'Smart', 'escalavel' => 'Escalável', 'mensal' => 'Mensal'];
-$srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'estimada'];
 ?>
 <div class="page-head ppage-head">
     <div>
         <h2>Jornada do paciente</h2>
-        <p class="muted small" style="margin:4px 0 0">Entrada, renovação e saída: o que cada pessoa da equipe precisa fazer, no prazo. O sistema só lembra; as mensagens você manda pelo WhatsApp.</p>
+        <p class="muted small" style="margin:4px 0 0">O que cada pessoa da equipe precisa fazer, no prazo. O sistema só lembra; as mensagens você manda pelo WhatsApp.</p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/jornada/ajustes')) ?>"><?= icon('gear', 18) ?> Ajustes</a>
 </div>
@@ -256,65 +254,4 @@ $srcLabel = ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'esti
         </div>
     <?php endif; ?>
 
-<?php elseif ($aba === 'renovacoes'): ?>
-    <p class="muted small" style="margin:0 0 12px">Quem vence nos próximos <?= (int) $cfg['window'] ?> dias (ou já tem tarefa de renovação aberta), do mais próximo ao mais distante.</p>
-    <?php if (!$renewals): ?>
-        <div class="panel"><p class="muted" style="margin:0">Ninguém perto de vencer agora.</p></div>
-    <?php else: ?>
-        <div class="tbl-wrap jr-tbl"><table class="tbl">
-            <thead><tr><th>Paciente</th><th>Plano</th><th>Vence</th><th>Última consulta</th><th>Onde está</th><th>Próximo passo</th></tr></thead>
-            <tbody>
-            <?php foreach ($renewals as $r): $nx = $r['next']; ?>
-                <tr>
-                    <td data-label="Paciente"><a href="<?= e(url(PatientController::ficha((int) $r['id'], 'jornada'))) ?>"><strong><?= e($r['name']) ?></strong></a></td>
-                    <td data-label="Plano"><?= e($r['plan']) ?> <span class="small muted">· <?= e($typeShort[$r['type']] ?? '') ?></span></td>
-                    <td class="num" data-label="Vence"><?= e(fmt_date($r['renewal'])) ?><br><span class="small muted"><?= $r['days'] === 0 ? 'hoje' : 'em ' . (int) $r['days'] . ' ' . ($r['days'] === 1 ? 'dia' : 'dias') ?></span></td>
-                    <td class="num" data-label="Última consulta"><?php if ($r['last']['date']): ?><?= e(fmt_date($r['last']['date'])) ?><br><span class="small muted"><?= e($srcLabel[$r['last']['source']] ?? '') ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
-                    <td data-label="Onde está"><span class="tag<?= $r['answer'] === 'nao_renova' ? ' bad' : ($r['answer'] === 'renova' ? ' ok' : '') ?>"><?= e($r['stage']) ?></span></td>
-                    <td class="small" data-label="Próximo passo"><?php if ($nx): $meta = Journey::meta((string) $nx['code']); ?><?= e($meta[0]) ?><br><span class="muted"><?= e($nx['assignee'] ?: 'Sem responsável') ?> · <?= e(fmt_date(substr((string) $nx['due_on'], 0, 10))) ?></span><?php else: ?><span class="muted">-</span><?php endif; ?></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table></div>
-    <?php endif; ?>
-
-<?php else: ?>
-    <p class="muted small" style="margin:0 0 12px"><strong>Vencido</strong> = o plano venceu e ninguém decidiu ainda. Renove, ou tire da carteira com o motivo. Ele não vira inativo sozinho. Quem já saiu está na <a href="<?= e(url('/admin/pacientes?f=exited')) ?>">base de reativação</a>.</p>
-    <?php if (!$expired): ?>
-        <div class="panel"><p class="muted" style="margin:0">Nenhum plano vencido esperando decisão.</p></div>
-    <?php else: ?>
-        <div class="tbl-wrap jr-tbl"><table class="tbl">
-            <thead><tr><th>Paciente</th><th>Plano</th><th>Venceu</th><th>Resposta</th><th>Grupo</th><th>O que fazer</th></tr></thead>
-            <tbody>
-            <?php foreach ($expired as $r): $id = (int) $r['id']; ?>
-                <tr>
-                    <td data-label="Paciente"><a href="<?= e(url(PatientController::ficha($id, 'jornada'))) ?>"><strong><?= e($r['name']) ?></strong></a></td>
-                    <td data-label="Plano"><?= e($r['plan_name'] ?? '-') ?></td>
-                    <td class="num" data-label="Venceu"><?= e(fmt_date(substr((string) $r['renewal_date'], 0, 10))) ?><br><span class="small muted">há <?= (int) abs($r['days']) ?> <?= abs($r['days']) === 1 ? 'dia' : 'dias' ?></span></td>
-                    <td data-label="Resposta"><?= $r['answer'] ? '<span class="tag' . ($r['answer'] === 'nao_renova' ? ' bad' : '') . '">' . e(Journey::ANSWERS[$r['answer']]) . '</span>' : '<span class="muted">-</span>' ?></td>
-                    <td class="small" data-label="Grupo"><?= $r['group'] === 'done' ? 'Já saiu do grupo' : ($r['group'] === 'pending' ? '<span class="tag warn">Falta sair do grupo</span>' : ($r['group'] === 'prior' ? '<span class="muted">Anterior ao sistema</span>' : '<span class="muted">-</span>')) ?></td>
-                    <td data-label="O que fazer">
-                        <div class="jr-act">
-                            <a class="btn btn-sm" href="<?= e(url(PatientController::ficha($id, 'plano', 'renovar'))) ?>">Renovar</a>
-                            <details class="jr-exit">
-                                <summary class="btn btn-ghost btn-danger btn-sm">Inativar…</summary>
-                                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/inativar')) ?>" data-confirm="Inativar este paciente? Ele perde o acesso ao app e vai para a base de reativação.">
-                                    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
-                                    <label class="sr-only" for="rs<?= $id ?>">Motivo da saída</label>
-                                    <select id="rs<?= $id ?>" name="reason" required>
-                                        <option value="">Motivo…</option>
-                                        <?php foreach ($exitReasons as $k => $lab): ?><option value="<?= e($k) ?>"><?= e($lab) ?></option><?php endforeach; ?>
-                                    </select>
-                                    <label class="sr-only" for="rn<?= $id ?>">Observação</label>
-                                    <input class="input" id="rn<?= $id ?>" name="note" maxlength="255" placeholder="Observação (opcional)">
-                                    <button class="btn btn-ghost btn-danger btn-sm" type="submit">Inativar</button>
-                                </form>
-                            </details>
-                        </div>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table></div>
-    <?php endif; ?>
 <?php endif; ?>

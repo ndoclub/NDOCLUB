@@ -301,8 +301,8 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Frase institucional** *"Constância vence a perfeição porque todo dia conta."* no alto das telas do painel (computador) e, discreta, no rodapé do menu lateral. O botão **Sair** foi para o menu do seu nome, no canto de cima.
 - **Tela Pacientes refeita:**
   - **5 indicadores no topo** *(na Atualização 15.1 viraram 4 cartões modernos, sem o faturamento)*, com as mesmas contas do Painel: *Pacientes em carteira* (planos em dia hoje), *Novos no mês*, *Faturamento contratado* (vendido no mês em reais; dólar e euro aparecem à parte), *Renovações próximas* (planos que vencem nos próximos 15 dias, com "N vencem em até 7 dias") e *Taxa de renovação*. As setas comparam com o mês passado até o mesmo dia.
-  - **Busca e filtros numa área só:** busca por **nome, e-mail, CPF ou WhatsApp** + Plano, Modalidade, Status e Vencimento. O que sobrou (Responsável, Consultas, Ordenar por, Sumidos, Sem acesso ao app, Cadastro incompleto, Atletas, Competem, Sem assessoria…) está em **Mais filtros** (abre sozinho quando há filtro ali dentro).
-  - **Atalhos com contagem:** *Todos · Ativos · Vencidos · Em atraso · Renovação próxima* (desde a Atualização 11, "Inativos" passou a se chamar **Vencidos**; **Inativos** agora são só os que saíram com motivo, em *Mais filtros*). **Em atraso** = plano vencido **ou** parcela já vencida e não recebida. As contagens respeitam a busca e os outros filtros.
+  - **Barra limpa** *(Atualização 15.2)*: abas **Todos · Ativos · Inativos**, a **busca** (por **nome, e-mail, CPF ou WhatsApp**) e o botão **Filtros**, que fica fechado. Dentro de *Filtros*: Plano, Modalidade, Vencimento, Responsável, Consultas, **Grupo** (Atletas, Competem, Sem assessoria, Cadastro incompleto) e Ordenar por. O botão mostra **quantos filtros estão ligados** e, abaixo da barra, cada filtro ligado vira uma **etiqueta com ×** (clicar tira só aquele filtro; "Limpar filtros" tira todos). *Antes da 15.2: seletor Status, "Mais filtros" e uma fileira de atalhos com contagem.*
+  - **Ativos e Inativos:** *Ativos* = plano em dia. *Inativos* = quem saiu (com motivo) **e** a conta desativada sem motivo: o **"Desativado" deixou de ser um filtro à parte** (a linha da tabela continua dizendo "Inativo" ou "Desativado"). Quem tem o plano **vencido e ninguém decidiu** aparece em *Todos* e no cartão *Renovação próxima > Vencidos, sem decisão*. Os atalhos antigos (Em dia, Vencem logo, Críticos, Em atraso…) continuam funcionando por **link** (Painel, Jornada, App do paciente), só não ocupam mais a tela.
   - **Tabela enxuta:** avatar, nome e e-mail, plano, modalidade, vencimento (data e dias), status (*Ativo, Renovação próxima, Vencido, Inativo, Desativado, Sem data* e, quando for o caso, *Parcela atrasada*), responsável e ações. **Saíram da tabela:** pontos, "visto por último", valores em dinheiro, "x de y" de consultas e a etiqueta "sumido" (tudo continua na **ficha** e nos filtros).
   - **Ações com ícone:** 👁 ver a ficha · ✏️ editar os dados · ⋯ mais opções (Plano e financeiro, Acompanhamento, App do paciente e WhatsApp, quando há telefone).
   - **Seleção múltipla e ações em lote** continuam. **"Selecionar todos" marca só os pacientes da página que está na tela.**
@@ -440,7 +440,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Nova página "Visão geral" (App do paciente):** *resgates para entregar*, *denúncias para analisar*, *sem abrir o app há 7 dias ou mais* (com quantos desses vencem logo: renovação em risco), *sem acesso ao app*, e a linha *com acesso liberado · abriram o app em 7 dias · check-ins hoje*, mais atalhos para as páginas do app.
 - **Painel (Operação):** saíram os cartões *sem abrir o app* e *pendências no app*, a linha *abriram o app em 7 dias / check-ins hoje* e, na tabela **Risco de renovação**, a etiqueta *sumido*, o "visto …" e o "check-in em …". A tabela agora é ordenada só pelo vencimento.
 - **Painel (Visão executiva):** saíram os avisos *sem abrir o app há 7+ dias* e *renovação em risco*.
-- **Pacientes:** *Sumidos* e *Sem acesso ao app* saíram de "Mais filtros". Os links antigos continuam funcionando (mostram a etiqueta do filtro e "Limpar filtros"), e a Visão geral do app aponta para eles.
+- **Pacientes:** *Sumidos* e *Sem acesso ao app* saíram de "Filtros". Os links antigos continuam funcionando (mostram a etiqueta do filtro e "Limpar filtros"), e a Visão geral do app aponta para eles.
 - **Ficha do paciente:** a etiqueta "Visto há… / Nunca entrou no app / Sem acesso ao app" saiu do topo e foi para dentro da aba **App do paciente**, junto do nível.
 - **Configurações:** *Níveis, Tema do dia no feed, Regras de convivência e Termo de consentimento* foram para **App do paciente > Ajustes do app** (formulário próprio: salvar um não apaga o outro). Em Configurações ficaram WhatsApp da renovação, aniversário, mensagens de leads e avisos de renovação.
 - **Renovação e Importação:** os textos deixaram de falar em "bônus de pontos" e em "sumido". **Os pontos continuam sendo lançados em silêncio** (renovação, indicação); quando o app for lançado, o extrato começa do zero (combinado: decidir isso na hora do lançamento).
@@ -456,13 +456,12 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 
 **O que tem agora**
 - **Menu Dia a dia > Jornada** (logo depois de Pacientes), com um selo vermelho: tarefas atrasadas + as de hoje. O **Painel (Operação)** ganhou uma faixa "Jornada do paciente" com os mesmos números (só aparece quando há algo a fazer).
-- **Página Jornada, com 3 abas:**
+- **Página Jornada, com 5 abas** *(na Atualização 15.2 saíram as abas **Renovações** e **Vencidos**; Entrada, Modo Babá, Sem resposta e Aprovação chegaram nas Atualizações 12 e 13)*:
   - **Tarefas:** o que fazer, em grupos (*Atrasadas, Para hoje, Próximos 7 dias, Mais adiante*), com atalhos por responsável (os nomes que aparecem nas tarefas e "Sem responsável"). Botão **Concluir** (com observação opcional) e **WhatsApp** nas tarefas de contato.
-  - **Renovações:** quem vence nos próximos 75 dias (ou já tem tarefa de renovação aberta): plano, vencimento, última consulta (marcada, já feita ou estimada), **onde está** (dossiê a preparar, vai renovar, data combinada, vai pensar, não renova…) e o próximo passo.
-  - **Vencidos:** plano venceu e **ninguém decidiu ainda**. Cada linha tem **Renovar** e **Inativar…** (com motivo).
+  - **Quem vence e quem já venceu** não tem mais aba aqui: está na tela **Pacientes** (cartão *Renovação próxima*, com as faixas, e *Vencidos, sem decisão*). Para renovar ou inativar, abra a ficha do paciente (aba *Plano e financeiro* > Renovar, ou aba *Jornada* > Inativar…).
 - **Aba "Jornada" na ficha do paciente:** plano e prazos, **última consulta** (marcar o dia), **resposta de renovação**, valor atual × tabela (referência de reajuste), tarefas do plano, **saída** (inativar/voltar) e **linha do tempo** (só cresce: se errar, anote a correção). Só o admin vê; **nada disso vai para o app do paciente**.
 - **Planos:** campo novo **Jornada do paciente** em cada plano: *Premium* (consultas e dossiê), *Smart* (consultas a cada 60 dias), *Escalável* (sem consultas) e *Mensal* (1 consulta, sem dossiê). **Todo plano que já existe começa como Premium**: abra *Planos* e escolha o tipo e as **Consultas incluídas** de cada um (sem a cota de consultas, o sistema só usa o contato de renovação 15 dias antes do fim).
-- **Jornada > Ajustes:** início da Jornada, janela da aba Renovações, prazos (dossiê 7 dias antes, contato 15 dias antes, recontato da pausa 60 dias), faixa de reajuste de referência (10% a 25%) e **quem faz cada tarefa** (os nomes valem também para as tarefas já abertas; **desde a 13.2 o nome é opcional**: em branco, a tarefa aparece para a equipe toda).
+- **Jornada > Ajustes:** início da Jornada, prazos (dossiê 7 dias antes, contato 15 dias antes, recontato da pausa 60 dias), faixa de reajuste de referência (10% a 25%) e **quem faz cada tarefa** (os nomes valem também para as tarefas já abertas; **desde a 13.2 o nome é opcional**: em branco, a tarefa aparece para a equipe toda).
 
 **Que tarefas nascem, por tipo de plano** (só perto do prazo: até 30 dias antes, para a lista não encher)
 | Tipo | Tarefas |
@@ -476,9 +475,9 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 **Resposta na última consulta** (aba Jornada da ficha): *Vai renovar* (nasce "registrar a renovação", que **fecha sozinha** quando você usa **Renovar**), *Data combinada* (a equipe é lembrada nesse dia, ex.: o cartão vira dia 10), *Vai pensar* (informe o dia da consulta seguinte; a equipe é lembrada 15 dias antes) e *Não renova* (segue no acompanhamento até o fim do plano). Dá para mudar a resposta: as tarefas se acertam sozinhas.
 
 **Vencido, Inativo e Desativado: três coisas diferentes**
-- **Vencido** = o plano venceu e ninguém decidiu. É calculado sozinho e aparece na aba *Vencidos*. **Não vira inativo sozinho.**
-- **Inativo** = o time decidiu que o paciente saiu e registrou o **motivo** (*Preço, Falta de tempo, Outro profissional, Esfriou, Pausa, Outro*). Ele vai para a **base de reativação** (Pacientes > Mais filtros > *Inativos (saíram)*). **Inativar bloqueia o acesso ao app** (a conta fica inativa). *Pausa* marca o **recontato** para daqui a 60 dias.
-- **Desativado** = conta bloqueada sem motivo de saída (o caso antigo de "Acesso > Desativado").
+- **Vencido** = o plano venceu e ninguém decidiu. É calculado sozinho e aparece em *Pacientes* (cartão *Renovação próxima* > *Vencidos, sem decisão*, ou *Filtros > Vencimento > Vencidos*). **Não vira inativo sozinho.**
+- **Inativo** = o time decidiu que o paciente saiu e registrou o **motivo** (*Preço, Falta de tempo, Outro profissional, Esfriou, Pausa, Outro*). Ele vai para a **base de reativação** (Pacientes > aba **Inativos**). **Inativar bloqueia o acesso ao app** (a conta fica inativa). *Pausa* marca o **recontato** para daqui a 60 dias.
+- **Desativado** = conta bloqueada sem motivo de saída (o caso antigo de "Acesso > Desativado"). Desde a 15.2 ele aparece junto com os inativos, na aba **Inativos**.
 - **Voltar:** botão **Voltar para os ativos** na ficha, ou **Renovar** (renovar quem saiu já o devolve aos ativos), ou trocar o status para Ativo na edição. O histórico da saída fica na linha do tempo.
 
 **"Anterior ao sistema":** o que venceu **antes** do "Início da Jornada" (por padrão, o dia em que você importou o SQL) aparece como *Anterior ao sistema* e **não conta como atraso**. Assim os pacientes que você já tem hoje não viram 170 tarefas atrasadas. Para cobrar renovações que já estavam em andamento, escolha uma data mais antiga em *Jornada > Ajustes*.
@@ -721,13 +720,36 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 | Cartão | O que mostra | Ao clicar |
 |---|---|---|
 | **Pacientes em carteira** | Quantos têm plano em dia hoje, a seta contra o mês passado e uma **barra por plano** (os 3 maiores planos + "Outros planos"), cada um com a sua quantidade. | O título abre os pacientes ativos; cada plano da legenda abre os ativos **daquele plano**. |
-| **Entraram no mês** | Quantos pacientes começaram neste mês, a seta contra o mês passado, quantos entraram **nos últimos 7 dias** e quantos tinham entrado no mês passado **até o mesmo dia**. | Abre a lista **Entraram no mês** (atalho novo, dentro de *Mais filtros*). |
+| **Entraram no mês** | Quantos pacientes começaram neste mês, a seta contra o mês passado, quantos entraram **nos últimos 7 dias** e quantos tinham entrado no mês passado **até o mesmo dia**. | Abre a lista **Entraram no mês** (vira uma etiqueta abaixo da barra de filtros). |
 | **Renovação próxima** | Quantos pacientes ativos têm o plano vencendo **de hoje até 30 dias**, separados em 3 faixas coloridas: **0–7 dias** (vermelho), **8–15 dias** (amarelo) e **16–30 dias** (neutro). Embaixo, quantos já **venceram e ainda estão sem decisão**. | O título abre todos os que vencem em até 30 dias; cada faixa abre só os daquela faixa; "Vencidos, sem decisão" abre os vencidos. **O número do cartão é sempre igual ao tamanho da lista.** |
 | **Taxa de renovação** | A porcentagem **do mês** (dos planos que venceram neste mês, quantos renovaram), a seta em pontos contra o mês passado, uma **barra de progresso**, "Renovaram X de Y" e quantos **ainda vencem até o fim do mês**. | É só informação (não abre lista). |
 
 **Regra nova de 30 dias:** "Renovação próxima" passou de **15 para 30 dias** em tudo na tela Pacientes: o cartão, o atalho **Renovação próxima** e a etiqueta amarela na linha do paciente. O que **não** mudou: o selo amarelo do **Painel** e o "Vencem logo" continuam usando os dias das **Configurações** (padrão 15), porque o Painel tem a sua própria regra de risco.
 
 **Combinados para confirmar com o Gabriel:** (1) 30 dias é a janela certa para "Renovação próxima", ou ele quer 45? (2) A taxa do mês conta só os planos **que já venceram até hoje**; quem ainda vai vencer neste mês aparece à parte, em "Ainda vencem no mês". Está bom assim?
+
+### Atualização 15.2 (Jornada com 5 abas e barra limpa na tela Pacientes)
+**Esta atualização NÃO tem SQL.** Basta atualizar os arquivos (`git pull`, ou o ZIP por cima; cuidado para o ZIP não sobrescrever o seu `config/config.php`) e dar **Ctrl + F5** (o app passa para a versão `ndo-v32`, porque o visual mudou).
+
+**Pedido da equipe:** deixar a tela mais **limpa**, sem filtros demais.
+
+**1) Jornada do paciente: saíram as abas Renovações e Vencidos.** A Jornada ficou com **5 abas**: Tarefas, Entrada, Modo Babá, Sem resposta e Aprovação. Quem vence e quem já venceu continua visível na tela **Pacientes** (cartão *Renovação próxima*, com as faixas, e *Vencidos, sem decisão*). Quem abrir um endereço antigo (`?aba=renovacoes` ou `?aba=vencidos`) cai nas Tarefas. Em *Jornada > Ajustes* sumiu o campo "janela da aba Renovações" (não servia mais para nada). As tarefas de renovação continuam nascendo sozinhas, em *Tarefas*.
+
+**2) Pacientes: barra limpa.**
+| Antes | Agora |
+|---|---|
+| Busca + 4 seletores (Plano, Modalidade, Status, Vencimento) + botão Buscar | **Abas Todos · Ativos · Inativos** + **busca** + botão **Filtros** |
+| "Mais filtros" (Responsável, Consultas, Ordenar) + 10 atalhos | Tudo dentro de **Filtros** (fechado): Plano, Modalidade, Vencimento, Responsável, Consultas, **Grupo** e Ordenar por |
+| Fileira de 5 atalhos com contagem (Todos, Ativos, Vencidos, Em atraso, Renovação próxima) | **Sai.** Os cartões do alto fazem esse papel (clicar abre a lista) |
+| Status: Ativos, Vencidos, Inativos, **Desativados**, Sem data | **Ativos** e **Inativos**. O **Desativado** deixa de ser filtro: conta como Inativo |
+
+- **Grupo** reúne os atalhos de atletas: **Atletas, Competem, Sem assessoria e Cadastro incompleto**.
+- O botão **Filtros** mostra o **número** de filtros ligados lá dentro e abre sozinho quando há algum. Os filtros ligados aparecem como **etiquetas com ×** abaixo da barra; **Limpar filtros** tira todos.
+- No **celular** a barra fica em duas linhas (abas em cima; busca e Filtros embaixo).
+- **Links antigos continuam funcionando** (Painel, Jornada e App do paciente): `?f=yellow`, `?f=red`, `?f=exited`, `?f=away`, `?f=athletes` etc. Eles só aparecem como etiqueta.
+- **Cartão novo na tela:** *Entraram no mês* ganhou a linha **Saíram no mês** (quantos foram inativados neste mês), ao lado de quem entrou. Clicar abre a lista. Só conta quem foi inativado pela Jornada (que grava a data da saída).
+
+**Combinado para confirmar com o Gabriel:** quem tem o plano **vencido e ninguém decidiu** não entra em **Ativos** (que é "plano em dia") nem em **Inativos**: aparece em **Todos** e no cartão *Vencidos, sem decisão*. Se ele preferir que **Ativos já inclua os vencidos** (ficaria só Ativo e Inativo, como ele pensa), é uma troca pequena.
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -865,10 +887,10 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Atribuir em lote:** Pacientes → marcar 3 pacientes → escolher a estagiária em *Ações em lote* → **Aplicar**. O aviso diz quantos mudaram e a coluna **Responsável** mostra o nome. Em **Mais filtros**, o filtro **Responsável** mostra só os dela e **Sem responsável** mostra quem ficou sem.
 - [ ] **Status:** paciente com vencimento no futuro aparece **Ativo**; com data passada aparece **Vencido** (desde a Atualização 11); quem saiu pela Jornada, com motivo, aparece **Inativo**; conta bloqueada (ficha → Acesso → Desativado) aparece **Desativado**.
 - [ ] **Vencimento:** filtro **16 a 30 dias** mostra só quem vence nessa faixa. Conferir a data na coluna Vencimento.
-- [ ] **Ordenar:** clicar em **Vencimento** (mais próximo primeiro), clicar de novo (mais distante primeiro). Clicar em **Plano**, **Status**, **Responsável**; em **Mais filtros → Ordenar por** também há *Consultas feitas*. O filtro escolhido não se perde ao ordenar.
+- [ ] **Ordenar:** clicar em **Vencimento** (mais próximo primeiro), clicar de novo (mais distante primeiro). Clicar em **Plano**, **Status**, **Responsável**; em **Filtros → Ordenar por** também há *Consultas feitas*. O filtro escolhido não se perde ao ordenar.
 - [ ] **Sumido:** em **App do paciente > Visão geral**, o cartão *sem abrir o app há 7 dias ou mais* leva à lista só com quem não abre o app há 7+ dias. Na ficha, na aba **App do paciente**, a etiqueta "Visto ..." mostra a última vez que ele entrou.
 - [ ] **Registrar consulta:** ficha → aba **Acompanhamento** → **Consultas presenciais** → data de hoje → **Registrar consulta**. Mostra "1 de 4", "restam 3". Data futura é recusada. Quantidade 2 lança duas de uma vez. **Apagar** remove.
-- [ ] **Cota completa:** ao chegar em "4 de 4" aparece **cota completa** na ficha; em **Mais filtros → Consultas → Cota de consultas completa** o paciente aparece na lista.
+- [ ] **Cota completa:** ao chegar em "4 de 4" aparece **cota completa** na ficha; em **Filtros → Consultas → Cota de consultas completa** o paciente aparece na lista.
 - [ ] **Renovar zera o contador:** renovar o paciente → volta para "0 de 4"; o histórico mostra as consultas antigas como **anterior**.
 - [ ] **Privacidade (importante):** entrar como paciente → nenhuma tela mostra responsável nem consultas. Abrir `/admin/responsaveis` como paciente → bloqueado.
 
@@ -936,9 +958,9 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Cores e frase:** o menu lateral do `/admin` é vinho com a logo clara; o fundo é creme; no alto (computador) aparece *"Constância vence a perfeição porque todo dia conta."* e a mesma frase, pequena, no rodapé do menu. O app do **paciente** continua com as cores de antes (entre como a Felipe e confira).
 - [ ] **Menu do usuário:** clique no seu nome (canto de cima) → **Sair**. Clicar fora ou apertar **Esc** fecha o menu.
 - [ ] **Indicadores:** *(desde a Atualização 15.1 são 4 cartões modernos: veja o roteiro E15.1)* Confira com o **Painel**: os números e as setas devem ser iguais.
-- [ ] **Atalhos:** clique em **Ativos**, **Vencidos** (antes "Inativos"), **Em atraso** e **Renovação próxima**. O número entre parênteses é a quantidade de pacientes que a lista mostra. **Em atraso** inclui quem tem **plano vencido** e quem tem **parcela vencida e não recebida** (aparece o selo vermelho *Parcela atrasada*).
+- [ ] **Abas:** clique em **Ativos** e **Inativos** (e em **Todos** para voltar). *(Desde a 15.2 não existe mais a fileira de atalhos com contagem: veja o roteiro E15.2.)* **Em atraso** (plano vencido ou parcela vencida e não recebida, com o selo vermelho *Parcela atrasada*) continua por link: `/admin/pacientes?f=late`.
 - [ ] **Busca:** procure por parte do nome, do e-mail, do **CPF** (com ou sem pontos) e do **WhatsApp** (com ou sem máscara). "Limpar filtros" volta ao começo.
-- [ ] **Mais filtros:** abre e fecha; mostra Responsável, Consultas, Ordenar por e os atalhos Cadastro incompleto, Atletas, Competem e Sem assessoria (Sumidos e Sem acesso ao app saíram em 09.5: ficam no módulo App do paciente). Com um deles ligado, o quadro já abre aberto.
+- [ ] **Filtros:** *(desde a 15.2 é o botão **Filtros**, que fica fechado: veja o roteiro E15.2.)*
 - [ ] **Tabela:** só avatar, nome/e-mail, plano, modalidade, vencimento, status, responsável e ações. **Nada de pontos, "visto por último" ou valores em dinheiro.**
 - [ ] **Ações:** 👁 abre a ficha; ✏️ abre a ficha já no bloco *Dados do paciente*; ⋯ mostra Plano e financeiro, Acompanhamento, App do paciente e (com telefone) Abrir WhatsApp. Clicar fora fecha o menu.
 - [ ] **Lote:** marque 2 pacientes → escolha a estagiária → **Aplicar** → você volta **para a mesma página**. **Selecionar todos** marca só os da página.
@@ -1039,7 +1061,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Selo do menu:** com um resgate pendente (peça um brinde como paciente) ou uma denúncia aberta, a barra do app mostra um número vermelho; quando você entrega/resolve, o número some.
 - [ ] **Painel (Operação):** só 2 cartões de tarefa (cobrar e vencimentos); nada de *sem abrir o app* nem *pendências no app*; a tabela **Risco de renovação** sem a etiqueta *sumido* e ordenada pelo vencimento.
 - [ ] **Painel (Visão executiva):** os pontos de atenção não falam mais de app.
-- [ ] **Pacientes:** em *Mais filtros* não há mais *Sumidos* nem *Sem acesso ao app*. Abra `/admin/pacientes?f=away`: a lista filtra e aparece a etiqueta do filtro com **Limpar filtros**.
+- [ ] **Pacientes:** em *Filtros* não há mais *Sumidos* nem *Sem acesso ao app*. Abra `/admin/pacientes?f=away`: a lista filtra e aparece a etiqueta do filtro com **Limpar filtros**.
 - [ ] **Ficha:** o topo não mostra mais "Visto há…". Abra a aba **App do paciente**: lá aparece "Visto há…" (ou "Nunca entrou no app" / "Sem acesso ao app") ao lado do nível; pontos, treinos e senha provisória continuam lá.
 - [ ] **Ajustes do app:** *Níveis, Tema do dia, Regras de convivência e Termo de consentimento* estão nesta página. Mude um nível e salve: aparece "Ajustes do app salvos". Tente Prata maior que Ouro: o sistema recusa.
 - [ ] **Configurações:** só WhatsApp da renovação, aniversário, mensagens de leads e avisos de renovação. Salve: os Ajustes do app **não** mudam (e o contrário também).
@@ -1049,14 +1071,14 @@ Ideal: faça no celular e depois no computador.
 > Antes: importou `database/atualizacao_11_jornada.sql` no phpMyAdmin (depois dos SQLs anteriores) e deu Ctrl + F5 (versão `ndo-v22`). Use a janela anônima, entrando como administrador.
 - [ ] **Banco:** o import terminou sem erro (se der erro, copie a mensagem e me envie).
 - [ ] **Planos:** abra *Planos > Trimestral*. Aparece o campo **Jornada do paciente**. Deixe *Premium* e preencha **Consultas incluídas = 2**. Em *Planos* a lista mostra o tipo de cada plano.
-- [ ] **Menu e página:** em *Dia a dia* aparece **Jornada** depois de *Pacientes*. A página tem as abas **Tarefas, Renovações e Vencidos**.
+- [ ] **Menu e página:** em *Dia a dia* aparece **Jornada** depois de *Pacientes*. A página tem as abas **Tarefas, Entrada, Modo Babá, Sem resposta e Aprovação** *(Renovações e Vencidos saíram na 15.2)*.
 - [ ] **Paciente de teste:** cadastre um paciente com plano Trimestral e vencimento **daqui a 50 dias**. Abra a ficha > aba **Jornada**: aparecem **Dossiê pronto (Gamma)** (sem responsável: aparece para a equipe) e **Última consulta** (Gabriel), com os prazos. Com vencimento daqui a **120 dias** ainda não nasce tarefa nenhuma.
 - [ ] **Concluir e reabrir:** na página *Jornada > Tarefas*, clique **Concluir** no dossiê (com uma observação). Ele sai da lista e a **linha do tempo** da ficha registra. Na ficha, clique **Reabrir**: volta.
 - [ ] **Última consulta:** na ficha, **marque o dia** da última consulta: os prazos acompanham. Apague o dia: volta para a data estimada. Em *Acompanhamento*, registre as 2 consultas: a "última consulta" passa a ser a data da 2ª (já feita).
 - [ ] **Resposta:** registre **Data combinada** (data futura): a última consulta fecha e nasce o **contato** (equipe) nesse dia. Troque para **Vai pensar** (informe a consulta seguinte): o contato vai para 15 dias antes. Troque para **Vai renovar**: nasce **Registrar a renovação**. Clique em **Concluir**: o sistema avisa que ela fecha sozinha.
 - [ ] **Renovar:** em *Plano e financeiro*, **Renovar** 90 dias. A tarefa "Registrar a renovação" fecha sozinha, a linha do tempo mostra **Renovou até…** e o plano começa um ciclo novo (resposta em branco).
-- [ ] **Vencidos:** cadastre um paciente com vencimento **3 dias atrás**. Ele aparece em *Jornada > Vencidos* (com "Falta sair do grupo") e na lista de Pacientes como **Vencido** (não "Inativo"). Ele **não** aparece em *Renovações*.
-- [ ] **Inativar:** em *Vencidos*, clique **Inativar…**, escolha o motivo **Preço** e confirme. Ele sai de *Vencidos*, aparece em *Pacientes > Mais filtros > Inativos (saíram)* e **não consegue mais entrar no app**.
+- [ ] **Vencidos:** cadastre um paciente com vencimento **3 dias atrás**. Ele aparece na lista de Pacientes como **Vencido** (não "Inativo") e conta em *Renovação próxima > Vencidos, sem decisão*. A tarefa **Falta sair do grupo** aparece em *Jornada > Tarefas*.
+- [ ] **Inativar:** abra a ficha dele, aba **Jornada**, clique **Inativar…**, escolha o motivo **Preço** e confirme. Ele sai de *Vencidos, sem decisão*, aparece em *Pacientes > Inativos* e **não consegue mais entrar no app**.
 - [ ] **Pausa:** inative outro paciente com o motivo **Pausa**. Aparece a tarefa **Recontato da pausa** para daqui a 60 dias. Clique **Voltar para os ativos**: ele volta, o recontato fecha e ele entra no app de novo.
 - [ ] **Voltar renovando:** em um inativo, use **Renovar**: ele volta para os ativos sozinho (o aviso diz isso).
 - [ ] **Anterior ao sistema:** em *Jornada > Ajustes*, ponha **Início da Jornada = hoje** e cadastre um paciente já vencido há 3 dias: as tarefas dele aparecem como **Anterior ao sistema** e **não** viram atraso. Volte o início para uma data antiga.
@@ -1191,11 +1213,25 @@ Ideal: faça no celular e depois no computador.
 > Antes: deu `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v31`). Não tem SQL. Ajuda ter pacientes com planos vencendo em dias diferentes.
 - [ ] **4 cartões:** no alto de *Pacientes* aparecem **Pacientes em carteira**, **Entraram no mês**, **Renovação próxima** e **Taxa de renovação**. **Não** aparece Faturamento.
 - [ ] **Carteira:** o número é o mesmo do **Painel**; a barra mostra os planos com a quantidade de cada um (a soma bate com o número grande). Clique num plano da legenda: abre a lista dos ativos daquele plano.
-- [ ] **Entraram no mês:** o número conta quem começou neste mês. Clique no título: abre a lista **Entraram no mês** com a mesma quantidade (o atalho fica em *Mais filtros*, que abre sozinho).
+- [ ] **Entraram no mês:** o número conta quem começou neste mês. Clique no título: abre a lista com a mesma quantidade (aparece a etiqueta **Entraram no mês** abaixo da barra). A linha **Saíram no mês** é da 15.2.
 - [ ] **Renovação próxima:** o número é a soma das 3 faixas (0–7, 8–15 e 16–30 dias). Clique no título e em cada faixa: a lista tem **exatamente** o número do cartão. Um paciente que vence em 30 dias aparece com a etiqueta amarela *Renovação próxima*; o de 31 dias aparece como *Ativo*.
-- [ ] **Vencidos, sem decisão:** o número bate com o atalho **Vencidos**; clicar abre a lista.
+- [ ] **Vencidos, sem decisão:** clicar abre a lista dos vencidos, com a mesma quantidade do número.
 - [ ] **Taxa de renovação:** mostra a porcentagem, o nome do mês, a barra e "Renovaram X de Y". Confira com o **Painel** (período *Este mês*): a taxa deve ser a mesma.
 - [ ] **Celular:** os 4 cartões ficam em 2 colunas, sem rolagem lateral; as faixas e os números continuam legíveis e dá para tocar nelas.
+
+### E15.2. Jornada com 5 abas e barra limpa em Pacientes
+> Antes: deu `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v32`). Não tem SQL. Ajuda ter pacientes ativos, vencidos e inativos.
+- [ ] **Jornada:** a página tem **5 abas** (Tarefas, Entrada, Modo Babá, Sem resposta, Aprovação). **Não** existem Renovações nem Vencidos. Em *Ajustes* não aparece mais a janela da aba Renovações.
+- [ ] **Barra de Pacientes:** aparecem as abas **Todos · Ativos · Inativos**, a busca e o botão **Filtros**. Não há seletor Status, nem "Mais filtros", nem a fileira de atalhos com contagem.
+- [ ] **Abas:** **Ativos** lista só quem tem plano em dia; **Inativos** lista quem saiu **e** a conta desativada (a linha continua dizendo "Inativo" ou "Desativado"); **Todos** lista todo mundo.
+- [ ] **Vencidos:** um paciente com o plano vencido aparece em **Todos** e no cartão *Renovação próxima > Vencidos, sem decisão* (clique: abre a lista). Ele **não** aparece em Ativos nem em Inativos.
+- [ ] **Filtros:** o botão abre e fecha o quadro (Plano, Modalidade, Vencimento, Responsável, Consultas, Grupo e Ordenar por). Escolha um plano e um vencimento: o botão mostra **2**, o quadro fica aberto e aparecem 2 **etiquetas** abaixo da barra.
+- [ ] **Etiquetas:** clique no **×** de uma: só aquele filtro sai. Clique em **Limpar filtros**: volta tudo.
+- [ ] **Abas e filtros juntos:** com um plano escolhido, troque de **Ativos** para **Inativos**: o plano continua escolhido.
+- [ ] **Grupo:** em *Filtros > Grupo*, escolha **Atletas**: a lista mostra só atletas, com a linha da prova e da assessoria.
+- [ ] **Saíram no mês:** inative um paciente (ficha > Jornada > Inativar…). No cartão *Entraram no mês*, **Saíram no mês** sobe 1; clique: a lista mostra ele. Ao voltar para os ativos, desce 1.
+- [ ] **Links antigos:** abra `/admin/pacientes?f=yellow` e `/admin/pacientes?f=exited`: a lista abre com a etiqueta do filtro. No Painel, os atalhos de vencimento continuam abrindo a lista.
+- [ ] **Celular:** a barra fica em duas linhas, as abas têm o mesmo tamanho, a busca mostra "Buscar paciente" e o botão **Filtros** é fácil de tocar. Sem rolagem lateral.
 
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
@@ -1209,7 +1245,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] No navegador, abrir uma imagem de perfil em janela anônima (sem login) → bloqueado.
 - [ ] Trocar para `'debug' => false` em `config/config.php` → erros não mostram detalhes na tela.
 
-> **Como foi testado aqui:** o código passou por uma bateria automática de **3291 verificações** (login,
+> **Como foi testado aqui:** o código passou por uma bateria automática de **3342 verificações** (login,
 > primeiro acesso, pontos, limites diários, ranking, loja, moderação, admin, planos e valores,
 > perfil esportivo, lista de pacientes (status, ordenação, filtros, consultas, responsáveis), importação por planilha (modelo, prévia, duplicados, erros, "Paciente desde", arquivos quebrados, acesso dos importados, lote de 500), painel gerencial (períodos, cartões, gráficos, carteira, crescimento, equipe e alertas conferidos contra um cálculo independente), aniversários (janelas, 29/02, autorização, mensagem editável, privacidade), cadastro com sexo, CPF (dígitos, duplicado), Instagram e endereço (Brasil e exterior), importação v4 e gráfico por sexo (conferido contra cálculo independente), ficha em abas (cada coisa na aba certa, cada botão volta para a aba certa, privacidade) e menu em grupos, tela Pacientes nova (indicadores conferidos contra o Painel e o banco, atalhos e contagens, "Em atraso", busca por CPF e WhatsApp, paginação, lote, tabela sem valores, parâmetros estranhos na URL, cores e frase do painel), Painel mais limpo (Operação primeiro, cartões de tarefa conferidos contra o banco, pontos de atenção iguais aos alertas, quatro números iguais ao Insights, rótulos do gráfico sem sobreposição, abas da carteira, endereços antigos, venda cancelada saindo do Vendido), CRM / Leads (cadastro e validações, duplicados por e-mail, telefone em qualquer formato, Instagram e paciente, linha do tempo que só ganha linhas, próximo retorno, "Não contatar" e autorização, filtros e indicadores conferidos contra o banco, origens e etapas editáveis, exclusão LGPD, auditoria, acesso só do administrador, escape de HTML), CRM Follow-up 09.4 (colunas por prazo conferidas contra o banco, reagendar com data/tipo/responsável preservados, tarefas de reativação, limite de 40 por coluna, alertas do Painel e do menu, mensagens de WhatsApp por tipo de retorno), CRM evoluído 09.2 (indicadores comerciais conferidos contra cálculo independente, atribuição em lote, estados do follow-up, ficha, perdidos e cadência de reativação 20/30/45 com datas, reabrir, conversão em paciente com resumo antes de gravar, duplicidade, vínculo com paciente existente, venda e parcelas no Financeiro, transação única, reenvio sem duplicar, moedas, segurança e escape de HTML), Jornada do paciente 11 (tarefas por tipo de plano com prazos conferidos contra datas calculadas à parte, só nascer perto do prazo, respostas de renovação e suas validações, ciclo novo ao renovar, Vencido × Inativo × Desativado, saída com motivo e pausa, voltar renovando ou pela edição, bloqueio do app ao inativar, "anterior ao sistema", ajustes e nomes dos responsáveis, linha do tempo que só cresce, alertas do Painel e do menu conferidos contra o banco, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada do paciente 12 (Entrada para paciente novo, voltou e aberta à mão, cadeia de tarefas com prazos em dias úteis conferidos contra um cálculo independente, fechamento e reabertura sozinhos conforme a consulta e o formulário, Escalável, plano com treino, passar uma, várias e todas as tarefas de uma pessoa, plantão, atletas ligado e desligado, atrasos por pessoa no Painel, renomear e desativar Responsável, Novo paciente e conversão de lead, import ausente simulado, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada 12.1 (ficha só leitura × edição, renovar por plano, mês bônus sem Financeiro, consultas presencial/online, retorno sugerido com "Adiar para…" um a um e em lote, "Consulta atrasada" só para a equipe, aprovação do Gabriel com pedido de ajuste para plano e dieta, contato de renovação em todos os planos, tarefas antigas escondidas, banco sem o SQL 12.1 simulado, segurança e CSRF; também conferida no Chrome, computador e celular), financeiro (cadastro com pagamento, cartão automático em dia útil, taxas e líquido, Pix para cobrar, comprovantes, cancelamento, moedas, recebíveis), privacidade dos valores e das provas, segurança e CSRF),
 > rodando com o PHP 8 e uma cópia do banco em SQLite. O **import real no MySQL do XAMPP não pôde
@@ -1268,6 +1304,7 @@ Ideal: faça no celular e depois no computador.
 | **Contas a pagar (Atualização 14)**: contas fixas que repetem todo mês, avulsas, equipe/PJs (categoria restrita) e impostos; "Paguei" com comprovante, desfazer, cancelar; faixa no Painel e selo no menu; só administrador | ✅ **Neste MVP** (atualização 14; precisa importar o SQL) |
 | **Atletas (Atualização 15)**: envio semanal do treino e do plano de prova de cada atleta (montar, aprovação do Gabriel, enviar, quem já recebeu semana a semana); faixa no Painel e selo no menu; só administrador; saiu da Jornada | ✅ **Neste MVP** (atualização 15; precisa importar o SQL) |
 | **Pacientes: indicadores modernos (Atualização 15.1)**: 4 cartões (carteira por plano, entraram no mês, renovação próxima em 30 dias com 3 faixas clicáveis, taxa de renovação do mês); o faturamento fica só no Financeiro | ✅ **Neste MVP** (atualização 15.1; sem SQL) |
+| **Jornada com 5 abas e barra limpa em Pacientes (Atualização 15.2)**: saíram as abas Renovações e Vencidos; Pacientes ganhou abas Todos/Ativos/Inativos, busca e um botão Filtros fechado, com etiquetas dos filtros ligados; cartão "Saíram no mês" | ✅ **Neste MVP** (atualização 15.2; sem SQL) |
 | **Consultas mais claras na ficha (Atualização 14.1)**: "x de y" passa a dizer "feitas", cartão "É hoje" com **Registrar como realizada** e formulário geral recolhido | ✅ **Neste MVP** (atualização 14.1; sem SQL) |
 | Jornada, **13.3**: **Modo Babá excepcional** (paciente que precisa de mais atenção, com contatos extras escolhidos pela equipe) | ⏭️ Próxima rodada (Atualização 13.3) |
 | **Botão SOS** no app (o que o paciente faz, quem recebe, meta de resposta e aviso de que não é emergência; precisa do paciente com acesso ao app) | ⏭️ Peça à parte, a definir com o Gabriel |
