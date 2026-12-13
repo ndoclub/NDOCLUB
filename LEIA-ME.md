@@ -334,6 +334,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Próximo passo:** a Atualização 09 (**Leads**).
 
 ### Atualização 09.1 (CRM: Leads — cadastro, lista, ficha e linha do tempo)
+> **Atualização 16 mudou isto:** canal, modalidade, plano de interesse, responsável, autorização, WhatsApp com mensagem pronta e receita potencial **saíram** das telas, e as etapas viraram *Novo lead → Em Conversa → Proposta enviada/Negociação → Ganhou ou Perdeu*. Leia a seção **Atualização 16** (abaixo); o texto desta seção fica como histórico.
 **Esta atualização TEM SQL.** Ordem para quem ainda não fez todas: ... → 05 → 06 → 07 → 08 → 08.1 → **09** (a 08.2, 08.3 e 08.4 não mexem no banco).
 
 1. Atualize os arquivos (`git pull` no terminal do VS Code, ou copie a pasta nova por cima).
@@ -362,6 +363,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Atualização 10 — Equipe e perfis:** login próprio para a secretária e para você e o Gabriel, perfis de acesso (Administrador e Secretaria, com CRM + Pacientes + Financeiro, sem Visão executiva, sem excluir paciente, sem planos e taxas, sem configurações e auditoria), "Conferência do mês" opcional e revisão de segurança. A regra de acesso do CRM já está em **um lugar só** no código, para esse ajuste ser pequeno.
 
 ### Atualização 09.2 (CRM evoluído: indicadores, responsáveis, follow-up, ficha, reativação e conversão)
+> **Atualização 16 mudou isto:** canal, modalidade, plano de interesse, responsável, autorização, WhatsApp com mensagem pronta e receita potencial **saíram** das telas, e as etapas viraram *Novo lead → Em Conversa → Proposta enviada/Negociação → Ganhou ou Perdeu*. Leia a seção **Atualização 16** (abaixo); o texto desta seção fica como histórico.
 **Esta atualização TEM SQL.** Ordem para quem ainda não fez todas: ... → 05 → 06 → 07 → 08 → 08.1 → 09 → **09.2** (a 08.2, 08.3 e 08.4 não mexem no banco).
 
 1. Atualize os arquivos (`git pull` no terminal do VS Code, ou copie a pasta nova por cima).
@@ -388,6 +390,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Receita efetivamente contratada** = soma do **valor contratado** nas conversões do mês, **separado por moeda** (sem câmbio inventado). **Não é o mesmo que recebido**: o recebimento continua no Financeiro.
 
 ### Atualização 09.3 (CRM: Quadro Kanban e abas organizadas)
+> **Atualização 16 mudou isto:** canal, modalidade, plano de interesse, responsável, autorização, WhatsApp com mensagem pronta e receita potencial **saíram** das telas, e as etapas viraram *Novo lead → Em Conversa → Proposta enviada/Negociação → Ganhou ou Perdeu*. Leia a seção **Atualização 16** (abaixo); o texto desta seção fica como histórico.
 **Esta atualização NÃO tem SQL.** Não precisa importar nada no phpMyAdmin (se a 09 e a 09.2 ainda não foram importadas, importe antes, na ordem: 09 → 09.2).
 
 1. Atualize os arquivos (`git pull` no terminal do VS Code, ou copie a pasta nova por cima).
@@ -415,6 +418,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **O número do alto de cada coluna agora diz "leads"** (ex.: "3 leads", "1 lead"). É a **quantidade de leads em aberto naquela etapa**, não tem relação com a próxima etapa. Ao passar o mouse aparece "3 leads nesta etapa".
 
 ### Atualização 09.4 (CRM: aba Follow-up, reagendar, alertas e mensagens por tipo de retorno)
+> **Atualização 16 mudou isto:** canal, modalidade, plano de interesse, responsável, autorização, WhatsApp com mensagem pronta e receita potencial **saíram** das telas, e as etapas viraram *Novo lead → Em Conversa → Proposta enviada/Negociação → Ganhou ou Perdeu*. Leia a seção **Atualização 16** (abaixo); o texto desta seção fica como histórico.
 **Esta atualização NÃO tem SQL.** Não precisa importar nada no phpMyAdmin. Só `git pull` (ou copiar a pasta nova) e **Ctrl + F5** (o app passa para a versão `ndo-v20`).
 
 **O que mudou (a aba "Quadro" agora se chama "Funil"; o resto do CRM continua igual):**
@@ -681,7 +685,7 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 2. **phpMyAdmin** → clique no banco `nodaysoffclub` (menu da esquerda) → aba **Importar** → **Escolher arquivo** → `database/atualizacao_15_atletas.sql` → **Executar** (no fim da página).
 3. Abra o sistema com **Ctrl + F5**. (Nenhuma tela de aparência mudou, então o app continua na versão `ndo-v30`.)
 
-**Ordem dos SQLs de quem já tinha o sistema:** 05 → 06 → 07 → 08 → 08.1 → 09 → 09.2 → 11 → 12 → 12.1 → 12.2 → 14 → **15**. (As Atualizações 13, 13.1, 13.2, 14.1 não têm SQL.) Se abrir o sistema **sem** importar, nada quebra: o resto funciona e a tela *Atletas* mostra um aviso com este passo a passo.
+**Ordem dos SQLs de quem já tinha o sistema:** 05 → 06 → 07 → 08 → 08.1 → 09 → 09.2 → 11 → 12 → 12.1 → 12.2 → 14 → **15** → **16**. (As Atualizações 13, 13.1, 13.2, 14.1 não têm SQL.) Se abrir o sistema **sem** importar, nada quebra: o resto funciona e a tela *Atletas* mostra um aviso com este passo a passo.
 
 **A ideia (como a equipe trabalha):** toda semana, para cada **atleta** (paciente com a chave **É atleta** na ficha), alguém coleta como foram os treinos e as provas do fim de semana (longão no sábado, Hyrox etc.) e monta ou o **treino da semana** ou o **plano de prova**. Como isso mexe na alimentação, o **Gabriel aprova** antes de enviar. O sistema **só lembra e registra**: ele **nunca manda mensagem**. A equipe envia pelo WhatsApp e marca **"Enviei"**. Isso **não** faz parte da Jornada do paciente (é uma rotina semanal da equipe); por isso saiu de lá.
 
@@ -750,6 +754,44 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 - **Cartão novo na tela:** *Entraram no mês* ganhou a linha **Saíram no mês** (quantos foram inativados neste mês), ao lado de quem entrou. Clicar abre a lista. Só conta quem foi inativado pela Jornada (que grava a data da saída).
 
 **Combinado para confirmar com o Gabriel:** quem tem o plano **vencido e ninguém decidiu** não entra em **Ativos** (que é "plano em dia") nem em **Inativos**: aparece em **Todos** e no cartão *Vencidos, sem decisão*. Se ele preferir que **Ativos já inclua os vencidos** (ficaria só Ativo e Inativo, como ele pensa), é uma troca pequena.
+
+### Atualização 16 (CRM mais simples: Em Conversa → Proposta/Negociação → Ganhou ou Perdeu)
+**Esta atualização TEM SQL.** Passo a passo, **nesta ordem**:
+1. Atualize os arquivos (`git pull`, ou o ZIP por cima; **cuidado**: o ZIP traz um `config/config.php` que pode sobrescrever o seu).
+2. **phpMyAdmin** → clique no banco `nodaysoffclub` (menu da esquerda) → aba **Importar** → **Escolher arquivo** → `database/atualizacao_16_crm_simples.sql` → **Executar**. Faça isso **antes** de abrir o sistema.
+3. Abra o sistema e dê **Ctrl + F5** (o app passa para a versão `ndo-v33`, porque as telas do CRM mudaram).
+
+**Pedido da equipe (13/12):** deixar o CRM mais simples.
+
+**1) Cadastro de lead:** ficou só **Nome, WhatsApp e Origem** na frente (E-mail, Instagram, Objetivo, Data de entrada, Temperatura, Quem indicou e Observações ficam em *Mais dados*). **Saíram:** canal de contato, modalidade, plano de interesse, responsável e a escolha da etapa (todo lead novo entra em **Novo lead**).
+
+**2) Registrar contato:** saíram *Observações*, *Quem faz o retorno*, a *mensagem pronta de WhatsApp* (o botão inteiro saiu do CRM; as mensagens que ficavam em *Configurações* também) e o *responsável*. Na tela *Converter em paciente* saiu o campo **Responsável pelo paciente**.
+
+**3) Cores da temperatura:** **Frio = azul**, **Morno = verde**, **Quente = vermelho**.
+
+**4) Funil novo:**
+| Coluna | O que é |
+|---|---|
+| **Novo lead** | acabou de chegar |
+| **Em Conversa** | (antes *Primeiro contato*) já estamos conversando |
+| **Proposta enviada/Negociação** | (antes eram duas etapas) tem o **contador de cobranças**: "Cobranças: 1 de 3" |
+| **Ganhou** | virou paciente (mostra quem virou paciente **neste mês**) |
+| **Perdeu** | quem disse não; entra no **follow-up infinito** |
+
+As etapas *Qualificação* e *Engajamento* saíram. **Nada é apagado:** as etapas antigas ficam **desativadas** (dá para reativar em *CRM > Configurar*) e os leads que estavam nelas foram para a etapa nova, com uma linha na linha do tempo de cada um ("Etapas do funil simplificadas").
+- **Ganhou** e **Perdeu** são as duas últimas colunas do Funil. Elas são **só para consultar**: arrastar um cartão para lá **abre a conversão** (Ganhou) ou **o formulário de perda** (Perdeu), e nada é gravado antes de você confirmar.
+
+**5) Contador de cobranças (automático):** na etapa **Proposta enviada/Negociação**, cada **contato registrado** conta **1 cobrança**. Aparece como **"Cobranças: N de 3"** no cartão do Funil, no Follow-up, na Lista e na ficha. Quando chega em **3** o cartão fica destacado ("hora de decidir") e o lead entra no atalho **Hora de decidir**. **O sistema não move o lead sozinho**: a decisão (Ganhou ou Perdeu) é de vocês. Ao **mudar de etapa**, o contador **zera**. O limite (3) muda em *CRM > Configurar > Cobranças da proposta*, e dá para ligar o contador em outra etapa (caixinha *Conta cobranças*).
+
+**6) Follow-up infinito de quem Perdeu:** **todo** lead que vira *Perdeu* entra no follow-up, **sem caixinha de autorização** (a caixinha saiu). Ele é lembrado **15, 30 e 45 dias depois da perda** e, depois disso, **a cada 45 dias, sem parar**. Só sai quem estiver como **Não contatar**, ou quando a equipe usa **Parar o follow-up** na ficha (aí aparece **Retomar follow-up**). Os dias mudam em *CRM > Configurar > Follow-up de quem Perdeu*. Os leads que **já estavam como perdidos** entram sozinhos pelo SQL (a 1ª tentativa é 15 dias depois da perda ou **hoje**, se esse prazo já passou).
+
+**7) Também saiu:** a **Receita potencial** (o valor do plano de interesse; o dinheiro da venda aparece quando o lead vira paciente), o **filtro e a atribuição por responsável**, o **"Retorno de"** (tarefa de uma pessoa) e a escolha de **autorização**. Nos dados antigos **nada foi apagado**: canal, modalidade, plano, responsável e autorização continuam gravados e **não se perdem** se você editar um lead antigo; só deixaram de aparecer.
+
+**Combinados para confirmar com a equipe:**
+1. "Follow-up infinito = 15, 30 e 45 dias e depois a cada 45" é o que vocês querem? (Eu entendi assim; dá para mudar em Configurar.)
+2. Depois das 3 cobranças o sistema só **destaca** o lead (não move sozinho). Está bom?
+3. **LGPD:** como agora **todo lead perdido** continua sendo procurado, vale **conferir com um advogado** a base legal para continuar contatando quem já disse não. (Quem pedir para parar fica como **Não contatar**, e a exclusão continua disponível.)
+4. Tirei também o **Responsável pelo paciente** da conversão (entendi que era isso que vocês pediram). Se o paciente convertido precisar de responsável, é só escolher na ficha dele.
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -984,6 +1026,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Venda cancelada (ajuste 08.4.1):** num paciente de teste, registre uma venda de US$ 900 em 3 parcelas (Plano e financeiro > Pagamentos). Veja o **Vendido** no Painel (Visão executiva) e em Financeiro: aparece "+ US$ 900,00 (exterior)". **Cancele** 1 parcela: cai US$ 300. Cancele as 3: o US$ some. **Reative** uma: volta US$ 300. A venda continua na ficha como cancelada.
 
 ### E9.1. CRM: Leads
+> **Atenção (Atualização 16):** o CRM ficou mais simples. **Canal, modalidade, plano de interesse, responsável, autorização e o WhatsApp com mensagem pronta saíram** das telas; use o roteiro **E16** como o jeito atual. Este roteiro fica como histórico.
 > Antes: importou `atualizacao_09_crm.sql` e deu Ctrl + F5? (Opcional: `demo_crm.sql` para ter leads fictícios.) Use a janela anônima, entrando como administrador.
 - [ ] **Menu:** em *Dia a dia* aparece **CRM** entre *Pacientes* e *Aniversários*. A tela tem as abas **Leads** e **Configurar**.
 - [ ] **Lista vazia** (sem demo): mostra "Nenhum lead ainda" e os quatro indicadores zerados.
@@ -1004,6 +1047,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Celular:** lista em cartões, ficha em uma coluna com "Registrar contato" e "Situação" primeiro, sem rolagem horizontal.
 
 ### E9.2. CRM evoluído
+> **Atenção (Atualização 16):** responsáveis, receita potencial, autorização e a cadência 20/30/45 **mudaram** (veja o roteiro **E16**). Este roteiro fica como histórico.
 > Antes: importou `atualizacao_09_2_crm.sql`, deu Ctrl + F5 e cadastrou **Gabriel** e **Comercial** em Responsáveis? (Opcional: `demo_crm.sql` de novo, para ter leads em aberto e perdidos fictícios.) Use a janela anônima, entrando como administrador.
 - [ ] **Visual igual ao de antes:** mesma paleta bordô/creme, mesmos cartões, mesma tabela. Os 4 indicadores antigos continuam; os 4 novos aparecem numa segunda fileira.
 - [ ] **Indicadores:** em *Cadastros > Planos*, dê um valor ao plano (se ainda não tiver). Cadastre um lead com esse plano de interesse na etapa **Negociação**: a **Receita potencial** sobe o valor do plano. Um lead sem plano de interesse **não** soma e o cartão avisa. Desmarque "Conta na receita potencial" numa etapa e veja a soma mudar.
@@ -1019,6 +1063,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Privacidade:** entrar como paciente e abrir `/admin/crm/reativacao` → bloqueado.
 
 ### E9.3. CRM: Quadro Kanban
+> **Atenção (Atualização 16):** as etapas agora são Novo lead, Em Conversa e Proposta enviada/Negociação, com **Ganhou** e **Perdeu** como colunas do fim; a soma de receita potencial saiu (veja o roteiro **E16**). Este roteiro fica como histórico.
 > Antes: deu Ctrl + F5 (versão `ndo-v19`). Não tem SQL nesta atualização. Use a janela anônima, entrando como administrador, e tenha alguns leads (o `demo_crm.sql` serve).
 - [ ] **Abas:** o CRM tem **Quadro | Lista | Reativação | Configurar**. Cada aba abre a sua tela e a aba atual fica sublinhada. Nenhum botão ou indicador que existia na Lista sumiu.
 - [ ] **Mesmos leads:** o número no alto de cada coluna bate com o filtro *Etapa* da Lista. Cadastre um lead novo: ele aparece na coluna **Novo lead** do Quadro e na Lista.
@@ -1036,6 +1081,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Privacidade:** entrar como paciente e abrir `/admin/crm/quadro` → bloqueado.
 
 ### E9.4. CRM: Follow-up
+> **Atenção (Atualização 16):** os perdidos agora **todos** entram no follow-up (etiqueta **Perdeu · tentativa N**), a mensagem de WhatsApp e o filtro *Retorno de* saíram (veja o roteiro **E16**). Este roteiro fica como histórico.
 > Antes: deu Ctrl + F5 (versão `ndo-v20`). Não tem SQL nesta atualização. Use a janela anônima, entrando como administrador, com alguns leads com retornos em datas diferentes (o `demo_crm.sql` serve).
 - [ ] **Abas:** **Funil | Follow-up | Lista | Reativação | Configurar**. A antiga aba "Quadro" agora é **Funil** e funciona igual (arrastar muda a etapa).
 - [ ] **Colunas por prazo:** o Follow-up tem **Atrasados, Hoje, Amanhã, Próximos 7 dias, Depois e Sem retorno programado**. Cada lead está na coluna certa para a data do retorno dele (confira na ficha).
@@ -1233,6 +1279,25 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Links antigos:** abra `/admin/pacientes?f=yellow` e `/admin/pacientes?f=exited`: a lista abre com a etiqueta do filtro. No Painel, os atalhos de vencimento continuam abrindo a lista.
 - [ ] **Celular:** a barra fica em duas linhas, as abas têm o mesmo tamanho, a busca mostra "Buscar paciente" e o botão **Filtros** é fácil de tocar. Sem rolagem lateral.
 
+### E16. CRM mais simples
+> Antes: deu `git pull` (ou ZIP), importou `database/atualizacao_16_crm_simples.sql` no phpMyAdmin e deu Ctrl + F5 (versão `ndo-v33`). Ajuda ter alguns leads (o `demo_crm.sql` serve) e um lead perdido.
+- [ ] **Cadastro:** *Novo lead* tem só **Nome, WhatsApp e Origem** na frente e *Mais dados* fechado. **Não** existem Canal, Modalidade, Plano de interesse, Responsável nem Etapa.
+- [ ] **Registrar contato:** na ficha, o formulário não tem Canal, Observações, *Quem faz o retorno* nem botão de WhatsApp com mensagem pronta. **Nenhuma tela do CRM** tem botão de WhatsApp.
+- [ ] **Cores:** um lead **Frio** aparece em **azul**, **Morno** em **verde** e **Quente** em **vermelho** (Lista, Funil e ficha).
+- [ ] **Funil:** colunas **Novo lead → Em Conversa → Proposta enviada/Negociação**, e no fim **Ganhou** e **Perdeu**. Não existem Qualificação nem Engajamento.
+- [ ] **Contador:** coloque um lead em **Proposta enviada/Negociação** (arraste ou *Mover para…*). Aparece **"Cobranças: 0 de 3"**. Registre um contato: sobe para **1 de 3**, depois **2 de 3**. No 3º fica destacado ("hora de decidir") e aparece em **Hora de decidir (1)**. O lead **não** muda de etapa sozinho.
+- [ ] **Zera:** mova o lead para **Em Conversa** e volte: o contador volta para **0 de 3**.
+- [ ] **Ganhou:** arraste um cartão para **Ganhou**: abre *Converter em paciente* (nada é gravado antes de confirmar). Depois de converter, o lead aparece na coluna **Ganhou** (só leads do mês). Na conversão **não há** *Responsável pelo paciente*.
+- [ ] **Perdeu:** arraste um cartão para **Perdeu**: abre o formulário da perda (sem caixinha de autorização). Escolha o motivo e salve: a mensagem diz **"Follow-up programado: 1º contato em (hoje + 15 dias)"** e o cartão aparece na coluna **Perdeu** com **"Tentativa 1 · dd/mm"**.
+- [ ] **Follow-up infinito:** na ficha do perdido, **Registrar tentativa** várias vezes. A próxima data é +15, +15, depois **+45** e **nunca termina**. Use **Parar o follow-up**: ele sai do Follow-up e aparece **Retomar follow-up**.
+- [ ] **Não contatar:** marque um perdido como **Não contatar**: ele **não** entra no follow-up e **não** aparece no Follow-up.
+- [ ] **Follow-up (aba):** os perdidos aparecem com a etiqueta **"Perdeu · tentativa N"**; o atalho **Perdeu** lista só eles. Não existe mais *Retorno de*.
+- [ ] **Configurar:** *Follow-up de quem Perdeu* aceita dias de 15 a 365 e *depois, a cada N dias*; *Cobranças da proposta* aceita de 1 a 10. Em *Etapas* há a caixinha **Conta cobranças** (só nas etapas em andamento). Não existe *Conta na receita potencial*.
+- [ ] **Lista:** não tem *Receita potencial*, nem coluna *Responsável*, nem *Interesse*, nem seleção em lote. Os indicadores de baixo mostram **Ganhou no mês**, **Taxa de conversão** e **Receita efetivamente contratada**.
+- [ ] **Lead antigo:** edite um lead que tinha modalidade/plano/responsável e salve. Nada se perde (só não aparece).
+- [ ] **Celular:** o Funil rola de lado com as colunas Ganhou e Perdeu no fim; o cartão mostra o contador sem estourar a largura.
+- [ ] **Privacidade:** como **paciente**, abra `/admin/crm/quadro` → bloqueado.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1245,13 +1310,14 @@ Ideal: faça no celular e depois no computador.
 - [ ] No navegador, abrir uma imagem de perfil em janela anônima (sem login) → bloqueado.
 - [ ] Trocar para `'debug' => false` em `config/config.php` → erros não mostram detalhes na tela.
 
-> **Como foi testado aqui:** o código passou por uma bateria automática de **3342 verificações** (login,
+> **Como foi testado aqui:** o código passou por uma bateria automática de **3358 verificações** (login,
 > primeiro acesso, pontos, limites diários, ranking, loja, moderação, admin, planos e valores,
 > perfil esportivo, lista de pacientes (status, ordenação, filtros, consultas, responsáveis), importação por planilha (modelo, prévia, duplicados, erros, "Paciente desde", arquivos quebrados, acesso dos importados, lote de 500), painel gerencial (períodos, cartões, gráficos, carteira, crescimento, equipe e alertas conferidos contra um cálculo independente), aniversários (janelas, 29/02, autorização, mensagem editável, privacidade), cadastro com sexo, CPF (dígitos, duplicado), Instagram e endereço (Brasil e exterior), importação v4 e gráfico por sexo (conferido contra cálculo independente), ficha em abas (cada coisa na aba certa, cada botão volta para a aba certa, privacidade) e menu em grupos, tela Pacientes nova (indicadores conferidos contra o Painel e o banco, atalhos e contagens, "Em atraso", busca por CPF e WhatsApp, paginação, lote, tabela sem valores, parâmetros estranhos na URL, cores e frase do painel), Painel mais limpo (Operação primeiro, cartões de tarefa conferidos contra o banco, pontos de atenção iguais aos alertas, quatro números iguais ao Insights, rótulos do gráfico sem sobreposição, abas da carteira, endereços antigos, venda cancelada saindo do Vendido), CRM / Leads (cadastro e validações, duplicados por e-mail, telefone em qualquer formato, Instagram e paciente, linha do tempo que só ganha linhas, próximo retorno, "Não contatar" e autorização, filtros e indicadores conferidos contra o banco, origens e etapas editáveis, exclusão LGPD, auditoria, acesso só do administrador, escape de HTML), CRM Follow-up 09.4 (colunas por prazo conferidas contra o banco, reagendar com data/tipo/responsável preservados, tarefas de reativação, limite de 40 por coluna, alertas do Painel e do menu, mensagens de WhatsApp por tipo de retorno), CRM evoluído 09.2 (indicadores comerciais conferidos contra cálculo independente, atribuição em lote, estados do follow-up, ficha, perdidos e cadência de reativação 20/30/45 com datas, reabrir, conversão em paciente com resumo antes de gravar, duplicidade, vínculo com paciente existente, venda e parcelas no Financeiro, transação única, reenvio sem duplicar, moedas, segurança e escape de HTML), Jornada do paciente 11 (tarefas por tipo de plano com prazos conferidos contra datas calculadas à parte, só nascer perto do prazo, respostas de renovação e suas validações, ciclo novo ao renovar, Vencido × Inativo × Desativado, saída com motivo e pausa, voltar renovando ou pela edição, bloqueio do app ao inativar, "anterior ao sistema", ajustes e nomes dos responsáveis, linha do tempo que só cresce, alertas do Painel e do menu conferidos contra o banco, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada do paciente 12 (Entrada para paciente novo, voltou e aberta à mão, cadeia de tarefas com prazos em dias úteis conferidos contra um cálculo independente, fechamento e reabertura sozinhos conforme a consulta e o formulário, Escalável, plano com treino, passar uma, várias e todas as tarefas de uma pessoa, plantão, atletas ligado e desligado, atrasos por pessoa no Painel, renomear e desativar Responsável, Novo paciente e conversão de lead, import ausente simulado, exclusão LGPD, segurança e CSRF; mais um teste no Chrome, computador e celular), Jornada 12.1 (ficha só leitura × edição, renovar por plano, mês bônus sem Financeiro, consultas presencial/online, retorno sugerido com "Adiar para…" um a um e em lote, "Consulta atrasada" só para a equipe, aprovação do Gabriel com pedido de ajuste para plano e dieta, contato de renovação em todos os planos, tarefas antigas escondidas, banco sem o SQL 12.1 simulado, segurança e CSRF; também conferida no Chrome, computador e celular), financeiro (cadastro com pagamento, cartão automático em dia útil, taxas e líquido, Pix para cobrar, comprovantes, cancelamento, moedas, recebíveis), privacidade dos valores e das provas, segurança e CSRF),
 > rodando com o PHP 8 e uma cópia do banco em SQLite. O **import real no MySQL do XAMPP não pôde
 > ser executado nesse ambiente** — por isso o passo 4/5 da instalação (e, para quem já tinha o banco, os
-> arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql` e `atualizacao_15_atletas.sql`; as Atualizações 13 e 14.1 não têm SQL) é o primeiro teste a fazer.
+> arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
+> **Atualização 16 (CRM mais simples):** o SQL novo foi **executado de verdade numa cópia do banco com as etapas antigas** (SQLite, com o texto do arquivo traduzido; o import real no MariaDB não roda aqui): renomeia as etapas, move os leads, registra cada mudança na linha do tempo, programa o follow-up de quem já tinha perdido, não mexe em cadência personalizada e **rodar duas vezes não muda nada**. Mesmo assim, **se o phpMyAdmin acusar erro ao importar `atualizacao_16_crm_simples.sql`, me mande um print da mensagem**.
 > **Atualização 15 (Atletas):** a tabela nova (`athlete_weeks`) também foi conferida contra a lista de palavras reservadas do MySQL/MariaDB, e as contas de datas (segunda-feira da semana, prazo da quinta, virada de ano) têm **25 conferências próprias**. Como o import real no MariaDB do XAMPP não roda aqui, **se o phpMyAdmin acusar erro ao importar `atualizacao_15_atletas.sql`, me mande um print da mensagem**.
 > **Atualização 14 (Contas a pagar):** além da bateria acima, o motor de datas e as regras de permissão têm **430 conferências próprias**, e o SQL novo foi conferido contra a lista de palavras reservadas do MySQL/MariaDB (uma coluna chamada `sensitive` quase foi, e só o MySQL reclamaria; foi renomeada para `restricted`). Mesmo assim, como o import real no MariaDB do XAMPP não roda aqui, **se o phpMyAdmin acusar erro ao importar `atualizacao_14_contas_a_pagar.sql`, me mande um print da mensagem**.
 
@@ -1305,6 +1371,7 @@ Ideal: faça no celular e depois no computador.
 | **Atletas (Atualização 15)**: envio semanal do treino e do plano de prova de cada atleta (montar, aprovação do Gabriel, enviar, quem já recebeu semana a semana); faixa no Painel e selo no menu; só administrador; saiu da Jornada | ✅ **Neste MVP** (atualização 15; precisa importar o SQL) |
 | **Pacientes: indicadores modernos (Atualização 15.1)**: 4 cartões (carteira por plano, entraram no mês, renovação próxima em 30 dias com 3 faixas clicáveis, taxa de renovação do mês); o faturamento fica só no Financeiro | ✅ **Neste MVP** (atualização 15.1; sem SQL) |
 | **Jornada com 5 abas e barra limpa em Pacientes (Atualização 15.2)**: saíram as abas Renovações e Vencidos; Pacientes ganhou abas Todos/Ativos/Inativos, busca e um botão Filtros fechado, com etiquetas dos filtros ligados; cartão "Saíram no mês" | ✅ **Neste MVP** (atualização 15.2; sem SQL) |
+| **CRM mais simples (Atualização 16)**: cadastro só com nome, WhatsApp e origem; sem canal, modalidade, plano, responsável e WhatsApp pronto; cores da temperatura (azul, verde, vermelho); funil **Novo lead → Em Conversa → Proposta enviada/Negociação (contador de cobranças) → Ganhou ou Perdeu**; follow-up infinito de quem Perdeu (15, 30, 45 e depois a cada 45 dias) | ✅ **Neste MVP** (atualização 16; precisa importar o SQL) |
 | **Consultas mais claras na ficha (Atualização 14.1)**: "x de y" passa a dizer "feitas", cartão "É hoje" com **Registrar como realizada** e formulário geral recolhido | ✅ **Neste MVP** (atualização 14.1; sem SQL) |
 | Jornada, **13.3**: **Modo Babá excepcional** (paciente que precisa de mais atenção, com contatos extras escolhidos pela equipe) | ⏭️ Próxima rodada (Atualização 13.3) |
 | **Botão SOS** no app (o que o paciente faz, quem recebe, meta de resposta e aviso de que não é emergência; precisa do paciente com acesso ao app) | ⏭️ Peça à parte, a definir com o Gabriel |

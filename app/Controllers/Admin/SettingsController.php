@@ -11,7 +11,7 @@ final class SettingsController
 {
     public function index(): void
     {
-        $keys = ['whatsapp_number', 'whatsapp_message', 'birthday_message', 'lead_message', 'lead_message_followup', 'lead_message_call', 'lead_message_proposal', 'lead_message_meeting', 'warn_yellow_days', 'warn_red_days'];
+        $keys = ['whatsapp_number', 'whatsapp_message', 'birthday_message', 'warn_yellow_days', 'warn_red_days'];
         $s = [];
         foreach ($keys as $k) {
             $s[$k] = (string) Settings::get($k, '');
@@ -43,10 +43,6 @@ final class SettingsController
         Settings::set('whatsapp_number', $number);
         Settings::set('whatsapp_message', mb_substr(input('whatsapp_message'), 0, 200));
         Settings::set('birthday_message', mb_substr(input('birthday_message'), 0, 300));
-        Settings::set('lead_message', mb_substr(input('lead_message'), 0, 300));
-        foreach (array_keys(\App\Services\Leads::ACTION_MESSAGES) as $type) {
-            Settings::set(\App\Services\Leads::messageKey($type), mb_substr(input(\App\Services\Leads::messageKey($type)), 0, 300));
-        }
         Settings::set('warn_yellow_days', (string) $yellow);
         Settings::set('warn_red_days', (string) $red);
         Audit::log((int) Auth::id(), 'settings_update', 'settings');

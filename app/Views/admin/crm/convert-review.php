@@ -45,8 +45,6 @@ $parts = Payments::schedule($c['amount'], (int) $pay['installments'], $pay['firs
         <dt>Pagamento</dt>
         <dd><?= e(LeadConversion::conditionText($pay)) ?><?php if ($pay['installments'] > 1): ?> <span class="muted">· parcelas de <?= e(money((float) $parts[0]['amount'], 2, $cur)) ?></span><?php endif; ?>
             <br><span class="small muted">1ª parcela em <?= e(fmt_date($parts[0]['due_on'])) ?><?php if ($auto): ?> · cartão: cai sozinha no vencimento<?php elseif ($pay['paid_count'] > 0): ?> · já recebida<?php else: ?> · a receber<?php endif; ?></span></dd>
-        <dt>Responsável</dt>
-        <dd><?= $respName !== '' ? e($respName) : '<span class="muted">sem responsável</span>' ?></dd>
         <dt>Origem do lead</dt>
         <dd><?= $lead['source_name'] ? e($lead['source_name']) : '<span class="muted">-</span>' ?></dd>
     </dl>
@@ -56,7 +54,7 @@ $parts = Payments::schedule($c['amount'], (int) $pay['installments'], $pay['firs
         <ul>
             <li><?= $isLink ? 'O plano de ' . e(first_name($c['patient']['name'])) . ' passa a ser ' . e($plan['name']) . ' e o vencimento é renovado.' : 'O paciente é criado em Pacientes, com o plano ' . e($plan['name']) . '.' ?></li>
             <li>A venda de <?= e($value) ?> entra em Financeiro<?= $pay['installments'] > 1 ? ', com ' . (int) $pay['installments'] . ' parcelas' : '' ?>.</li>
-            <li>O lead vira "Convertido", sai das oportunidades abertas e a conversão fica na linha do tempo e nos indicadores do CRM.</li>
+            <li>O lead vira "Ganhou", sai das oportunidades abertas e a conversão fica na linha do tempo e nos indicadores do CRM.</li>
         </ul>
     </div>
 

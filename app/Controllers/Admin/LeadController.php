@@ -9,9 +9,8 @@ use App\Services\LeadConversion;
 use App\Services\Leads;
 use App\Services\Settings;
 use App\Services\PersonalData;
-use App\Services\Responsibles;
 
-/** CRM / Leads (09.1 a 09.4): lista, Funil (Kanban por etapa) e Follow-up (colunas por prazo) com indicadores, cadastro, ficha com linha do tempo, responsáveis, follow-up e listas editáveis (origens e etapas). */
+/** CRM / Leads (09.1 a 09.4, simplificado na Atualização 16): lista, Funil (Kanban por etapa) e Follow-up (colunas por prazo) com indicadores, cadastro, ficha com linha do tempo, follow-up e listas editáveis (origens e etapas). */
 final class LeadController
 {
     private const PER_PAGE = [10, 25, 50, 100];
@@ -26,12 +25,8 @@ final class LeadController
             'temp' => isset(Leads::TEMPS[$g('temp')]) ? $g('temp') : '',
             'source' => ctype_digit($g('source')) ? $g('source') : '',
             'stage' => ctype_digit($g('stage')) ? $g('stage') : '',
-            'sport' => ctype_digit($g('sport')) ? $g('sport') : '',
-            'plan' => ctype_digit($g('plan')) ? $g('plan') : '',
-            'resp' => ($g('resp') === 'none' || ctype_digit($g('resp'))) ? $g('resp') : '',
-            'task' => ($g('task') === 'none' || ctype_digit($g('task'))) ? $g('task') : '',
             'p' => isset(Leads::periods()[$g('p')]) ? $g('p') : '',
-            'f' => in_array($g('f'), ['late', 'today', 'tomorrow', 'week', 'later', 'sched', 'none', 'noresp', 'pot', 'hot', 'dnc', 'won'], true) ? $g('f') : '',
+            'f' => in_array($g('f'), ['late', 'today', 'tomorrow', 'week', 'later', 'sched', 'none', 'chase', 'hot', 'dnc', 'won'], true) ? $g('f') : '',
             'ord' => isset(Leads::sorts()[$g('ord')]) ? $g('ord') : 'new',
         ];
         $perPage = in_array((int) $g('pp'), self::PER_PAGE, true) ? (int) $g('pp') : 25;
@@ -48,12 +43,9 @@ final class LeadController
             'offset' => ($page - 1) * $perPage,
             'counts' => Leads::counts(),
             'ind' => Leads::indicators(),
-            'respChoices' => Responsibles::choices(),
             'sources' => DB::all('SELECT id, name, active FROM lead_sources ORDER BY active DESC, sort_order ASC, name ASC'),
             'stages' => Leads::allStages(),
-            'responsibles' => Responsibles::all(),
-            'sports' => DB::all('SELECT id, name FROM sports ORDER BY active DESC, name ASC'),
-            'plans' => DB::all('SELECT id, name FROM plans ORDER BY active DESC, name ASC'),
+            'chaseMax' => Leads::chaseMax(),
         ], 'admin');
     }
 
@@ -67,17 +59,15 @@ final class LeadController
             'q' => mb_substr($g('q'), 0, 80),
             'temp' => isset(Leads::TEMPS[$g('temp')]) ? $g('temp') : '',
             'source' => ctype_digit($g('source')) ? $g('source') : '',
-            'resp' => ($g('resp') === 'none' || ctype_digit($g('resp'))) ? $g('resp') : '',
-            'f' => in_array($g('f'), ['late', 'today', 'hot', 'noresp'], true) ? $g('f') : '',
+            'f' => in_array($g('f'), ['late', 'today', 'hot', 'chase'], true) ? $g('f') : '',
         ];
         $b = Leads::board($f);
         View::render('admin/crm/board', [
             'title' => 'CRM · Funil',
             'wide' => true, // o Funil usa a largura toda da tela (o conteúdo do painel normalmente tem limite)
-            'columns' => $b['columns'], 'total' => $b['total'], 'f' => $f,
+            'columns' => $b['columns'], 'total' => $b['total'], 'f' => $f, 'won' => $b['won'], 'lost' => $b['lost'],
             'counts' => Leads::counts(),
-            'ind' => Leads::indicators(),
-            'respChoices' => Responsibles::choices(),
+            'chaseMax' => Leads::chaseMax(),
             'sources' => DB::all('SELECT id, name, active FROM lead_sources ORDER BY active DESC, sort_order ASC, name ASC'),
             'moveStages' => Leads::stages(true),
         ], 'admin');
@@ -91,7 +81,6 @@ final class LeadController
         $g = fn(string $k) => isset($_GET[$k]) && is_string($_GET[$k]) ? trim($_GET[$k]) : '';
         $f = [
             'q' => mb_substr($g('q'), 0, 80),
-            'resp' => ($g('resp') === 'none' || ctype_digit($g('resp'))) ? $g('resp') : '',
             'c' => isset(Leads::FOLLOW_CHIPS[$g('c')]) ? $g('c') : '',
         ];
         $b = Leads::followBoard($f);
@@ -101,7 +90,7 @@ final class LeadController
             'columns' => $b['columns'], 'total' => $b['total'], 'f' => $f,
             'chipCounts' => Leads::followChipCounts($f),
             'attn' => Leads::attention(),
-            'respChoices' => Responsibles::choices(),
+            'chaseMax' => Leads::chaseMax(),
         ], 'admin');
     }
 
@@ -135,9 +124,6 @@ final class LeadController
         if ((int) $lead['do_not_contact'] === 1) {
             $fail('Este lead está como "Não contatar": não dá para agendar retorno.');
         }
-        if ($lead['status'] === 'lost' && !Leads::recoveryEligible($lead)) {
-            $fail('Este lead perdido não autorizou novos contatos: não dá para agendar tentativa.');
-        }
         $days = trim((string) ($_POST['days'] ?? ''));
         $date = trim((string) ($_POST['date'] ?? ''));
         if ($days === 'date' && !$ajax) {
@@ -155,7 +141,7 @@ final class LeadController
         }
         $type = isset(Leads::ACTIONS[(string) $lead['next_type']]) ? (string) $lead['next_type'] : 'followup';
         $was = $lead['next_on'] ? 'antes: ' . fmt_date($lead['next_on']) : 'antes: sem retorno';
-        Leads::schedule($lead, $nextOn, $type, $lead['next_responsible_id'] ? (int) $lead['next_responsible_id'] : null, 'Reagendado no Follow-up (' . $was . ').', (int) Auth::id());
+        Leads::schedule($lead, $nextOn, $type, null, 'Reagendado no Follow-up (' . $was . ').', (int) Auth::id());
         Audit::log((int) Auth::id(), 'lead_schedule', 'lead', $id, $lead['name'] . ' -> ' . $nextOn . ' (Follow-up)');
         $msg = first_name($lead['name']) . ': retorno reagendado para ' . fmt_date($nextOn) . '.';
         if ($ajax) {
@@ -187,10 +173,6 @@ final class LeadController
             'title' => $lead ? 'Editar lead' : 'Novo lead',
             'lead' => $lead, 'dups' => $dups,
             'sources' => Leads::sources($lead ? (int) $lead['source_id'] : null),
-            'stages' => Leads::stages(true),
-            'responsibles' => Responsibles::choices($lead ? (int) $lead['responsible_id'] : null),
-            'sports' => DB::all('SELECT id, name, active FROM sports WHERE active = 1' . ($lead && $lead['sport_id'] ? ' OR id = ' . (int) $lead['sport_id'] : '') . ' ORDER BY name ASC'),
-            'plans' => DB::all('SELECT id, name, active FROM plans WHERE active = 1' . ($lead && $lead['plan_id'] ? ' OR id = ' . (int) $lead['plan_id'] : '') . ' ORDER BY name ASC'),
             'patients' => DB::all("SELECT id, name FROM users WHERE role = 'patient' ORDER BY name ASC"),
         ], 'admin');
     }
@@ -316,14 +298,10 @@ final class LeadController
         if (!DB::val('SELECT id FROM lead_sources WHERE id = ? AND (active = 1 OR id = ?)', [$sourceId, (int) ($cur['source_id'] ?? 0)])) {
             $err[] = 'Escolha a origem do lead.';
         }
-        $channel = input('channel');
-        $channel = isset(Leads::CHANNELS[$channel]) ? $channel : null;
+        // Atualização 16: o cadastro não pergunta mais canal, modalidade, plano de interesse, responsável nem etapa.
+        // Lead novo começa sem esses dados e na primeira etapa; ao editar, o que já estava gravado é preservado.
         $exists = fn(string $sql, int $v) => $v > 0 && DB::val($sql, [$v]) ? $v : null;
-        $sport = $exists('SELECT id FROM sports WHERE id = ?', (int) ($_POST['sport_id'] ?? 0));
-        $plan = $exists('SELECT id FROM plans WHERE id = ?', (int) ($_POST['plan_id'] ?? 0));
         $ref = $exists("SELECT id FROM users WHERE id = ? AND role = 'patient'", (int) ($_POST['referred_by'] ?? 0));
-        $resp = (int) ($_POST['responsible_id'] ?? 0);
-        $resp = $resp > 0 && Responsibles::exists($resp) && (Responsibles::isActive($resp) || $resp === (int) ($cur['responsible_id'] ?? 0)) ? $resp : null;
         $entered = input('entered_on', today());
         if ($entered === '') {
             $entered = today();
@@ -333,18 +311,14 @@ final class LeadController
         }
         $temp = input('temperature');
         $temp = isset(Leads::TEMPS[$temp]) ? $temp : 'warm';
-        $stage = (int) ($_POST['stage_id'] ?? 0);
-        if (!$cur) {
-            $okStage = $stage > 0 && DB::val("SELECT id FROM lead_stages WHERE id = ? AND kind = 'open' AND active = 1", [$stage]);
-            $stage = $okStage ? $stage : Leads::firstOpenStageId();
-        }
+        $stage = $cur ? (int) $cur['stage_id'] : Leads::firstOpenStageId();
         $goal = mb_substr(input('goal'), 0, 160);
         $notes = mb_substr(input('notes'), 0, 1000);
 
         return [[
             'name' => $name, 'phone' => $phone !== '' ? mb_substr($phone, 0, 30) : null, 'email' => $email !== '' ? $email : null,
-            'instagram' => $ig !== '' ? $ig : null, 'sport_id' => $sport, 'goal' => $goal !== '' ? $goal : null, 'plan_id' => $plan,
-            'source_id' => $sourceId, 'channel' => $channel, 'referred_by' => $ref, 'responsible_id' => $resp,
+            'instagram' => $ig !== '' ? $ig : null, 'sport_id' => $cur['sport_id'] ?? null, 'goal' => $goal !== '' ? $goal : null, 'plan_id' => $cur['plan_id'] ?? null,
+            'source_id' => $sourceId, 'channel' => $cur['channel'] ?? null, 'referred_by' => $ref, 'responsible_id' => $cur['responsible_id'] ?? null,
             'temperature' => $temp, 'stage_id' => $stage, 'entered_on' => $entered, 'notes' => $notes !== '' ? $notes : null,
         ], $err];
     }
@@ -363,16 +337,15 @@ final class LeadController
             'lead' => $lead,
             'events' => Leads::timeline($id),
             'stages' => Leads::stages(true, (int) $lead['stage_id']),
-            'responsibles' => Responsibles::choices((int) $lead['responsible_id']),
-            'respTask' => Responsibles::choices((int) $lead['next_responsible_id']),
             'reasons' => Leads::lostReasons(),
             'openStages' => Leads::stages(true),
             'rec' => $lead['status'] === 'lost' ? Leads::recoveryState($lead) : null,
             'recDays' => Leads::recoveryDays(),
+            'recRepeat' => Leads::recoveryRepeat(),
+            'chase' => Leads::chaseOf($lead),
             'conv' => $lead['status'] === 'won' ? LeadConversion::forLead($id) : null,
             'fu' => Leads::followUp($lead),
             'next' => Leads::nextInfo($lead['next_on']),
-            'wa' => Leads::waUrl($lead),
         ], 'admin');
     }
 
@@ -386,7 +359,7 @@ final class LeadController
         return $lead;
     }
 
-    /** Registrar um contato (e, se quiser, agendar o próximo retorno e mudar a etapa). */
+    /** Registrar um contato (e, se quiser, agendar o próximo retorno e mudar a etapa). Em Proposta/Negociação cada contato soma 1 no contador de cobranças. */
     public function contact(int $id): void
     {
         $lead = $this->open($id);
@@ -414,8 +387,6 @@ final class LeadController
         if (mb_strlen($summary) < 3) {
             $err[] = 'Escreva um resumo do contato (o que foi falado ou combinado).';
         }
-        $channel = input('channel');
-        $channel = isset(Leads::CHANNELS[$channel]) ? $channel : null;
         $result = input('result');
         $result = isset(Leads::RESULTS[$result]) ? $result : null;
         $stage = (int) ($_POST['stage_id'] ?? 0);
@@ -425,16 +396,16 @@ final class LeadController
             redirect($back);
         }
         if ($lead['status'] === 'lost') {
-            // lead perdido: o contato é uma tentativa de reativação (segue a cadência ou encerra)
+            // lead perdido: o contato é uma tentativa do follow-up infinito (segue para a próxima ou para o follow-up)
             if ($err) {
                 $this->fail($err, $back);
             }
             Leads::logRecoveryAttempt($lead, [
-                'happened_at' => $at, 'channel' => $channel, 'result' => $result, 'summary' => $summary, 'notes' => mb_substr(input('notes'), 0, 600) ?: null,
+                'happened_at' => $at, 'result' => $result, 'summary' => $summary,
             ], input('after') === 'stop' ? 'stop' : 'cadence', (int) Auth::id());
-            Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (reativação)');
+            Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (follow-up dos perdidos)');
             $fresh = Leads::find($id);
-            flash('ok', 'Tentativa de reativação registrada' . ($fresh && $fresh['next_on'] ? '. Próxima tentativa em ' . fmt_date($fresh['next_on']) . '.' : '.'));
+            flash('ok', 'Tentativa registrada' . ($fresh && $fresh['next_on'] ? '. Próxima tentativa em ' . fmt_date($fresh['next_on']) . '.' : '. O follow-up deste lead foi parado.'));
             redirect($back);
         }
 
@@ -445,23 +416,21 @@ final class LeadController
         if ((int) $lead['do_not_contact'] === 0) {
             $nextOn = $this->readNextDate($err);
         }
-        $nextResp = (int) ($_POST['next_responsible_id'] ?? 0);
-        $nextResp = $nextResp > 0 && Responsibles::exists($nextResp) ? $nextResp : ($lead['responsible_id'] ? (int) $lead['responsible_id'] : null);
 
         if ($err) {
             $this->fail($err, $back);
         }
         Leads::logContact($lead, [
-            'happened_at' => $at, 'channel' => $channel, 'result' => $result, 'summary' => $summary,
-            'notes' => mb_substr(input('notes'), 0, 600) ?: null, 'stage_id' => $stage,
-            'next_on' => $nextOn, 'next_type' => $nextType, 'next_responsible_id' => $nextResp,
+            'happened_at' => $at, 'channel' => null, 'result' => $result, 'summary' => $summary,
+            'notes' => null, 'stage_id' => $stage,
+            'next_on' => $nextOn, 'next_type' => $nextType, 'next_responsible_id' => null,
         ], (int) Auth::id());
         Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name']);
         flash('ok', 'Contato registrado' . ($nextOn ? '. Próximo retorno em ' . fmt_date($nextOn) . '.' : '. Atenção: este lead está sem próximo retorno agendado.'));
         redirect($back);
     }
 
-    /** Agendar (ou remover) o próximo retorno sem registrar contato, escolhendo quem faz a tarefa. */
+    /** Agendar (ou remover) o próximo retorno sem registrar contato. */
     public function schedule(int $id): void
     {
         $lead = $this->open($id);
@@ -469,10 +438,6 @@ final class LeadController
         if (!in_array($lead['status'], ['open', 'lost'], true)) {
             flash('err', 'Este lead já virou paciente: não há mais retorno a agendar.');
             redirect('/admin/crm/' . $id);
-        }
-        if ($lead['status'] === 'lost' && !Leads::recoveryEligible($lead) && (int) $lead['do_not_contact'] === 0) {
-            flash('err', 'Este lead perdido não autorizou novos contatos: não dá para agendar tentativa. Marque a autorização na ficha só se ele aceitou.');
-            redirect($back);
         }
         $note = mb_substr(input('note'), 0, 600) ?: null;
         if (!empty($_POST['clear'])) {
@@ -501,83 +466,12 @@ final class LeadController
         }
         $type = input('next_type');
         $type = isset(Leads::ACTIONS[$type]) ? $type : 'followup';
-        $rid = (int) ($_POST['next_responsible_id'] ?? 0);
-        $resp = null;
-        if ($rid > 0) {
-            if (Responsibles::exists($rid) && (Responsibles::isActive($rid) || $rid === (int) $lead['next_responsible_id'])) {
-                $resp = $rid;
-            } else {
-                $err[] = 'Esse responsável não existe ou está desativado.';
-            }
-        }
         if ($err) {
             $this->fail($err, $back);
         }
-        Leads::schedule($lead, $nextOn, $type, $resp, $note, (int) Auth::id());
+        Leads::schedule($lead, $nextOn, $type, null, $note, (int) Auth::id());
         Audit::log((int) Auth::id(), 'lead_schedule', 'lead', $id, $lead['name'] . ' -> ' . $nextOn);
-        $who = $resp ? (string) DB::val('SELECT name FROM responsibles WHERE id = ?', [$resp]) : '';
-        flash('ok', 'Retorno agendado para ' . fmt_date($nextOn) . ($who !== '' ? ', tarefa de ' . $who : ', sem responsável pela tarefa') . '.');
-        redirect($back);
-    }
-
-    /** Lê e valida o responsável escolhido (0 = sem responsável). Retorna null e avisa se for inválido. */
-    private function readResponsible(string $back): ?int
-    {
-        $raw = (string) ($_POST['responsible_id'] ?? '');
-        if ($raw === '' || !ctype_digit($raw)) {
-            flash('err', 'Escolha o responsável (ou "Sem responsável").');
-            redirect($back);
-        }
-        $rid = (int) $raw;
-        if ($rid > 0 && !Responsibles::isActive($rid)) {
-            flash('err', 'Esse responsável não existe ou está desativado. Cadastre ou ative em Responsáveis.');
-            redirect($back);
-        }
-        return $rid;
-    }
-
-    /** Atribuir o responsável de UM lead (ficha). */
-    public function assignOne(int $id): void
-    {
-        $lead = $this->open($id);
-        $back = '/admin/crm/' . $id;
-        if (!in_array($lead['status'], ['open', 'lost'], true)) {
-            flash('err', 'Este lead já virou paciente: o responsável agora é o do paciente.');
-            redirect($back);
-        }
-        $rid = $this->readResponsible($back);
-        $n = Leads::assign([$id], (int) $rid, (int) Auth::id());
-        if ($n > 0) {
-            $label = $rid > 0 ? (string) DB::val('SELECT name FROM responsibles WHERE id = ?', [$rid]) : 'sem responsável';
-            Audit::log((int) Auth::id(), 'lead_assign', 'lead', $id, $lead['name'] . ' -> ' . $label);
-            flash('ok', $rid > 0 ? 'Responsável: ' . $label . '.' : 'Responsável removido.');
-        } else {
-            flash('err', 'Esse já é o responsável atual.');
-        }
-        redirect($back);
-    }
-
-    /** Atribuir o responsável de VÁRIOS leads de uma vez (lista). */
-    public function assignMany(): void
-    {
-        $back = safe_back((string) ($_POST['back'] ?? ''), '/admin/crm');
-        $ids = $_POST['ids'] ?? [];
-        $ids = is_array($ids) ? array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0))) : [];
-        if (!$ids) {
-            flash('err', 'Marque pelo menos um lead na lista.');
-            redirect($back);
-        }
-        $rid = (int) $this->readResponsible($back);
-        $n = Leads::assign($ids, $rid, (int) Auth::id());
-        $label = $rid > 0 ? (string) DB::val('SELECT name FROM responsibles WHERE id = ?', [$rid]) : 'sem responsável';
-        Audit::log((int) Auth::id(), 'lead_assign', 'responsible', $rid ?: null, count($ids) . ' lead(s) -> ' . $label);
-        if ($n === 0) {
-            flash('err', 'Nenhuma mudança: os leads marcados já estavam com ' . ($rid > 0 ? $label : 'esse status') . '.');
-        } elseif ($rid > 0) {
-            flash('ok', $n . ($n === 1 ? ' lead agora é de ' : ' leads agora são de ') . $label . '.');
-        } else {
-            flash('ok', 'Responsável removido de ' . $n . ($n === 1 ? ' lead.' : ' leads.'));
-        }
+        flash('ok', 'Retorno agendado para ' . fmt_date($nextOn) . '.');
         redirect($back);
     }
 
@@ -626,12 +520,13 @@ final class LeadController
         }
         if (!Leads::moveStage($lead, $stageId, (int) Auth::id())) {
             $final = $stageId > 0 && (int) DB::val("SELECT COUNT(*) FROM lead_stages WHERE id = ? AND kind <> 'open'", [$stageId]) > 0;
-            $fail($final ? 'Convertido e Perdido têm fluxo próprio: use "Converter em paciente" ou "Marcar como perdido".' : 'Escolha uma etapa válida do funil.');
+            $fail($final ? 'Ganhou e Perdeu têm fluxo próprio: use "Converter em paciente" ou "Marcar como perdido".' : 'Escolha uma etapa válida do funil.');
         }
         Audit::log((int) Auth::id(), 'lead_stage', 'lead', $id, $lead['name']);
         $stageName = Leads::stageName($stageId);
         if ($ajax) {
-            json_out(['ok' => true, 'stage' => $stageName, 'message' => first_name($lead['name']) . ' foi para ' . $stageName . '.']);
+            $fresh = Leads::find($id);
+            json_out(['ok' => true, 'stage' => $stageName, 'message' => first_name($lead['name']) . ' foi para ' . $stageName . '.', 'chase' => $fresh ? Leads::chaseOf($fresh) : null]);
         }
         flash('ok', 'Etapa atualizada.');
         redirect($back);
@@ -644,21 +539,6 @@ final class LeadController
             Audit::log((int) Auth::id(), 'lead_temperature', 'lead', $id, $lead['name']);
             flash('ok', 'Temperatura atualizada.');
         }
-        redirect('/admin/crm/' . $id);
-    }
-
-    public function consent(int $id): void
-    {
-        $lead = $this->open($id);
-        if ((int) $lead['do_not_contact'] === 1) {
-            flash('err', 'Este lead está como "Não contatar". Libere o contato antes de marcar a autorização.');
-            redirect('/admin/crm/' . $id);
-        }
-        Leads::setConsent($lead, !empty($_POST['on']), (int) Auth::id());
-        Audit::log((int) Auth::id(), 'lead_consent', 'lead', $id, $lead['name'] . (!empty($_POST['on']) ? ' (autorizou)' : ' (removida)'));
-        flash('ok', !empty($_POST['on'])
-            ? 'Autorização registrada.' . ($lead['status'] === 'lost' ? ' Agora este lead é elegível: use "Programar reativação".' : '')
-            : 'Autorização removida.' . ($lead['status'] === 'lost' ? ' A reativação deste lead foi cancelada.' : ''));
         redirect('/admin/crm/' . $id);
     }
 
@@ -692,7 +572,8 @@ final class LeadController
     {
         View::render('admin/crm/config', [
             'title' => 'CRM · Configurar', 'sources' => Leads::allSources(), 'stages' => Leads::allStages(),
-            'reasons' => Leads::allLostReasons(), 'recDays' => Leads::recoveryDays(), 'minDays' => Leads::MIN_RECOVERY_DAYS,
+            'reasons' => Leads::allLostReasons(), 'recDays' => Leads::recoveryDays(), 'recRepeat' => Leads::recoveryRepeat(),
+            'minDays' => Leads::MIN_RECOVERY_DAYS, 'chaseMax' => Leads::chaseMax(),
             'homeView' => Leads::homeView(),
         ], 'admin');
     }
@@ -742,14 +623,14 @@ final class LeadController
         if (DB::val('SELECT id FROM lead_stages WHERE LOWER(name) = ?', [mb_strtolower($name)])) {
             $this->fail(['Já existe uma etapa com esse nome.'], '/admin/crm/configurar');
         }
-        // Entra antes de "Convertido" e "Perdido": as etapas finais continuam no fim do funil
+        // Entra antes de "Ganhou" e "Perdeu": as etapas finais continuam no fim do funil
         $last = (int) DB::val("SELECT COALESCE(MAX(sort_order), 0) FROM lead_stages WHERE kind = 'open'");
         DB::tx(function () use ($name, $last) {
             DB::run("UPDATE lead_stages SET sort_order = sort_order + 1 WHERE kind <> 'open' AND sort_order > ?", [$last]);
             $id = DB::insert("INSERT INTO lead_stages (name, kind, sort_order, active) VALUES (?, 'open', ?, 1)", [$name, $last + 1]);
             Audit::log((int) Auth::id(), 'lead_stage_cfg', 'lead_stage', $id, 'nova: ' . $name);
         });
-        flash('ok', 'Etapa criada, antes de "Convertido".');
+        flash('ok', 'Etapa criada, antes de "Ganhou".');
         redirect('/admin/crm/configurar');
     }
 
@@ -768,21 +649,22 @@ final class LeadController
         }
         $active = empty($_POST['active']) ? 0 : 1;
         if ($row['kind'] !== 'open') {
-            $active = 1; // Convertido e Perdido são fixas
+            $active = 1; // Ganhou e Perdeu são fixas
         }
         if (!$active && (int) DB::val("SELECT COUNT(*) FROM leads WHERE stage_id = ? AND status = 'open'", [$id]) > 0) {
             $this->fail(['Há leads nesta etapa. Mova-os para outra etapa antes de desativar.'], '/admin/crm/configurar');
         }
         $order = (int) ($_POST['sort_order'] ?? $row['sort_order']);
         if ($row['kind'] === 'open') {
-            // as etapas em andamento ficam sempre antes de Convertido e Perdido
+            // as etapas em andamento ficam sempre antes de Ganhou e Perdeu
             $maxOpen = (int) DB::val("SELECT MIN(sort_order) FROM lead_stages WHERE kind <> 'open'") - 1;
             $order = max(1, min(max(1, $maxOpen), $order));
         } else {
             $order = (int) $row['sort_order'];
         }
-        $potential = $row['kind'] === 'open' && !empty($_POST['potential']) ? 1 : 0;
-        DB::run('UPDATE lead_stages SET name = ?, active = ?, sort_order = ?, potential = ? WHERE id = ?', [$name, $active, $order, $potential, $id]);
+        // "conta cobranças": a etapa mostra o contador "Cobranças: N de M" nos leads (Atualização 16). A coluna potential não é mais usada na tela.
+        $chase = $row['kind'] === 'open' && !empty($_POST['chase']) ? 1 : 0;
+        DB::run('UPDATE lead_stages SET name = ?, active = ?, sort_order = ?, chase = ? WHERE id = ?', [$name, $active, $order, $chase, $id]);
         Audit::log((int) Auth::id(), 'lead_stage_cfg', 'lead_stage', $id, $row['name'] . ' -> ' . $name . ($active ? '' : ' (desativada)'));
         flash('ok', 'Etapa salva.');
         redirect('/admin/crm/configurar');
@@ -829,7 +711,6 @@ final class LeadController
         redirect('/admin/crm/configurar');
     }
 
-    /** Dias da cadência de reativação: de 1 a 5 números, cada um de 20 a 365, separados por vírgula. */
     /** Tela que abre quando se clica em "CRM" no menu: Funil (padrão), Follow-up ou Lista. É só uma preferência de abertura; todas continuam nas abas. */
     public function saveView(): void
     {
@@ -844,6 +725,10 @@ final class LeadController
         redirect('/admin/crm/configurar');
     }
 
+    /**
+     * Follow-up dos perdidos (Perdeu): de 1 a 5 prazos em dias (de 15 a 365) depois da perda, e depois repete a cada N dias, sem parar.
+     * Também grava o limite de cobranças da etapa com contador (Proposta enviada/Negociação).
+     */
     public function saveCadence(): void
     {
         $raw = input('days');
@@ -852,18 +737,36 @@ final class LeadController
         $days = [];
         foreach ($parts as $p) {
             if (!ctype_digit($p) || (int) $p < $min || (int) $p > 365) {
-                $this->fail(['Cadência: use números de ' . $min . ' a 365, separados por vírgula (ex.: 20, 30, 45). O primeiro contato só pode acontecer a partir de ' . $min . ' dias.'], '/admin/crm/configurar');
+                $this->fail(['Follow-up: use números de ' . $min . ' a 365, separados por vírgula (ex.: 15, 30, 45). O primeiro contato só pode acontecer a partir de ' . $min . ' dias.'], '/admin/crm/configurar');
             }
             $days[] = (int) $p;
         }
         $days = array_values(array_unique($days));
         sort($days);
         if (!$days || count($days) > 5) {
-            $this->fail(['Cadência: informe de 1 a 5 prazos (ex.: 20, 30, 45).'], '/admin/crm/configurar');
+            $this->fail(['Follow-up: informe de 1 a 5 prazos (ex.: 15, 30, 45).'], '/admin/crm/configurar');
+        }
+        $repeat = trim(input('repeat'));
+        if (!ctype_digit($repeat) || (int) $repeat < $min || (int) $repeat > 365) {
+            $this->fail(['Depois do último prazo, repetir a cada quantos dias? Use um número de ' . $min . ' a 365 (ex.: 45).'], '/admin/crm/configurar');
         }
         Settings::set('lead_recovery_days', implode(',', $days));
-        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias');
-        flash('ok', 'Cadência salva: ' . implode(', ', $days) . ' dias depois da perda. Vale para as próximas tentativas.');
+        Settings::set('lead_recovery_repeat', (string) (int) $repeat);
+        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois a cada ' . (int) $repeat);
+        flash('ok', 'Follow-up salvo: ' . implode(', ', $days) . ' dias depois da perda e depois a cada ' . (int) $repeat . ' dias, sem parar. Vale para as próximas tentativas.');
+        redirect('/admin/crm/configurar');
+    }
+
+    /** Quantas cobranças até decidir na etapa com contador (Proposta enviada/Negociação). */
+    public function saveChase(): void
+    {
+        $v = trim(input('chase_max'));
+        if (!ctype_digit($v) || (int) $v < 1 || (int) $v > 10) {
+            $this->fail(['Cobranças até decidir: use um número de 1 a 10 (padrão 3).'], '/admin/crm/configurar');
+        }
+        Settings::set('lead_chase_max', (string) (int) $v);
+        Audit::log((int) Auth::id(), 'lead_chase', 'setting', null, (int) $v . ' cobranças');
+        flash('ok', 'Pronto: depois de ' . (int) $v . ' ' . ((int) $v === 1 ? 'cobrança' : 'cobranças') . ' sem resposta, o lead aparece destacado para você decidir.');
         redirect('/admin/crm/configurar');
     }
 }

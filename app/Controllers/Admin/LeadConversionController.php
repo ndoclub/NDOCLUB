@@ -10,7 +10,6 @@ use App\Services\Leads;
 use App\Services\PersonalData;
 use App\Services\Payments;
 use App\Services\Plans;
-use App\Services\Responsibles;
 
 /**
  * Converter lead em paciente (Atualização 09.2), em duas telas:
@@ -22,7 +21,7 @@ final class LeadConversionController
 {
     /** Campos que o resumo repete escondidos, para a confirmação conferir tudo de novo. */
     private const KEEP = [
-        'modo', 'ok_dup', 'patient_id', 'name', 'email', 'phone', 'goal', 'birth_date', 'joined_on', 'renewal_date', 'first_consult_on', 'plan_id', 'responsible_id',
+        'modo', 'ok_dup', 'patient_id', 'name', 'email', 'phone', 'goal', 'birth_date', 'joined_on', 'renewal_date', 'first_consult_on', 'plan_id',
         'plan_price', 'plan_currency', 'method', 'installments', 'card_brand', 'fee_pct', 'first_due', 'first_paid', 'received_brl',
     ];
 
@@ -66,7 +65,6 @@ final class LeadConversionController
             'lead' => $lead, 'mode' => $mode, 'dups' => $dups, 'outra' => $outra,
             'plans' => Plans::active(), 'plan' => $plan,
             'fees' => Payments::feeTable(),
-            'respChoices' => Responsibles::choices((int) $lead['responsible_id']),
             'patients' => DB::all("SELECT id, name, email, status FROM users WHERE role = 'patient' ORDER BY name ASC"),
             'pickPatient' => $pickPatient > 0 ? $pickPatient : (int) ($dups['patient']['id'] ?? 0),
             'defaultRenewal' => date('Y-m-d', strtotime(today() . ' +' . (int) ($plan['duration_days'] ?? 30) . ' days')),
@@ -89,12 +87,8 @@ final class LeadConversionController
             $err[] = 'Escolha o plano contratado.';
         }
         $c['plan'] = $plan;
-        $resp = (int) ($_POST['responsible_id'] ?? 0);
-        if ($resp > 0 && !Responsibles::isActive($resp)) {
-            $err[] = 'Responsável inválido ou desativado.';
-            $resp = 0;
-        }
-        $c['responsible_id'] = $resp > 0 ? $resp : null;
+        // Atualização 16: a conversão não pergunta mais o responsável pelo paciente (o paciente mantém o que já tinha)
+        $c['responsible_id'] = null;
 
         // valor contratado
         $typed = parse_money((string) ($_POST['plan_price'] ?? ''));
@@ -272,7 +266,6 @@ final class LeadConversionController
         View::render('admin/crm/convert-review', [
             'title' => 'Confirmar conversão',
             'lead' => $lead, 'c' => $c, 'keep' => $keep, 'problem' => $problem,
-            'respName' => $c['responsible_id'] ? (string) DB::val('SELECT name FROM responsibles WHERE id = ?', [$c['responsible_id']]) : '',
         ], 'admin');
     }
 }

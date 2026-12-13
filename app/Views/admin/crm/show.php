@@ -3,18 +3,16 @@ use App\Services\Leads;
 
 $id = (int) $lead['id'];
 $dnc = (int) $lead['do_not_contact'] === 1;
-$ok = (int) $lead['contact_ok'] === 1;
 $open = $lead['status'] === 'open';
 $kinds = [
     'created' => ['plus', 'Lead cadastrado'], 'contact' => ['chat', 'Contato'], 'stage' => ['flag', 'Mudou de etapa'],
-    'temperature' => ['star', 'Temperatura'], 'data' => ['pencil', 'Dados atualizados'], 'consent' => ['check', 'Autorização'], 'dnc' => ['x', 'Preferência de contato'],
+    'temperature' => ['star', 'Temperatura'], 'data' => ['pencil', 'Dados atualizados'], 'consent' => ['check', 'Autorização (antiga)'], 'dnc' => ['x', 'Preferência de contato'],
     'assign' => ['users', 'Responsável'], 'schedule' => ['calendar', 'Follow-up agendado'],
-    'lost' => ['x', 'Marcado como perdido'], 'recovery' => ['refresh', 'Reativação'], 'reopen' => ['refresh', 'Lead reaberto'], 'converted' => ['trophy', 'Convertido em paciente'],
+    'lost' => ['x', 'Perdeu'], 'recovery' => ['refresh', 'Follow-up'], 'reopen' => ['refresh', 'Lead reaberto'], 'converted' => ['trophy', 'Ganhou: virou paciente'],
 ];
 $lost = $lead['status'] === 'lost';
 $won = $lead['status'] === 'won';
 $elig = Leads::recoveryEligible($lead);
-$canAssign = $open || $lost;
 $canSchedule = $open || ($lost && $elig);
 $curNext = $lead['next_on'] ?: '';
 $nextAct = $lead['next_type'] && isset(Leads::ACTIONS[$lead['next_type']]) ? Leads::ACTIONS[$lead['next_type']] : '';
@@ -28,34 +26,32 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
         <div class="lead-tags">
             <span class="temp temp-<?= e($lead['temperature']) ?>"><?= e(Leads::TEMPS[$lead['temperature']] ?? $lead['temperature']) ?></span>
             <span class="plan-pill"><?= e($lead['stage_name']) ?></span>
+            <?php if ($chase): ?><span class="chase<?= $chase['due'] ? ' chase-due' : '' ?>" title="<?= e($chase['hint'] !== '' ? $chase['hint'] : 'Quantas vezes você já cobrou o retorno desta proposta.') ?>"><?= e($chase['text']) ?></span><?php endif; ?>
             <?php if ($dnc): ?><span class="st st-off">Não contatar</span><?php endif; ?>
             <?php if ($lead['source_name']): ?><span class="small muted">Origem: <?= e($lead['source_name']) ?></span><?php endif; ?>
-            <?php if ($lead['responsible_name']): ?><span class="small muted">Responsável: <?= e($lead['responsible_name']) ?></span><?php elseif ($canAssign): ?><span class="fu fu-none">Sem responsável</span><?php endif; ?>
             <span class="small muted">Entrou em <?= e(fmt_date($lead['entered_on'])) ?></span>
         </div>
     </div>
     <div class="row wrap" style="gap:8px">
-        <?php if ($wa): ?><a class="btn btn-sm" href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= icon('chat', 18) ?> WhatsApp com mensagem pronta</a><?php endif; ?>
         <?php if ($lead['instagram']): ?><a class="btn btn-ghost btn-sm" href="<?= e(\App\Services\PersonalData::instagramUrl($lead['instagram'])) ?>" target="_blank" rel="noopener">Instagram</a><?php endif; ?>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/' . $id . '/editar')) ?>"><?= icon('pencil', 18) ?> Editar dados</a>
     </div>
 </div>
 
 <?php if ($dnc): ?>
-<div class="panel dnc-banner" role="status"><strong>Não contatar.</strong> Este lead pediu para não ser procurado: o botão de WhatsApp e novos retornos ficam bloqueados. Se ele mesmo escrever, você pode registrar o contato na linha do tempo.</div>
+<div class="panel dnc-banner" role="status"><strong>Não contatar.</strong> Este lead pediu para não ser procurado: novos retornos ficam bloqueados. Se ele mesmo escrever, você pode registrar o contato na linha do tempo.</div>
 <?php endif; ?>
 
 <?php if ($lost): ?>
 <div class="panel lost-banner" role="status">
-    <p style="margin:0"><strong>Lead perdido</strong> em <?= e(fmt_date($lead['lost_at'])) ?> (<?= e(Leads::agoText($lead['lost_at'])) ?>)<?= $lead['lost_reason_name'] ? ' · motivo: <strong>' . e($lead['lost_reason_name']) . '</strong>' : '' ?><?= $lead['lost_note'] ? ' · ' . e($lead['lost_note']) : '' ?><?= $lead['lost_note'] && preg_match('/[.!?…]\s*$/u', (string) $lead['lost_note']) ? '' : '.' ?> Ele não aparece mais nas oportunidades abertas.</p>
+    <p style="margin:0"><strong>Perdeu</strong> em <?= e(fmt_date($lead['lost_at'])) ?> (<?= e(Leads::agoText($lead['lost_at'])) ?>)<?= $lead['lost_reason_name'] ? ' · motivo: <strong>' . e($lead['lost_reason_name']) . '</strong>' : '' ?><?= $lead['lost_note'] ? ' · ' . e($lead['lost_note']) : '' ?><?= $lead['lost_note'] && preg_match('/[.!?…]\s*$/u', (string) $lead['lost_note']) ? '' : '.' ?> Ele não aparece mais nas oportunidades abertas, mas o follow-up continua: <?= e(implode(', ', $recDays)) ?> dias depois da perda e depois a cada <?= (int) $recRepeat ?> dias, sem parar.</p>
     <p class="small" style="margin:6px 0 0"><?php
         $stt = $rec['key'];
-        if ($stt === 'ready') { echo '<strong>Pronto para contato:</strong> tentativa ' . (int) $rec['step'] . ' de ' . (int) $rec['steps'] . ', prevista para ' . e(fmt_date($lead['next_on'])) . '.'; }
-        elseif ($stt === 'waiting') { echo '<strong>Reativação programada:</strong> tentativa ' . (int) $rec['step'] . ' de ' . (int) $rec['steps'] . ' em ' . e(fmt_date($lead['next_on'])) . '.'; }
-        elseif ($stt === 'unscheduled') { echo '<strong>Elegível, sem reativação programada.</strong> Use "Programar reativação".'; }
-        elseif ($stt === 'done') { echo '<strong>Reativação concluída</strong> (cadência de ' . count($recDays) . ' tentativas). Se quiser tentar de novo, use "Programar nova reativação".'; }
-        elseif ($stt === 'noauth') { echo '<strong>Sem autorização para novos contatos:</strong> a reativação não é programada. Marque a autorização no quadro "Contato e consentimento" só se ele aceitou.'; }
-        else { echo '<strong>Não contatar:</strong> fora da reativação.'; }
+        if ($stt === 'ready') { echo '<strong>Pronto para contato:</strong> tentativa ' . (int) $rec['attempt'] . ', prevista para ' . e(fmt_date($lead['next_on'])) . '.'; }
+        elseif ($stt === 'waiting') { echo '<strong>Follow-up programado:</strong> tentativa ' . (int) $rec['attempt'] . ' em ' . e(fmt_date($lead['next_on'])) . '.'; }
+        elseif ($stt === 'unscheduled') { echo '<strong>Sem follow-up programado.</strong> Use "Retomar follow-up".'; }
+        elseif ($stt === 'done') { echo '<strong>Follow-up parado</strong> por decisão da equipe. Se quiser voltar a procurar, use "Retomar follow-up".'; }
+        else { echo '<strong>Não contatar:</strong> fora do follow-up.'; }
     ?></p>
 </div>
 <?php elseif ($won): ?>
@@ -70,7 +66,7 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
     <a class="btn btn-sm" href="#contato"><?= icon('chat', 18) ?> <?= $lost ? 'Registrar tentativa' : 'Registrar interação' ?></a>
     <?php if ($canSchedule): ?><a class="btn btn-ghost btn-sm" href="#retorno"><?= icon('calendar', 18) ?> <?= $lost ? 'Agendar tentativa' : 'Agendar follow-up' ?></a><?php endif; ?>
     <?php if ($lost && $elig && in_array($rec['key'], ['unscheduled', 'done'], true)): ?>
-        <form method="post" action="<?= e(url('/admin/crm/' . $id . '/reativar')) ?>" style="display:inline"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('refresh', 18) ?> <?= $rec['key'] === 'done' ? 'Programar nova reativação' : 'Programar reativação' ?></button></form>
+        <form method="post" action="<?= e(url('/admin/crm/' . $id . '/reativar')) ?>" style="display:inline"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('refresh', 18) ?> Retomar follow-up</button></form>
     <?php endif; ?>
     <?php if ($lost): ?><a class="btn btn-ghost btn-sm" href="#reabrir"><?= icon('refresh', 18) ?> Reabrir lead</a><?php endif; ?>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/' . $id . '/converter')) ?>"><?= icon('trophy', 18) ?> Converter em paciente</a>
@@ -81,18 +77,15 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
     <div class="lead-main">
         <?php if (!$won): ?>
         <section class="panel" id="contato">
-            <h3><?= $lost ? 'Registrar tentativa de reativação' : 'Registrar contato' ?></h3>
-            <?php if ($lost && !$elig): ?><p class="muted small" style="margin-top:-6px">Este lead não está elegível para reativação (<?= $dnc ? 'Não contatar' : 'sem autorização para novos contatos' ?>): se ele mesmo escreveu, o contato fica registrado, sem nova tentativa.</p><?php endif; ?>
+            <h3><?= $lost ? 'Registrar tentativa de follow-up' : 'Registrar contato' ?></h3>
+            <?php if ($lost && !$elig): ?><p class="muted small" style="margin-top:-6px">Este lead está como "Não contatar": se ele mesmo escreveu, o contato fica registrado, sem nova tentativa.</p><?php endif; ?>
+            <?php if ($chase): ?><p class="muted small" style="margin-top:-6px">Cada contato registrado aqui soma uma cobrança. Agora: <strong><?= e($chase['text']) ?></strong>.<?= $chase['due'] ? ' <span class="chase-warn">' . e($chase['hint']) . '</span>' : '' ?></p><?php endif; ?>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/contato')) ?>">
                 <?= csrf_field() ?>
                 <div class="form-grid lc-grid">
                     <div class="field"><label for="happened_date">Quando</label>
                         <div class="row" style="gap:8px"><input class="input" type="date" id="happened_date" name="happened_date" max="<?= e(today()) ?>" value="<?= e(old('happened_date', today())) ?>">
                             <input class="input" type="time" id="happened_time" name="happened_time" aria-label="Hora" value="<?= e(old('happened_time', date('H:i'))) ?>"></div></div>
-                    <div class="field"><label for="c_channel">Canal</label>
-                        <?php $chSel = old('channel', (string) $lead['channel']); ?>
-                        <select id="c_channel" name="channel"><option value="">Não informado</option>
-                            <?php foreach (Leads::CHANNELS as $k => $label): ?><option value="<?= e($k) ?>"<?= $chSel === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
                     <div class="field"><label for="c_result">Resultado</label>
                         <select id="c_result" name="result"><option value="">Não informado</option>
                             <?php foreach (Leads::RESULTS as $k => $label): ?><option value="<?= e($k) ?>"<?= old('result') === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
@@ -103,18 +96,17 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                     <?php elseif ($lost && $elig): ?>
                     <div class="field"><label for="c_after">Depois desta tentativa</label>
                         <select id="c_after" name="after">
-                            <option value="cadence">Seguir a cadência</option>
-                            <option value="stop">Encerrar a reativação</option>
+                            <option value="cadence">Continuar o follow-up</option>
+                            <option value="stop">Parar o follow-up</option>
                         </select></div>
                     <?php endif; ?>
                     <div class="field full"><label for="summary">Resumo do contato</label>
                         <textarea class="input" id="summary" name="summary" maxlength="600" style="min-height:80px" placeholder="O que foi conversado ou combinado?" required><?= e(old('summary')) ?></textarea></div>
-                    <div class="field full"><label for="c_notes">Observações (opcional)</label><input class="input" id="c_notes" name="notes" maxlength="600" value="<?= e(old('notes')) ?>"></div>
                 </div>
                 <?php if ($dnc): ?>
                     <p class="hint">Lead marcado como "Não contatar": não dá para agendar novo retorno.</p>
                 <?php elseif ($lost): ?>
-                    <p class="hint">A próxima tentativa segue a cadência da reativação (<?= e(implode(', ', $recDays)) ?> dias depois da perda).</p>
+                    <p class="hint">A próxima tentativa é marcada sozinha: segue <?= e(implode(', ', $recDays)) ?> dias depois da perda e depois a cada <?= (int) $recRepeat ?> dias, sem parar.</p>
                 <?php else: ?>
                 <fieldset class="next-box">
                     <legend>Próximo retorno</legend>
@@ -126,10 +118,6 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                             <p class="hint">Se preencher a data, ela vale no lugar dos dias.</p></div>
                         <div class="field"><label for="next_type">Tipo de ação</label>
                             <select id="next_type" name="next_type"><?php $ntSel = old('next_type', 'followup'); foreach (Leads::ACTIONS as $k => $label): ?><option value="<?= e($k) ?>"<?= $ntSel === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
-                        <div class="field"><label for="next_responsible_id">Quem faz o retorno</label>
-                            <?php $nrSel = old('next_responsible_id', (string) $lead['next_responsible_id'] ?: (string) $lead['responsible_id']); ?>
-                            <select id="next_responsible_id" name="next_responsible_id"><option value="">Ninguém definido</option>
-                                <?php foreach ($responsibles as $rp): ?><option value="<?= (int) $rp['id'] ?>"<?= $nrSel === (string) $rp['id'] ? ' selected' : '' ?>><?= e($rp['name']) ?><?= $rp['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?></select></div>
                     </div>
                 </fieldset>
                 <?php endif; ?>
@@ -140,27 +128,23 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
 
         <?php if ($canSchedule): ?>
         <section class="panel" id="retorno">
-            <h3><?= $lost ? 'Agendar tentativa de reativação' : 'Agendar follow-up' ?></h3>
+            <h3><?= $lost ? 'Agendar tentativa de follow-up' : 'Agendar follow-up' ?></h3>
             <?php if ($dnc): ?>
-                <p class="hint">Lead marcado como "Não contatar": não dá para agendar retorno. Libere o contato no quadro "Contato e consentimento" para voltar a agendar.</p>
+                <p class="hint">Lead marcado como "Não contatar": não dá para agendar retorno. Libere o contato em "Contato" para voltar a agendar.</p>
                 <?php if ($curNext): ?><p class="small muted">Retorno atual: <?= e(fmt_date($curNext)) ?>.</p><?php endif; ?>
             <?php else: ?>
-            <p class="muted small" style="margin-top:-6px">Marca o próximo retorno <strong>sem registrar um contato</strong>: escolha em quantos dias (ou a data) e quem faz a tarefa.
-                <?php if ($curNext): ?>Retorno atual: <strong><?= e(fmt_date($curNext)) ?></strong><?= $nextAct !== '' ? ' · ' . e($nextAct) : '' ?><?= $lead['next_responsible_name'] ? ' · tarefa de ' . e($lead['next_responsible_name']) : '' ?>.<?php endif; ?></p>
+            <p class="muted small" style="margin-top:-6px">Marca o próximo retorno <strong>sem registrar um contato</strong>: escolha em quantos dias (ou a data).
+                <?php if ($curNext): ?>Retorno atual: <strong><?= e(fmt_date($curNext)) ?></strong><?= $nextAct !== '' ? ' · ' . e($nextAct) : '' ?>.<?php endif; ?></p>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/retorno')) ?>">
                 <?= csrf_field() ?>
                 <div class="form-grid lc-grid">
                     <div class="field"><label for="f_days">Em quantos dias?</label>
                         <input class="input" type="number" id="f_days" name="next_days" min="0" max="365" inputmode="numeric" value="<?= e(old('next_days', $curNext ? '' : (string) $suggest)) ?>">
-                        <p class="hint"><?= $curNext ? 'Deixe em branco (e sem data) para manter ' . e(fmt_date($curNext)) . ' e só trocar a ação ou quem faz.' : 'Sugestão pela temperatura: ' . (int) $suggest . ($suggest === 1 ? ' dia' : ' dias') . '.' ?></p></div>
+                        <p class="hint"><?= $curNext ? 'Deixe em branco (e sem data) para manter ' . e(fmt_date($curNext)) . ' e só trocar a ação.' : 'Sugestão pela temperatura: ' . (int) $suggest . ($suggest === 1 ? ' dia' : ' dias') . '.' ?></p></div>
                     <div class="field"><label for="f_date">…ou escolha a data</label><input class="input" type="date" id="f_date" name="next_date" min="<?= e(today()) ?>" value="<?= e(old('next_date')) ?>">
                         <p class="hint">Se preencher a data, ela vale no lugar dos dias.</p></div>
                     <div class="field"><label for="f_type">Tipo de ação</label>
                         <select id="f_type" name="next_type"><?php $ftSel = old('next_type', $lead['next_type'] ?: 'followup'); foreach (Leads::ACTIONS as $k => $label): ?><option value="<?= e($k) ?>"<?= $ftSel === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
-                    <div class="field"><label for="f_resp">Quem faz a tarefa</label>
-                        <?php $frSel = old('next_responsible_id', (string) ($lead['next_responsible_id'] ?: $lead['responsible_id'])); ?>
-                        <select id="f_resp" name="next_responsible_id"><option value="">Ninguém definido</option>
-                            <?php foreach ($respTask as $rp): if (!$rp['active'] && (string) $rp['id'] !== $frSel) { continue; } ?><option value="<?= (int) $rp['id'] ?>"<?= $frSel === (string) $rp['id'] ? ' selected' : '' ?>><?= e($rp['name']) ?><?= $rp['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?></select></div>
                     <div class="field full"><label for="f_note">Observação (opcional)</label><input class="input" id="f_note" name="note" maxlength="600" value="<?= e(old('note')) ?>" placeholder="Ex.: pediu para falar depois do treino"></div>
                 </div>
                 <div class="form-actions">
@@ -207,22 +191,26 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
             <p class="lead-fu"><span class="st st-ok">Virou paciente</span></p>
             <p class="small muted" style="margin:0">Em <?= e(fmt_datetime($lead['converted_at'])) ?>. O acompanhamento agora é feito na ficha do paciente.</p>
             <?php else: ?>
-            <p class="lead-next-lbl"><?= $lost ? 'Reativação' : 'Follow-up' ?></p>
-            <?php $recCls = ['ready' => 'fu-today', 'waiting' => 'fu-scheduled', 'unscheduled' => 'fu-none', 'done' => 'fu-dnc', 'noauth' => 'fu-none', 'dnc' => 'fu-dnc']; ?>
+            <p class="lead-next-lbl"><?= $lost ? 'Follow-up dos perdidos' : 'Follow-up' ?></p>
+            <?php $recCls = ['ready' => 'fu-today', 'waiting' => 'fu-scheduled', 'unscheduled' => 'fu-none', 'done' => 'fu-dnc', 'dnc' => 'fu-dnc']; ?>
             <p class="lead-fu"><?php if ($fu['state'] === 'dnc'): ?><span class="st st-off">Não contatar</span><?php elseif ($lost): ?><span class="fu fu-big <?= e($recCls[$rec['key']] ?? 'fu-none') ?>"><?= e($rec['label']) ?></span><?php else: ?><span class="fu fu-big fu-<?= e($fu['state']) ?>"><?= e($fu['label']) ?></span><?php endif; ?></p>
             <?php if ($lost && in_array($rec['key'], ['ready', 'waiting'], true) && $lead['next_on']): ?>
                 <p class="lead-fu-line"><strong class="nx nx-<?= e($rec['key'] === 'ready' ? 'today' : $fu['cls']) ?>"><?= e($rec['key'] === 'ready' && $fu['state'] !== 'today' ? 'pronto desde ' . substr(fmt_date($lead['next_on']), 0, 5) : $fu['text']) ?></strong> <span class="muted">· <?= e(fmt_date($lead['next_on'])) ?></span></p>
-                <p class="small muted" style="margin:0">Tentativa <?= (int) $rec['step'] ?> de <?= (int) $rec['steps'] ?> · Tarefa de: <?= $lead['next_responsible_name'] ? e($lead['next_responsible_name']) : 'ninguém definido' ?></p>
+                <p class="small muted" style="margin:0">Tentativa <?= (int) $rec['attempt'] ?></p>
             <?php elseif ($lost): ?>
-                <p class="muted small" style="margin:0"><?= $rec['key'] === 'done' ? 'A cadência de reativação terminou. Use "Programar nova reativação" se quiser tentar de novo.' : ($rec['key'] === 'unscheduled' ? 'Ele autorizou novos contatos, mas ainda não há tentativa programada. Use "Programar reativação".' : ($rec['key'] === 'noauth' ? 'Sem autorização para novos contatos: não há reativação programada.' : 'Está como "Não contatar": fora da reativação.')) ?></p>
+                <p class="muted small" style="margin:0"><?= $rec['key'] === 'done' ? 'O follow-up foi parado. Use "Retomar follow-up" se quiser voltar a procurar.' : ($rec['key'] === 'unscheduled' ? 'Ainda não há tentativa programada. Use "Retomar follow-up".' : 'Está como "Não contatar": fora do follow-up.') ?></p>
             <?php elseif (in_array($fu['state'], ['late', 'today', 'scheduled'], true)): ?>
                 <p class="lead-fu-line"><strong class="nx nx-<?= e($fu['cls']) ?>"><?= e($fu['text']) ?></strong> <span class="muted">· <?= e(fmt_date($lead['next_on'])) ?></span></p>
-                <p class="small muted" style="margin:0">Ação: <?= $nextAct !== '' ? e($nextAct) : 'retomar contato' ?> · Tarefa de: <?= $lead['next_responsible_name'] ? e($lead['next_responsible_name']) : 'ninguém definido' ?></p>
+                <p class="small muted" style="margin:0">Ação: <?= $nextAct !== '' ? e($nextAct) : 'retomar contato' ?></p>
             <?php elseif ($fu['state'] === 'none'): ?>
                 <p class="muted small" style="margin:0">Nenhum retorno marcado. Registre um contato ou use "Agendar follow-up" para definir o próximo.</p>
             <?php else: ?>
                 <p class="muted small" style="margin:0">Novos retornos ficam bloqueados enquanto o lead estiver como "Não contatar".</p>
             <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($chase): ?>
+            <p class="chase-line" style="margin:8px 0 0"><span class="chase<?= $chase['due'] ? ' chase-due' : '' ?>"><?= e($chase['text']) ?></span></p>
+            <?php if ($chase['due']): ?><p class="small chase-warn" style="margin:6px 0 0"><?= e($chase['hint']) ?> <a href="<?= e(url('/admin/crm/' . $id . '?perder=1#perder')) ?>">Marcar como Perdeu</a> ou <a href="<?= e(url('/admin/crm/' . $id . '/converter')) ?>">Converter em paciente</a>.</p><?php endif; ?>
             <?php endif; ?>
             <p class="small muted" style="margin:8px 0 0">Último contato: <?= $lead['last_contact_at'] ? e(fmt_datetime($lead['last_contact_at'])) . ' (' . e(Leads::agoText($lead['last_contact_at'])) . ')' : 'nenhum ainda' ?></p>
 
@@ -244,20 +232,6 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                 </div>
             </form>
             <?php endif; ?>
-            <?php if ($canAssign): $activeResp = array_filter($responsibles, fn($x) => $x['active']); ?>
-            <form class="side-form" method="post" action="<?= e(url('/admin/crm/' . $id . '/responsavel')) ?>">
-                <?= csrf_field() ?>
-                <label for="s_resp">Responsável pelo lead</label>
-                <div class="row" style="gap:8px">
-                    <select id="s_resp" name="responsible_id">
-                        <option value="0"<?= $lead['responsible_id'] ? '' : ' selected' ?>>Sem responsável</option>
-                        <?php foreach ($responsibles as $rp): if (!$rp['active'] && (int) $rp['id'] !== (int) $lead['responsible_id']) { continue; } ?><option value="<?= (int) $rp['id'] ?>"<?= (int) $rp['id'] === (int) $lead['responsible_id'] ? ' selected' : '' ?>><?= e($rp['name']) ?><?= $rp['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?>
-                    </select>
-                    <button class="btn btn-ghost btn-sm" type="submit">Atribuir</button>
-                </div>
-                <?php if (!$activeResp): ?><p class="hint" style="margin:6px 0 0">Nenhum responsável cadastrado. <a href="<?= e(url('/admin/responsaveis/novo')) ?>">Cadastre o Gabriel e o Comercial</a> para poder atribuir.</p><?php endif; ?>
-            </form>
-            <?php endif; ?>
         </section>
 
         <section class="panel">
@@ -266,13 +240,9 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                 <dt>WhatsApp</dt><dd><?= $lead['phone'] ? e($lead['phone']) : '<span class="muted">-</span>' ?></dd>
                 <dt>E-mail</dt><dd><?= $lead['email'] ? e($lead['email']) : '<span class="muted">-</span>' ?></dd>
                 <dt>Instagram</dt><dd><?= $lead['instagram'] ? '<a href="' . e(\App\Services\PersonalData::instagramUrl($lead['instagram'])) . '" target="_blank" rel="noopener">@' . e($lead['instagram']) . '</a>' : '<span class="muted">-</span>' ?></dd>
-                <dt>Modalidade</dt><dd><?= $lead['sport_name'] ? e($lead['sport_name']) : '<span class="muted">-</span>' ?></dd>
-                <dt>Plano de interesse</dt><dd><?= $lead['plan_name'] ? e($lead['plan_name']) : '<span class="muted">-</span>' ?></dd>
                 <dt>Objetivo</dt><dd><?= $lead['goal'] ? e($lead['goal']) : '<span class="muted">-</span>' ?></dd>
                 <dt>Origem</dt><dd><?= $lead['source_name'] ? e($lead['source_name']) : '<span class="muted">-</span>' ?></dd>
-                <dt>Canal</dt><dd><?= $lead['channel'] && isset(Leads::CHANNELS[$lead['channel']]) ? e(Leads::CHANNELS[$lead['channel']]) : '<span class="muted">-</span>' ?></dd>
                 <?php if ($lead['referred_by']): ?><dt>Indicado por</dt><dd><a href="<?= e(url('/admin/pacientes/' . (int) $lead['referred_by'])) ?>"><?= e((string) $lead['referred_name']) ?></a></dd><?php endif; ?>
-                <dt>Responsável</dt><dd><?= $lead['responsible_name'] ? e($lead['responsible_name']) : '<span class="muted">-</span>' ?></dd>
                 <dt>Cadastrado por</dt><dd><?= $lead['created_name'] ? e($lead['created_name']) : '<span class="muted">-</span>' ?></dd>
             </dl>
             <?php if ($lead['notes']): ?><p class="small" style="margin:10px 0 0"><strong>Observações:</strong> <?= nl2br(e($lead['notes'])) ?></p><?php endif; ?>
@@ -280,21 +250,8 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
 
         <?php if (!$won): ?>
         <section class="panel">
-            <h3>Contato e consentimento</h3>
-            <?php if (!$dnc): ?>
-            <form method="post" action="<?= e(url('/admin/crm/' . $id . '/autorizacao')) ?>" class="side-form first">
-                <?= csrf_field() ?>
-                <?php if ($ok): ?>
-                    <p class="small" style="margin:0 0 8px"><span class="st st-ok">Autorizou novos contatos</span> <span class="muted">em <?= e(fmt_date($lead['contact_ok_at'])) ?></span></p>
-                    <button class="btn btn-ghost btn-sm" type="submit">Remover autorização</button>
-                <?php else: ?>
-                    <input type="hidden" name="on" value="1">
-                    <p class="small muted" style="margin:0 0 8px">Marque só se o lead disse que aceita receber novos contatos. Isso será usado na reativação.</p>
-                    <button class="btn btn-ghost btn-sm" type="submit">Marcar: autorizou novos contatos</button>
-                <?php endif; ?>
-            </form>
-            <?php endif; ?>
-            <form method="post" action="<?= e(url('/admin/crm/' . $id . '/nao-contatar')) ?>" class="side-form"<?= $dnc ? '' : ' data-confirm="Marcar como Não contatar? O retorno agendado será cancelado e o botão de WhatsApp fica bloqueado."' ?>>
+            <h3>Contato</h3>
+            <form method="post" action="<?= e(url('/admin/crm/' . $id . '/nao-contatar')) ?>" class="side-form first"<?= $dnc ? '' : ' data-confirm="Marcar como Não contatar? O retorno agendado será cancelado e este lead sai do follow-up."' ?>>
                 <?= csrf_field() ?>
                 <?php if ($dnc): ?><button class="btn btn-ghost btn-sm" type="submit">Liberar contato novamente</button>
                 <?php else: ?><input type="hidden" name="on" value="1"><button class="btn btn-ghost btn-sm" type="submit">Marcar como "Não contatar"</button><?php endif; ?>
@@ -304,12 +261,12 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
 
         <?php if ($open): ?>
         <section class="panel" id="perder">
-            <h3>Marcar como perdido</h3>
+            <h3>Marcar como Perdeu</h3>
             <details class="lead-more"<?= isset($_GET['perder']) ? ' open' : '' ?>>
                 <summary>Registrar a perda deste lead</summary>
                 <form method="post" action="<?= e(url('/admin/crm/' . $id . '/perder')) ?>" class="side-form first" style="padding-top:8px">
                     <?= csrf_field() ?>
-                    <p class="muted small" style="margin:0 0 8px">O lead sai das oportunidades abertas e passa para a tela Reativação. Dá para reabrir depois.</p>
+                    <p class="muted small" style="margin:0 0 8px">O lead sai das oportunidades abertas e fica na coluna Perdeu, com follow-up programado (<?= e(implode(', ', $recDays)) ?> dias e depois a cada <?= (int) $recRepeat ?> dias). Dá para reabrir depois.</p>
                     <label for="l_reason">Motivo da perda</label>
                     <select id="l_reason" name="reason_id" required style="width:100%;margin-bottom:8px">
                         <option value="">Escolha o motivo…</option>
@@ -317,10 +274,8 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                     </select>
                     <label for="l_note">Observação (opcional)</label>
                     <input class="input" id="l_note" name="note" maxlength="300" style="margin-bottom:8px">
-                    <?php if (!$dnc): ?>
-                    <label class="checkbox small mb"><input type="checkbox" name="contact_ok" value="1"<?= $ok ? ' checked' : '' ?>><span>O lead aceita receber novos contatos no futuro (reativação)</span></label>
-                    <?php else: ?><p class="small muted">Está como "Não contatar": não entra na reativação.</p><?php endif; ?>
-                    <button class="btn btn-ghost btn-sm" type="submit">Marcar como perdido</button>
+                    <?php if ($dnc): ?><p class="small muted">Está como "Não contatar": não entra no follow-up.</p><?php endif; ?>
+                    <button class="btn btn-ghost btn-sm" type="submit">Marcar como Perdeu</button>
                 </form>
             </details>
         </section>

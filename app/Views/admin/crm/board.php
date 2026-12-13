@@ -1,23 +1,25 @@
 <?php
 use App\Services\Leads;
 
-/** Funil (Kanban) do CRM: os mesmos leads em aberto da Lista, em colunas por etapa. */
+/**
+ * Funil (Kanban) do CRM: os mesmos leads em aberto da Lista, em colunas por etapa (Novo lead → Em Conversa → Proposta enviada/Negociação),
+ * e no fim as duas colunas finais, só de consulta: Ganhou (virou paciente) e Perdeu (follow-up infinito). Atualização 16.
+ */
 $link = function (array $over = []) use ($f) {
     $m = array_filter(array_merge($f, $over), fn($v) => $v !== '' && $v !== null);
     return url('/admin/crm/quadro') . ($m ? '?' . http_build_query($m) : '');
 };
-$hasFilters = $f['q'] !== '' || $f['temp'] !== '' || $f['source'] !== '' || $f['resp'] !== '' || $f['f'] !== '';
-$mny = fn(float $v, string $cur = 'BRL') => money($v, fmod($v, 1.0) == 0.0 ? 0 : 2, $cur);
+$hasFilters = $f['q'] !== '' || $f['temp'] !== '' || $f['source'] !== '' || $f['f'] !== '';
 $quick = [
     '' => ['Em aberto', $counts['open']], 'late' => ['Retorno atrasado', $counts['late']], 'today' => ['Retorno hoje', $counts['today']],
-    'hot' => ['Quentes', $counts['hot']], 'noresp' => ['Sem responsável', $counts['noresp']],
+    'hot' => ['Quentes', $counts['hot']], 'chase' => ['Hora de decidir', $counts['chase']],
 ];
 $backHere = current_path();
 ?>
 <div class="page-head ppage-head">
     <div>
         <h2>CRM</h2>
-        <p class="muted small" style="margin:4px 0 0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora. Para ver por prazo de retorno, use a aba Follow-up.</p>
+        <p class="muted small" style="margin:4px 0 0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou Perdeu (o follow-up continua). Para ver por prazo de retorno, use a aba Follow-up.</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>
@@ -41,12 +43,6 @@ $backHere = current_path();
             <option value="">Origem</option>
             <?php foreach ($sources as $s): ?><option value="<?= (int) $s['id'] ?>"<?= $f['source'] === (string) $s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?><?= $s['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?>
         </select>
-        <label class="sr-only" for="resp">Responsável</label>
-        <select id="resp" name="resp" data-autosubmit>
-            <option value="">Responsável</option>
-            <option value="none"<?= $f['resp'] === 'none' ? ' selected' : '' ?>>Sem responsável</option>
-            <?php foreach ($respChoices as $rp): ?><option value="<?= (int) $rp['id'] ?>"<?= $f['resp'] === (string) $rp['id'] ? ' selected' : '' ?>><?= e($rp['name']) ?><?= $rp['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?>
-        </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
 </form>
@@ -60,8 +56,6 @@ $backHere = current_path();
 <div class="kb-bar">
     <p class="kb-sum small muted">
         <strong class="kb-sum-n"><?= (int) $total ?></strong> <?= $total === 1 ? 'lead no funil' : 'leads no funil' ?><?= $hasFilters ? ' (com os filtros)' : '' ?>
-        · <a href="<?= e(url('/admin/crm?f=pot')) ?>" title="Soma do valor do plano de interesse dos leads nas etapas marcadas em Configurar">Receita potencial em negociação: <strong data-pot-total data-total="<?= e((string) $ind['potential']) ?>"><?= e($mny($ind['potential'])) ?></strong></a>
-        <span data-pot-unpriced-wrap<?= $ind['unpriced'] > 0 ? '' : ' hidden' ?>> · <span data-pot-unpriced data-n="<?= (int) $ind['unpriced'] ?>"><?= (int) $ind['unpriced'] ?></span> sem plano de interesse (fora da soma)</span>
     </p>
     <?php /* só aparece (via JavaScript) quando as colunas não cabem na tela: evita arrastar a barra de rolagem */ ?>
     <div class="kb-nav" data-board-nav hidden>
@@ -75,25 +69,26 @@ $backHere = current_path();
 <?php else: ?>
 <div class="kboard" data-board data-csrf="<?= e(csrf_token()) ?>" role="list" aria-label="Funil de leads por etapa">
     <?php foreach ($columns as $col): $st = $col['stage']; $sid = (int) $st['id']; ?>
-    <section class="kcol" role="listitem" data-stage="<?= $sid ?>" data-name="<?= e($st['name']) ?>" data-active="<?= (int) $st['active'] ?>" aria-labelledby="kh<?= $sid ?>">
+    <section class="kcol" role="listitem" data-stage="<?= $sid ?>" data-name="<?= e($st['name']) ?>" data-active="<?= (int) $st['active'] ?>"<?= !empty($col['chase']) ? ' data-chase-col' : '' ?> aria-labelledby="kh<?= $sid ?>">
         <header class="kcol-h">
             <h3 id="kh<?= $sid ?>"><?= e($st['name']) ?><?= (int) $st['active'] ? '' : ' <span class="small muted">(desativada)</span>' ?></h3>
             <span class="kcol-n" data-count-wrap title="<?= (int) $col['total'] ?> <?= (int) $col['total'] === 1 ? 'lead' : 'leads' ?> nesta etapa"><span data-count><?= (int) $col['total'] ?></span> <span data-unit><?= (int) $col['total'] === 1 ? 'lead' : 'leads' ?></span></span>
         </header>
-        <?php if (!empty($st['potential'])): ?>
-            <p class="kcol-sum small" data-sum="<?= e((string) $col['potential']) ?>" data-unpriced="<?= (int) $col['unpriced'] ?>" title="Soma do plano de interesse dos leads desta coluna (etapa marcada como receita potencial)"><?= e($mny($col['potential'])) ?><?= $col['unpriced'] > 0 ? ' · ' . (int) $col['unpriced'] . ' sem plano' : '' ?></p>
+        <?php if (!empty($col['chase'])): ?>
+            <p class="kcol-sum small">Cobre o retorno até <?= (int) $chaseMax ?> <?= $chaseMax === 1 ? 'vez' : 'vezes' ?>; depois, decida: Ganhou ou Perdeu.</p>
         <?php endif; ?>
         <div class="kcol-body">
-            <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r); $wa = Leads::waUrl($r);
-                $int = implode(' · ', array_filter([$r['sport_name'], $r['plan_name']])); ?>
-            <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>" data-price="<?= $r['plan_price'] !== null ? e((string) (float) $r['plan_price']) : '' ?>">
+            <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r);
+                $ch = !empty($col['chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
+            <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
                     <span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span>
                 </div>
-                <?php if ($int !== '' || $r['source_name']): ?>
-                <p class="kc-meta small muted"><?= e(implode(' · ', array_filter([$int, $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?></p>
+                <?php if ($r['source_name']): ?>
+                <p class="kc-meta small muted">via <?= e($r['source_name']) ?></p>
                 <?php endif; ?>
+                <?php if ($ch): ?><p class="kc-chase"><span class="chase<?= $ch['due'] ? ' chase-due' : '' ?>" data-chase title="<?= e($ch['hint'] !== '' ? $ch['hint'] : 'Quantas vezes você já cobrou o retorno desta proposta.') ?>"><?= e($ch['text']) ?></span></p><?php endif; ?>
                 <p class="kc-fu">
                     <?php if ($fu['state'] === 'dnc'): ?><span class="fu fu-dnc">Não contatar</span>
                     <?php elseif ($fu['state'] === 'none'): ?><span class="fu fu-none">Sem retorno programado</span>
@@ -101,10 +96,7 @@ $backHere = current_path();
                         <span class="small muted"><?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span><?php endif; ?>
                 </p>
                 <div class="kc-foot">
-                    <?php if ($r['responsible_name']): ?><span class="resp" title="Responsável: <?= e($r['responsible_name']) ?>"><span class="ini ini-sm" aria-hidden="true"><?= e(initials($r['responsible_name'])) ?></span><span class="sr-only">Responsável: <?= e($r['responsible_name']) ?></span></span>
-                    <?php else: ?><span class="kc-nores small" title="Ninguém é dono do retorno deste lead">Sem responsável</span><?php endif; ?>
                     <span class="small muted kc-last"><?= $r['last_contact_at'] ? 'Contato ' . e(Leads::agoText($r['last_contact_at'])) : 'Nunca contatado' ?></span>
-                    <?php if ($wa): ?><a class="ra kc-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Abrir o WhatsApp com a mensagem pronta" aria-label="WhatsApp de <?= e($r['name']) ?>"><?= icon('chat', 18) ?></a><?php endif; ?>
                 </div>
                 <form class="kc-move" method="post" action="<?= e(url('/admin/crm/' . $id . '/etapa')) ?>">
                     <?= csrf_field() ?>
@@ -114,8 +106,8 @@ $backHere = current_path();
                         <option value="">Mover para…</option>
                         <?php foreach ($moveStages as $ms): if ((int) $ms['id'] === $sid) { continue; } ?><option value="<?= (int) $ms['id'] ?>"><?= e($ms['name']) ?></option><?php endforeach; ?>
                         <optgroup label="Finalizar">
-                            <option value="won">Converter em paciente…</option>
-                            <option value="lost">Marcar como perdido…</option>
+                            <option value="won">Ganhou: converter em paciente…</option>
+                            <option value="lost">Perdeu: marcar como perdido…</option>
                         </optgroup>
                     </select>
                     <button class="btn btn-ghost btn-sm" type="submit">Mover</button>
@@ -124,15 +116,57 @@ $backHere = current_path();
             <?php endforeach; ?>
             <p class="kcol-empty small muted"<?= $col['cards'] ? ' hidden' : '' ?> data-empty>Nenhum lead nesta etapa.<?= $hasFilters ? '' : ' Arraste um cartão para cá.' ?></p>
             <?php if ($col['more'] > 0): ?>
-            <a class="kcol-more small" href="<?= e(url('/admin/crm?stage=' . $sid . ($f['q'] !== '' ? '&q=' . urlencode($f['q']) : '') . ($f['temp'] !== '' ? '&temp=' . urlencode($f['temp']) : '') . ($f['source'] !== '' ? '&source=' . urlencode($f['source']) : '') . ($f['resp'] !== '' ? '&resp=' . urlencode($f['resp']) : '') . ($f['f'] !== '' ? '&f=' . urlencode($f['f']) : ''))) ?>">+ <?= (int) $col['more'] ?> <?= $col['more'] === 1 ? 'lead' : 'leads' ?> na Lista</a>
+            <a class="kcol-more small" href="<?= e(url('/admin/crm?stage=' . $sid . ($f['q'] !== '' ? '&q=' . urlencode($f['q']) : '') . ($f['temp'] !== '' ? '&temp=' . urlencode($f['temp']) : '') . ($f['source'] !== '' ? '&source=' . urlencode($f['source']) : '') . ($f['f'] !== '' ? '&f=' . urlencode($f['f']) : ''))) ?>">+ <?= (int) $col['more'] ?> <?= $col['more'] === 1 ? 'lead' : 'leads' ?> na Lista</a>
             <?php endif; ?>
         </div>
     </section>
     <?php endforeach; ?>
-</div>
-<div class="kfinal" data-final hidden aria-hidden="true">
-    <span class="kfinal-t small">Solte aqui para finalizar:</span>
-    <div class="kfinal-zone kfinal-won" data-final-to="won"><?= icon('trophy', 20) ?> Converter em paciente</div>
-    <div class="kfinal-zone kfinal-lost" data-final-to="lost"><?= icon('flag', 20) ?> Marcar como perdido</div>
+    <section class="kcol kcol-final kcol-won" role="listitem" data-final-to="won" data-name="Ganhou" aria-labelledby="khwon">
+        <header class="kcol-h">
+            <h3 id="khwon"><?= icon('trophy', 16) ?> Ganhou</h3>
+            <span class="kcol-n" data-count-wrap><span data-count><?= (int) $won['total'] ?></span> <span data-unit><?= (int) $won['total'] === 1 ? 'lead' : 'leads' ?></span></span>
+        </header>
+        <p class="kcol-sum small">Virou paciente neste mês. Para entrar aqui, solte o cartão e conclua a conversão.</p>
+        <div class="kcol-body">
+            <?php foreach ($won['cards'] as $r): $id = (int) $r['id']; ?>
+            <article class="kcard kcard-final" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
+                <div class="kc-top">
+                    <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
+                    <span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span>
+                </div>
+                <?php if ($r['source_name']): ?><p class="kc-meta small muted">via <?= e($r['source_name']) ?></p><?php endif; ?>
+                <p class="kc-fu"><span class="fu fu-scheduled">Virou paciente em <?= e(substr(fmt_date($r['converted_at']), 0, 5)) ?></span></p>
+            </article>
+            <?php endforeach; ?>
+            <p class="kcol-empty small muted"<?= $won['cards'] ? ' hidden' : '' ?> data-empty>Ninguém virou paciente neste mês ainda.</p>
+            <a class="kcol-more small" href="<?= e(url('/admin/crm?f=won')) ?>">Ver todos os que ganhou</a>
+        </div>
+    </section>
+    <section class="kcol kcol-final kcol-lost" role="listitem" data-final-to="lost" data-name="Perdeu" aria-labelledby="khlost">
+        <header class="kcol-h">
+            <h3 id="khlost"><?= icon('flag', 16) ?> Perdeu</h3>
+            <span class="kcol-n" data-count-wrap><span data-count><?= (int) $lost['total'] ?></span> <span data-unit><?= (int) $lost['total'] === 1 ? 'lead' : 'leads' ?></span></span>
+        </header>
+        <p class="kcol-sum small">Follow-up infinito: <?= e(implode(', ', Leads::recoveryDays())) ?> dias depois da perda e depois a cada <?= (int) Leads::recoveryRepeat() ?> dias.</p>
+        <div class="kcol-body">
+            <?php foreach ($lost['cards'] as $r): $id = (int) $r['id']; $rs = Leads::recoveryState($r); ?>
+            <article class="kcard kcard-final" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
+                <div class="kc-top">
+                    <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
+                    <span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span>
+                </div>
+                <p class="kc-meta small muted"><?= e(implode(' · ', array_filter([$r['reason_name'] ? 'motivo: ' . $r['reason_name'] : '', $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?></p>
+                <p class="kc-fu">
+                    <?php if ($rs['key'] === 'dnc'): ?><span class="fu fu-dnc">Não contatar</span>
+                    <?php elseif ($rs['key'] === 'done'): ?><span class="fu fu-dnc">Follow-up parado</span>
+                    <?php elseif ($r['next_on']): ?><span class="fu fu-<?= $rs['key'] === 'ready' ? 'today' : 'scheduled' ?>">Tentativa <?= (int) $rs['attempt'] ?> · <?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span>
+                    <?php else: ?><span class="fu fu-none">Sem follow-up</span><?php endif; ?>
+                </p>
+            </article>
+            <?php endforeach; ?>
+            <p class="kcol-empty small muted"<?= $lost['cards'] ? ' hidden' : '' ?> data-empty>Nenhum lead perdido.</p>
+            <a class="kcol-more small" href="<?= e(url('/admin/crm/reativacao')) ?>"><?= $lost['more'] > 0 ? '+ ' . (int) $lost['more'] . ' ' . ($lost['more'] === 1 ? 'lead' : 'leads') . ' na Reativação' : 'Abrir a Reativação' ?></a>
+        </div>
+    </section>
 </div>
 <?php endif; ?>

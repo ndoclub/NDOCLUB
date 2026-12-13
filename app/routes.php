@@ -164,9 +164,9 @@ $router->get('/admin/crm/configurar', 'Admin\LeadController@config', $CRM);
 $router->post('/admin/crm/tela-inicial', 'Admin\LeadController@saveView', $CRM);
 $router->post('/admin/crm/origens', 'Admin\LeadController@addSource', $CRM);
 $router->post('/admin/crm/origens/{id}', 'Admin\LeadController@saveSource', $CRM);
-$router->post('/admin/crm/responsavel', 'Admin\LeadController@assignMany', $CRM);
 $router->get('/admin/crm/reativacao', 'Admin\LeadRecoveryController@index', $CRM);
 $router->post('/admin/crm/reativacao/cadencia', 'Admin\LeadController@saveCadence', $CRM);
+$router->post('/admin/crm/cobrancas', 'Admin\LeadController@saveChase', $CRM);
 $router->post('/admin/crm/motivos', 'Admin\LeadController@addReason', $CRM);
 $router->post('/admin/crm/motivos/{id}', 'Admin\LeadController@saveReason', $CRM);
 $router->post('/admin/crm/etapas', 'Admin\LeadController@addStage', $CRM);
@@ -177,7 +177,6 @@ $router->post('/admin/crm/{id}', 'Admin\LeadController@update', $CRM);
 $router->post('/admin/crm/{id}/contato', 'Admin\LeadController@contact', $CRM);
 $router->post('/admin/crm/{id}/retorno', 'Admin\LeadController@schedule', $CRM);
 $router->post('/admin/crm/{id}/reagendar', 'Admin\LeadController@reschedule', $CRM);
-$router->post('/admin/crm/{id}/responsavel', 'Admin\LeadController@assignOne', $CRM);
 $router->get('/admin/crm/{id}/converter', 'Admin\LeadConversionController@form', $CRM);
 $router->post('/admin/crm/{id}/converter', 'Admin\LeadConversionController@submit', $CRM);
 $router->post('/admin/crm/{id}/perder', 'Admin\LeadRecoveryController@lose', $CRM);
@@ -185,7 +184,6 @@ $router->post('/admin/crm/{id}/reabrir', 'Admin\LeadRecoveryController@reopen', 
 $router->post('/admin/crm/{id}/reativar', 'Admin\LeadRecoveryController@start', $CRM);
 $router->post('/admin/crm/{id}/etapa', 'Admin\LeadController@stage', $CRM);
 $router->post('/admin/crm/{id}/temperatura', 'Admin\LeadController@temperature', $CRM);
-$router->post('/admin/crm/{id}/autorizacao', 'Admin\LeadController@consent', $CRM);
 $router->post('/admin/crm/{id}/nao-contatar', 'Admin\LeadController@doNotContact', $CRM);
 $router->post('/admin/crm/{id}/excluir', 'Admin\LeadController@destroy', $CRM);
 

@@ -266,33 +266,28 @@
     });
 
     // Funil do CRM (Kanban): arrastar o cartão para outra coluna muda a etapa do lead (o mesmo que "Mover para…" no cartão).
-    // Convertido e Perdido não são colunas: soltar na faixa "Finalizar" abre o fluxo próprio (converter / marcar como perdido).
+    // Ganhou e Perdeu (Atualização 16) são as duas últimas colunas do Funil, só de consulta: soltar o cartão numa delas abre o fluxo próprio
+    // (converter em paciente / marcar como Perdeu). Em Proposta enviada/Negociação o cartão mostra "Cobranças: N de M" e o número volta do servidor.
     // O cartão só muda de coluna depois que o servidor confirma. Sem JavaScript ficam o seletor "Mover para…" e o botão "Mover".
     // O Follow-up (09.4) usa o mesmo quadro, com colunas por PRAZO (data-follow): só "Hoje" e "Amanhã" aceitam soltar (data-drop = dias a partir de hoje),
     // e o seletor "Reagendar para…" do cartão faz o mesmo para as outras datas. Reagendar só troca a data do retorno.
-    function fmtMoney(v) {
-        var whole = Math.abs(v - Math.round(v)) < 0.005;
-        var parts = (whole ? String(Math.round(v)) : v.toFixed(2).replace('.', ',')).split(',');
-        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        return 'R$ ' + parts.join(',');
-    }
     function initBoard() {
         var board = document.querySelector('[data-board]');
         if (!board || !window.fetch) { return; }
         board.classList.add('is-js');
         var csrf = board.getAttribute('data-csrf') || '';
         var follow = board.hasAttribute('data-follow');
-        var bar = document.querySelector('[data-final]');
         var dragged = null;
         var busy = false;
 
         function columns() { return Array.prototype.slice.call(board.querySelectorAll('.kcol')); }
-        function num(el, name) { var v = parseFloat(el.getAttribute(name)); return isNaN(v) ? 0 : v; }
+        // colunas por etapa (sem as finais Ganhou e Perdeu): são as que entram no seletor "Mover para…"
+        function openColumns() { return columns().filter(function (c) { return !c.hasAttribute('data-final-to'); }); }
         function clearOver() {
             Array.prototype.forEach.call(document.querySelectorAll('.is-over'), function (el) { el.classList.remove('is-over'); });
         }
         function zoneOf(ev) {
-            return ev.target && ev.target.closest ? ev.target.closest('.kcol, [data-final-to]') : null;
+            return ev.target && ev.target.closest ? ev.target.closest('.kcol') : null;
         }
         // Onde o cartão vai cair. Se soltou na folga entre duas colunas (ou na borda do quadro), vale a coluna mais próxima:
         // ninguém precisa acertar o pixel.
@@ -357,32 +352,20 @@
             var empty = col.querySelector('[data-empty]');
             if (empty) { empty.hidden = col.querySelectorAll('.kcard').length > 0; }
         }
-        // receita potencial: só as colunas marcadas em Configurar têm a soma (.kcol-sum); o total do alto acompanha
-        function adjustSum(col, hasPrice, price, sign) {
-            var s = col.querySelector('.kcol-sum');
-            if (!s) { return false; }
-            var sum = num(s, 'data-sum') + sign * (hasPrice ? price : 0);
-            var un = Math.max(0, num(s, 'data-unpriced') + (hasPrice ? 0 : sign));
-            s.setAttribute('data-sum', String(sum));
-            s.setAttribute('data-unpriced', String(un));
-            s.textContent = fmtMoney(sum) + (un > 0 ? ' · ' + un + ' sem plano' : '');
-            return true;
-        }
-        function adjustTotal(hasPrice, price, sign) {
-            var t = document.querySelector('[data-pot-total]');
-            if (t) {
-                var v = num(t, 'data-total') + sign * (hasPrice ? price : 0);
-                t.setAttribute('data-total', String(v));
-                t.textContent = fmtMoney(v);
+        // contador de cobranças: mostra, atualiza ou tira o chip do cartão conforme a coluna em que ele caiu
+        function setChase(card, info) {
+            var wrap = card.querySelector('.kc-chase');
+            if (!info) { if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); } return; }
+            if (!wrap) {
+                wrap = document.createElement('p');
+                wrap.className = 'kc-chase';
+                card.insertBefore(wrap, card.querySelector('.kc-fu'));
             }
-            var u = document.querySelector('[data-pot-unpriced]');
-            if (u) {
-                var n = Math.max(0, num(u, 'data-n') + (hasPrice ? 0 : sign));
-                u.setAttribute('data-n', String(n));
-                u.textContent = n;
-                var wrap = u.closest('[data-pot-unpriced-wrap]');
-                if (wrap) { wrap.hidden = n === 0; }
-            }
+            var chip = wrap.querySelector('.chase');
+            if (!chip) { chip = document.createElement('span'); chip.setAttribute('data-chase', ''); wrap.appendChild(chip); }
+            chip.className = 'chase' + (info.due ? ' chase-due' : '');
+            chip.setAttribute('title', info.hint || 'Quantas vezes você já cobrou o retorno desta proposta.');
+            chip.textContent = info.text;
         }
         function rebuildSelect(card, col) {
             var sel = card.querySelector('.kc-move select');
@@ -391,7 +374,7 @@
             for (var i = sel.children.length - 1; i > 0; i--) {
                 if (sel.children[i].tagName === 'OPTION') { sel.removeChild(sel.children[i]); }
             }
-            columns().forEach(function (c) {
+            openColumns().forEach(function (c) {
                 if (c === col || c.getAttribute('data-active') === '0') { return; }
                 var o = document.createElement('option');
                 o.value = c.getAttribute('data-stage');
@@ -424,13 +407,7 @@
                     var body = target.querySelector('.kcol-body');
                     var first = body.querySelector('.kcard');
                     body.insertBefore(card, first || body.querySelector('[data-empty]'));
-                    var raw = card.getAttribute('data-price');
-                    var hasPrice = raw !== null && raw !== '';
-                    var price = hasPrice ? parseFloat(raw) : 0;
-                    var wasPot = adjustSum(from, hasPrice, price, -1);
-                    var isPot = adjustSum(target, hasPrice, price, 1);
-                    if (wasPot && !isPot) { adjustTotal(hasPrice, price, -1); }
-                    if (!wasPot && isPot) { adjustTotal(hasPrice, price, 1); }
+                    setChase(card, target.hasAttribute('data-chase-col') ? d.chase : null);
                     setCount(from, -1);
                     setCount(target, 1);
                     rebuildSelect(card, target);
@@ -480,19 +457,19 @@
         board.addEventListener('dragstart', function (ev) {
             var card = ev.target && ev.target.closest ? ev.target.closest('.kcard') : null;
             if (!card) { return; }
+            // cartões das colunas Ganhou e Perdeu só consultam: não se arrastam
+            if (card.classList.contains('kcard-final')) { ev.preventDefault(); return; }
             dragged = card;
             card.classList.add('is-dragging');
             board.classList.add('is-dragging-board');
             ev.dataTransfer.effectAllowed = 'move';
             try { ev.dataTransfer.setData('text/plain', card.getAttribute('data-lead') || ''); } catch (e) {}
-            if (bar) { bar.hidden = false; }
         });
         document.addEventListener('dragend', function () {
             if (dragged) { dragged.classList.remove('is-dragging'); }
             board.classList.remove('is-dragging-board');
             dragged = null;
             clearOver();
-            if (bar) { bar.hidden = true; }
         });
         document.addEventListener('dragover', function (ev) {
             if (!dragged) { return; }
@@ -524,7 +501,7 @@
                 reschedule(card, sel.value, null);
                 return;
             }
-            var col = columns().filter(function (c) { return c.getAttribute('data-stage') === sel.value; })[0] || null;
+            var col = openColumns().filter(function (c) { return c.getAttribute('data-stage') === sel.value; })[0] || null;
             move(card, sel.value, col);
         });
     }

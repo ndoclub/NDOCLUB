@@ -40,6 +40,8 @@
     --warn-bg: #FFF1D6;
     --bad: #C4312A;
     --bad-bg: #FBE7E5;
+    --cold: #1D56A5;
+    --cold-bg: #E3EDF9;
     --display: 'Archivo Black', 'Arial Black', Impact, sans-serif;
     --body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --cut: 12px;
@@ -1195,11 +1197,11 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
 .lf-more { grid-template-columns: 1fr; }
 @media (min-width: 720px) { .lf-more { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* temperatura: texto + tom (nunca só a cor). Vinho = quente, greige = morno, neutro = frio */
+/* temperatura: texto + cor (nunca só a cor). Atualização 16: Quente = vermelho, Morno = verde, Frio = azul */
 .temp { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
-.temp-hot { background: rgba(103, 0, 1, .11); color: var(--brand); border-color: rgba(103, 0, 1, .30); }
-.temp-warm { background: rgba(157, 137, 123, .24); color: #4A3B34; border-color: rgba(157, 137, 123, .45); }
-.temp-cold { background: var(--soft); color: var(--mute); border-color: var(--line-strong); }
+.temp-hot { background: var(--bad-bg); color: var(--bad); border-color: rgba(196, 49, 42, .45); }
+.temp-warm { background: var(--ok-bg); color: var(--ok); border-color: rgba(23, 120, 63, .40); }
+.temp-cold { background: var(--cold-bg); color: var(--cold); border-color: rgba(29, 86, 165, .40); }
 
 /* próximo retorno: vermelho só para atrasado */
 .nx { font-weight: 700; }
@@ -1220,19 +1222,18 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
 .lead-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 14px; margin: 0 0 12px; border-color: var(--line-strong); background: var(--soft); }
 .lead-alert-t { min-width: 0; }
 .lcards-biz { margin-top: -4px; }
+@media (min-width: 900px) { .lcards.lcards-biz { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .lcards-biz .pbig { font-size: clamp(20px, 1.9vw, 26px); }
 .lcards-biz .trend { white-space: normal; }
 
 /* tabela da lista (mesma base da tela Pacientes) */
 .ltable .tbl { table-layout: fixed; width: 100%; }
-.ltable col.l-who { width: 19%; }
-.ltable col.l-temp { width: 8%; }
-.ltable col.l-src { width: 10%; }
-.ltable col.l-int { width: 10%; }
-.ltable col.l-stg { width: 11%; }
-.ltable col.l-rsp { width: 7%; }
-.ltable col.l-lst { width: 9%; }
-.ltable col.l-nxt { width: 17%; }
+.ltable col.l-who { width: 25%; }
+.ltable col.l-temp { width: 9%; }
+.ltable col.l-src { width: 13%; }
+.ltable col.l-stg { width: 17%; }
+.ltable col.l-lst { width: 12%; }
+.ltable col.l-nxt { width: 19%; }
 .ltable col.l-act { width: 124px; }
 .ltable .tbl .who { min-width: 0; max-width: none; }
 .ltable .tbl .who-mail { max-width: 100%; }
@@ -1255,12 +1256,11 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
 }
 
 /* reativação (09.2): mesma tabela da lista, com as colunas dos perdidos */
-.ltable col.r-who { width: 22%; }
-.ltable col.r-why { width: 17%; }
-.ltable col.r-lost { width: 11%; }
-.ltable col.r-rsp { width: 8%; }
-.ltable col.r-state { width: 17%; }
-.ltable col.r-next { width: 17%; }
+.ltable col.r-who { width: 26%; }
+.ltable col.r-why { width: 20%; }
+.ltable col.r-lost { width: 13%; }
+.ltable col.r-state { width: 20%; }
+.ltable col.r-next { width: 21%; }
 .tbl-recovery .fu { white-space: normal; }
 @media (max-width: 1359px) { .tbl-recovery .fu { white-space: nowrap; } }
 
@@ -1370,7 +1370,7 @@ span.cfg-ord { display: inline-block; font-size: 20px; line-height: 42px; }
 @media (max-width: 639px) { .kboard { grid-auto-columns: 84vw; margin-right: -4px; } }
 .kcol { display: flex; flex-direction: column; min-width: 0; background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 10px; scroll-snap-align: start; transition: border-color .12s, background-color .12s; }
 .kcol.is-over { border-color: var(--brand); border-style: dashed; background: rgba(103, 0, 1, .06); }
-.kcol-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 8px; }
+.kcol-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 2px 4px 8px; }
 .kcol-h h3 { margin: 0; font-size: 15px; line-height: 1.25; min-width: 0; overflow-wrap: break-word; }
 .kcol-n { flex: none; min-width: 28px; padding: 2px 9px; text-align: center; white-space: nowrap; font-weight: 700; font-size: 13px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px; }
 .kcol-sum { margin: -2px 4px 8px; font-weight: 700; color: var(--brand); }
@@ -1391,8 +1391,6 @@ span.cfg-ord { display: inline-block; font-size: 20px; line-height: 42px; }
 .kc-fu { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 8px 0 0; }
 .kc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; min-height: 30px; }
 .kc-last { flex: 1 1 8em; min-width: 0; line-height: 1.3; }
-.kc-nores { flex: none; padding: 2px 9px; color: var(--mute); border: 1px dashed var(--line-strong); border-radius: 999px; font-size: 12.5px; }
-.kc-wa { flex: none; margin-left: auto; }
 .kc-move { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .kc-move select { flex: 1 1 auto; min-width: 0; min-height: 40px; font-size: 14px; color: var(--mute); }
 .kboard.is-js .kc-move button { display: none; }
@@ -1404,13 +1402,21 @@ span.cfg-ord { display: inline-block; font-size: 20px; line-height: 42px; }
     .kboard.is-js .kcard:focus-within .kc-move { display: flex; }
 }
 
-/* faixa "Finalizar": só aparece enquanto um cartão está sendo arrastado */
-.kfinal { position: fixed; left: 50%; bottom: 18px; z-index: 45; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 8px 28px rgba(60, 20, 20, .22); }
-.kfinal[hidden] { display: none; }
-.kfinal-t { color: var(--mute); font-weight: 700; }
-.kfinal-zone { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; font-weight: 700; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--soft); }
-.kfinal-won { color: var(--brand); border-color: var(--brand); }
-.kfinal-zone.is-over { background: var(--brand); color: var(--on-ink, #fff); border-style: solid; border-color: var(--brand); }
+/* colunas finais do Funil (Atualização 16): Ganhou (virou paciente) e Perdeu (follow-up infinito). Só consulta: o cartão chega aqui pelo fluxo próprio (converter / marcar como Perdeu). */
+.kcol-final { background: var(--card); border-style: dashed; border-color: var(--line-strong); }
+.kcol-won .kcol-h h3 { color: var(--ok); }
+.kcol-lost .kcol-h h3 { color: var(--bad); }
+.kcol-h h3 .i, .kcol-h h3 svg { vertical-align: -3px; }
+.kcol-final .kcol-sum { font-weight: 400; color: var(--mute); }
+.kcol-final.is-over { border-style: solid; border-color: var(--brand); background: rgba(103, 0, 1, .06); }
+.kcard-final { cursor: default; background: var(--soft); }
+.kcard-final .kc-name { font-size: 14.5px; }
+
+/* contador de cobranças (Proposta enviada/Negociação) */
+.chase { display: inline-block; padding: 2px 9px; font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--ink); background: var(--soft); border: 1px solid var(--line-strong); border-radius: 999px; white-space: nowrap; }
+.chase-due { color: var(--bad); background: var(--bad-bg); border-color: rgba(196, 49, 42, .5); }
+.chase-warn { color: var(--bad); font-weight: 600; }
+.kc-chase { margin: 6px 0 0; }
 
 /* Follow-up (09.4): o mesmo quadro, com colunas por prazo. Só Hoje e Amanhã aceitam soltar o cartão; as outras datas pelo seletor, que fica sempre visível. */
 .kboard-follow { grid-auto-columns: minmax(236px, 1fr); }

@@ -18,7 +18,7 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
         <div class="lead-tags">
             <strong><?= e($lead['name']) ?></strong>
             <span class="plan-pill"><?= e($lead['stage_name']) ?></span>
-            <?php if ($lead['status'] === 'lost'): ?><span class="st st-off">Lead perdido</span><?php endif; ?>
+            <?php if ($lead['status'] === 'lost'): ?><span class="st st-off">Perdeu</span><?php endif; ?>
             <?php if ($lead['source_name']): ?><span class="small muted">Origem: <?= e($lead['source_name']) ?></span><?php endif; ?>
         </div>
     </div>
@@ -87,16 +87,6 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
             <div class="field"><label for="first_consult_on">Dia da 1ª consulta</label><input class="input" type="date" id="first_consult_on" name="first_consult_on" min="<?= e(today()) ?>" value="<?= e($v('first_consult_on', '')) ?>">
                 <p class="hint">Se já foi combinado na venda. Vira o prazo da tarefa "1ª consulta" na Entrada (sem isso, o sistema sugere alguns dias depois). Planos Escalável não têm consulta.</p></div>
         <?php endif; ?>
-        <div class="field"><label for="responsible_id">Responsável pelo paciente</label>
-            <?php $rSel = (string) old('responsible_id', (string) ($lead['responsible_id'] ?? '')); ?>
-            <select id="responsible_id" name="responsible_id">
-                <option value="">Sem responsável</option>
-                <?php foreach ($respChoices as $rc): if (!$rc['active'] && (string) $rc['id'] !== $rSel) { continue; } ?>
-                    <option value="<?= (int) $rc['id'] ?>"<?= $rSel === (string) $rc['id'] ? ' selected' : '' ?>><?= e($rc['name']) ?><?= $rc['active'] ? '' : ' (desativada)' ?></option>
-                <?php endforeach; ?>
-            </select>
-            <p class="hint">Quem da equipe cuida deste paciente. Vem do lead.</p></div>
-
         <h3 class="sub full" style="margin:12px 0 4px">Pagamento</h3>
         <p class="muted small full" style="margin:0 0 12px">Converter lança a venda em Financeiro. O valor vem do plano; mude se o combinado foi outro. Só o admin vê.</p>
         <?php

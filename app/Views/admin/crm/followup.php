@@ -3,15 +3,14 @@ use App\Services\Leads;
 
 /**
  * Follow-up (09.4): os MESMOS leads do Funil e da Lista, em colunas por PRAZO do próximo retorno.
- * Arrastar para "Hoje" ou "Amanhã" reagenda; outras datas pelo seletor do cartão ou pela ficha. Tarefas de reativação aparecem com a etiqueta "Reativação".
+ * Arrastar para "Hoje" ou "Amanhã" reagenda; outras datas pelo seletor do cartão ou pela ficha. Tentativas dos perdidos aparecem com a etiqueta "Perdeu".
  */
 $link = function (array $over = []) use ($f) {
     $m = array_filter(array_merge($f, $over), fn($v) => $v !== '' && $v !== null);
     return url('/admin/crm/follow-up') . ($m ? '?' . http_build_query($m) : '');
 };
-$hasFilters = $f['q'] !== '' || $f['resp'] !== '' || $f['c'] !== '';
+$hasFilters = $f['q'] !== '' || $f['c'] !== '';
 $by = array_column($columns, 'total', 'key');
-$recSteps = count(Leads::recoveryDays());
 $backHere = current_path();
 $empty = [
     'late' => 'Nenhum retorno atrasado.',
@@ -47,12 +46,6 @@ $hint = [
             <label class="sr-only" for="q">Buscar</label>
             <input class="input" type="search" id="q" name="q" value="<?= e($f['q']) ?>" placeholder="Nome, WhatsApp, e-mail ou Instagram">
         </div>
-        <label class="sr-only" for="resp">Retorno de</label>
-        <select id="resp" name="resp" data-autosubmit>
-            <option value="">Retorno de</option>
-            <option value="none"<?= $f['resp'] === 'none' ? ' selected' : '' ?>>Ninguém definido</option>
-            <?php foreach ($respChoices as $rp): ?><option value="<?= (int) $rp['id'] ?>"<?= $f['resp'] === (string) $rp['id'] ? ' selected' : '' ?>><?= e($rp['name']) ?><?= $rp['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?>
-        </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
 </form>
@@ -86,20 +79,20 @@ $hint = [
         </header>
         <p class="kcol-sum kcol-hint small"><?= e($hint[$key]) ?></p>
         <div class="kcol-body">
-            <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r); $wa = Leads::waUrl($r);
+            <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r);
                 $lost = $r['status'] === 'lost';
-                $int = implode(' · ', array_filter([$r['sport_name'], $r['plan_name']]));
                 $act = $r['next_on'] ? (Leads::ACTIONS[(string) $r['next_type']] ?? '') : '';
-                $owner = $r['next_responsible_name'] ?: $r['responsible_name']; ?>
+                $ch = !$lost && !empty($r['stage_chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
             <article class="kcard<?= $lost ? ' kcard-rec' : '' ?>" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
                     <span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span>
                 </div>
                 <p class="kc-meta small muted">
-                    <?php if ($lost): ?><span class="kc-tag kc-tag-rec" title="Lead perdido que autorizou novos contatos: tentativa de reativação">Reativação · <?= min($recSteps, (int) $r['recovery_step'] + 1) ?> de <?= $recSteps ?></span> <?php endif; ?>
-                    <?= e(implode(' · ', array_filter([$lost ? ($r['lost_reason_name'] ? 'Perdido: ' . $r['lost_reason_name'] : 'Perdido') : $r['stage_name'], $int, $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?>
+                    <?php if ($lost): ?><span class="kc-tag kc-tag-rec" title="Lead que Perdeu: tentativa do follow-up infinito">Perdeu · tentativa <?= (int) $r['recovery_step'] + 1 ?></span> <?php endif; ?>
+                    <?= e(implode(' · ', array_filter([$lost ? ($r['lost_reason_name'] ? 'motivo: ' . $r['lost_reason_name'] : '') : $r['stage_name'], $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?>
                 </p>
+                <?php if ($ch): ?><p class="kc-chase"><span class="chase<?= $ch['due'] ? ' chase-due' : '' ?>" title="<?= e($ch['hint'] !== '' ? $ch['hint'] : 'Quantas vezes você já cobrou o retorno desta proposta.') ?>"><?= e($ch['text']) ?></span></p><?php endif; ?>
                 <p class="kc-fu">
                     <?php if ($fu['state'] === 'none'): ?><span class="fu fu-none">Sem retorno programado</span>
                     <?php else: ?><span class="fu fu-<?= e($fu['state']) ?>"><?= e($fu['state'] === 'today' ? 'Retorno hoje' : 'Retorno ' . $fu['text']) ?></span><?php endif; ?>
@@ -107,10 +100,7 @@ $hint = [
                     <?php if ($act !== ''): ?><span class="small kc-act" title="O que fazer neste retorno"><?= e($act) ?></span><?php endif; ?>
                 </p>
                 <div class="kc-foot">
-                    <?php if ($owner): ?><span class="resp" title="Retorno de: <?= e($owner) ?>"><span class="ini ini-sm" aria-hidden="true"><?= e(initials($owner)) ?></span><span class="sr-only">Retorno de: <?= e($owner) ?></span></span>
-                    <?php else: ?><span class="kc-nores small" title="Ninguém é dono do retorno deste lead">Sem responsável</span><?php endif; ?>
                     <span class="small muted kc-last"><?= $r['last_contact_at'] ? 'Contato ' . e(Leads::agoText($r['last_contact_at'])) : 'Nunca contatado' ?><?= ($r['last_result'] ?? '') === 'no_answer' ? ' · <strong class="kc-noans">sem resposta</strong>' : '' ?></span>
-                    <?php if ($wa): ?><a class="ra kc-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Abrir o WhatsApp com a mensagem pronta<?= $act !== '' ? ' (' . e($act) . ')' : '' ?>" aria-label="WhatsApp de <?= e($r['name']) ?>"><?= icon('chat', 18) ?></a><?php endif; ?>
                 </div>
                 <form class="kc-move" method="post" action="<?= e(url('/admin/crm/' . $id . '/reagendar')) ?>" data-ficha="<?= e(url('/admin/crm/' . $id . '#retorno')) ?>">
                     <?= csrf_field() ?>
@@ -130,7 +120,7 @@ $hint = [
                 $label = '+ ' . (int) $col['more'] . ' ' . ($col['more'] === 1 ? 'lead' : 'leads') . ' na Lista';
                 $listable = !in_array($f['c'], ['noanswer', 'never', 'recovery'], true);
                 $qs = array_filter([
-                    'f' => $key, 'q' => $f['q'], 'task' => $f['resp'], 'temp' => $f['c'] === 'hot' ? 'hot' : '',
+                    'f' => $key, 'q' => $f['q'], 'temp' => $f['c'] === 'hot' ? 'hot' : '',
                 ], fn($v) => $v !== '');
                 if ($listable): ?>
             <a class="kcol-more small" href="<?= e(url('/admin/crm?' . http_build_query($qs))) ?>"><?= e($label) ?></a>
