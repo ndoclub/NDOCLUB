@@ -1,7 +1,7 @@
 <?php partial('post', ['post' => $post, 'user' => $user, 'back' => current_path(), 'detail' => true]); ?>
 
 <section class="comments" id="comentarios">
-    <h2 class="section-title" style="padding-top:18px"><?= count($comments) ?> <?= count($comments) === 1 ? 'comentário' : 'comentários' ?></h2>
+    <h2 class="section-title u-pt-18"><?= count($comments) ?> <?= count($comments) === 1 ? 'comentário' : 'comentários' ?></h2>
     <?php foreach ($comments as $c): ?>
         <div class="comment" id="c<?= (int) $c['id'] ?>">
             <a href="<?= e(url('/u/' . $c['user_id'])) ?>" aria-label="Perfil de <?= e($c['name']) ?>"><?= avatar($c, 36) ?></a>
@@ -9,10 +9,10 @@
                 <a class="post-name" href="<?= e(url('/u/' . $c['user_id'])) ?>"><?= e($c['name']) ?><?= $c['role'] === 'admin' ? ' <span class="tag">Equipe</span>' : '' ?></a>
                 <span class="post-meta"><?= e(time_ago($c['created_at'])) ?></span>
                 <p><?= text_html($c['body']) ?></p>
-                <div class="row small" style="gap:16px">
+                <div class="row small u-gap-16">
                     <?php if ((int) $c['user_id'] !== (int) $user['id']): ?>
                         <details class="menu">
-                            <summary class="link-btn muted" style="font-weight:600">Denunciar</summary>
+                            <summary class="link-btn muted u-fw-600">Denunciar</summary>
                             <div class="menu-panel">
                                 <form method="post" action="<?= e(url('/denunciar')) ?>">
                                     <?= csrf_field() ?>
@@ -45,7 +45,7 @@
     <form method="post" action="<?= e(url('/post/' . $post['id'] . '/comentar')) ?>" class="mt">
         <?= csrf_field() ?>
         <label class="sr-only" for="cbody">Escreva um comentário</label>
-        <textarea class="input" id="cbody" name="body" maxlength="500" rows="3" placeholder="Escreva um comentário" required style="min-height:84px"></textarea>
+        <textarea class="input u-minh-84" id="cbody" name="body" maxlength="500" rows="3" placeholder="Escreva um comentário" required></textarea>
         <div class="form-actions"><button class="btn btn-sm" type="submit">Comentar</button></div>
     </form>
 </section>

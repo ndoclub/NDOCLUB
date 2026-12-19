@@ -73,9 +73,9 @@ $statusTag = function (array $r) use ($cards) {
 <div class="page-head ppage-head">
     <div>
         <h2>Pacientes</h2>
-        <p class="muted small" style="margin:4px 0 0">Gerencie sua carteira de pacientes de forma simples e eficiente.</p>
+        <p class="muted small u-m-4-0-0">Gerencie sua carteira de pacientes de forma simples e eficiente.</p>
     </div>
-    <div class="row wrap" style="gap:8px">
+    <div class="row wrap u-gap-8">
         <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/importar')) ?>">Importar planilha</a>
         <a class="btn btn-sm" href="<?= e(url('/admin/pacientes/novo')) ?>"><?= icon('plus', 18) ?> Novo paciente</a>
     </div>
@@ -87,6 +87,7 @@ $plans = $c['active']['plans'];
 $planTop = array_slice($plans, 0, 3);
 $planRest = array_slice($plans, 3);
 $planRestN = array_sum(array_column($planRest, 'count'));
+$planTotal = array_sum(array_column($planTop, 'count')) + $planRestN;
 $activeN = (int) $c['active']['value'];
 $sb = $cards['soonBands'];
 $bands = [['d7', '0–7 dias', 'hot'], ['d15', '8–15 dias', 'mid'], ['d30', '16–30 dias', 'low']];
@@ -101,8 +102,8 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
         <div class="pc-det">
             <?php if ($plans): ?>
                 <div class="pc-bar" role="img" aria-label="Pacientes por plano">
-                    <?php foreach ($planTop as $i => $pl): ?><span class="seg seg-<?= $i + 1 ?>" style="flex:<?= (int) $pl['count'] ?>"></span><?php endforeach; ?>
-                    <?php if ($planRestN > 0): ?><span class="seg seg-4" style="flex:<?= (int) $planRestN ?>"></span><?php endif; ?>
+                    <?php foreach ($planTop as $i => $pl): ?><span class="seg seg-<?= $i + 1 ?> <?= grow_class($pl['count'], $planTotal) ?>"></span><?php endforeach; ?>
+                    <?php if ($planRestN > 0): ?><span class="seg seg-4 <?= grow_class($planRestN, $planTotal) ?>"></span><?php endif; ?>
                 </div>
                 <ul class="pc-leg">
                     <?php foreach ($planTop as $i => $pl): ?>
@@ -152,7 +153,7 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
         <?php if ($rate['due'] > 0 && $c['renewal']['trend'] !== null): ?><?= $trend($c['renewal']['trend'], ' pp') ?>
         <?php else: ?><span class="trend flat"><?= $rate['due'] > 0 ? 'sem taxa do mês passado para comparar' : 'nenhum plano venceu em ' . e($monthName) . ' até agora' ?></span><?php endif; ?>
         <div class="pc-det">
-            <div class="pc-prog" role="img" aria-label="<?= $rate['pct'] === null ? 'Sem planos vencidos no mês' : (int) $rate['pct'] . '% dos planos que venceram foram renovados' ?>"><span style="width:<?= (int) ($rate['pct'] ?? 0) ?>%"></span></div>
+            <div class="pc-prog" role="img" aria-label="<?= $rate['pct'] === null ? 'Sem planos vencidos no mês' : (int) $rate['pct'] . '% dos planos que venceram foram renovados' ?>"><span class="<?= pct_class($rate['pct'] ?? 0) ?>"></span></div>
             <ul class="pc-rows">
                 <li><span>Renovaram</span><b class="num"><?= (int) $rate['renewed'] ?> de <?= (int) $rate['due'] ?></b></li>
                 <li><span>Ainda vencem no mês</span><b class="num"><?= (int) $cards['leftInMonth'] ?></b></li>

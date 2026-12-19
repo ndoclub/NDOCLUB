@@ -5,8 +5,8 @@
  */
 ?>
 <div class="field"><label for="plan_price">Valor combinado</label>
-    <div class="row" style="gap:8px">
-        <select name="plan_currency" aria-label="Moeda" style="flex:0 0 96px">
+    <div class="row u-gap-8">
+        <select class="u-flex-0-0-96" name="plan_currency" aria-label="Moeda">
             <?php foreach (currencies() as $code => $c): ?>
                 <option value="<?= e($code) ?>"<?= $currency === $code ? ' selected' : '' ?>><?= e($c[0]) ?></option>
             <?php endforeach; ?>

@@ -3,7 +3,7 @@
         <?= csrf_field() ?>
         <div class="row mb">
             <?= avatar($p, 72) ?>
-            <div class="field" style="margin:0;flex:1">
+            <div class="field u-m-0 u-flex-1">
                 <label for="avatar">Foto de perfil</label>
                 <input class="input" type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp">
             </div>
@@ -18,7 +18,7 @@
         </div>
         <div class="field">
             <label for="bio">Bio</label>
-            <textarea class="input" id="bio" name="bio" maxlength="280" style="min-height:90px"><?= e(old('bio', $p['bio'] ?? '')) ?></textarea>
+            <textarea class="input u-minh-90" id="bio" name="bio" maxlength="280"><?= e(old('bio', $p['bio'] ?? '')) ?></textarea>
             <p class="hint">Aparece para os outros membros. Até 280 caracteres.</p>
         </div>
         <button class="btn btn-block" type="submit">Salvar perfil</button>

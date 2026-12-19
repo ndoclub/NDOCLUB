@@ -2,7 +2,7 @@
 /** Tabela de aniversariantes. Recebe: $rows (de Birthdays::between, com 'wa'). Só o admin vê. */
 ?>
 <div class="tbl-wrap">
-    <table class="tbl bd-tbl" style="min-width:0">
+    <table class="tbl bd-tbl u-minw-0">
         <thead><tr><th>Paciente</th><th>Aniversário</th><th class="r">Ação</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $r):

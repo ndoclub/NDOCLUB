@@ -3,7 +3,7 @@ $isEdit = (bool) $r;
 $action = $isEdit ? '/admin/responsaveis/' . (int) $r['id'] : '/admin/responsaveis';
 ?>
 <div class="page-head"><h2><?= $isEdit ? 'Editar responsável' : 'Novo responsável' ?></h2></div>
-<form class="panel" method="post" action="<?= e(url($action)) ?>" style="max-width:520px">
+<form class="panel u-maxw-520" method="post" action="<?= e(url($action)) ?>">
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field full"><label for="name">Nome</label><input class="input" id="name" name="name" maxlength="80" value="<?= e(old('name', $r['name'] ?? '')) ?>" placeholder="Ex.: Camila" required></div>

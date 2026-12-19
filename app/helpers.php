@@ -218,14 +218,38 @@ function first_name(string $name): string
     return $parts[0] ?? $name;
 }
 
+/**
+ * Classes de medida que o CSS já tem pronta (a política de segurança do site não aceita style="" dentro do HTML).
+ * Larguras de barra: u-pct-0 ... u-pct-100. Pesos de barra dividida: u-fg-1 ... u-fg-100. Avatares: av-16 ... av-96.
+ */
+function pct_class(int|float|null $value): string
+{
+    return 'u-pct-' . max(0, min(100, (int) round((float) $value)));
+}
+
+/** Peso (1 a 100) de um pedaço de barra dividida: parte / total. */
+function grow_class(int|float $part, int|float $total): string
+{
+    $w = $total > 0 ? (int) round($part / $total * 100) : 1;
+    return 'u-fg-' . max(1, min(100, $w));
+}
+
+/** Tamanhos de avatar que existem no CSS (av-N). Outro valor usa o mais próximo. */
+const AVATAR_SIZES = [16, 20, 24, 28, 32, 34, 36, 40, 42, 44, 48, 56, 64, 72, 84, 96];
+
 /** Avatar: foto ou iniciais. */
 function avatar(array $u, int $size = 40): string
 {
-    $s = max(16, $size);
+    $s = AVATAR_SIZES[0];
+    foreach (AVATAR_SIZES as $opt) {
+        if (abs($opt - $size) < abs($s - $size)) {
+            $s = $opt;
+        }
+    }
     if (!empty($u['avatar'])) {
         return '<img class="avatar" src="' . e(url('/media/img/' . $u['avatar'])) . '" alt="" width="' . $s . '" height="' . $s . '" loading="lazy">';
     }
-    return '<span class="avatar avatar-ini" style="width:' . $s . 'px;height:' . $s . 'px;font-size:' . round($s * 0.38) . 'px" aria-hidden="true">'
+    return '<span class="avatar avatar-ini av-' . $s . '" aria-hidden="true">'
         . e(initials((string) ($u['name'] ?? '?'))) . '</span>';
 }
 

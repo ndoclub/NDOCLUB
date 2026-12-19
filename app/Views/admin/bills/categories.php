@@ -7,7 +7,7 @@ $sens = fn($c) => (int) $c['restricted'] === 1;
 </div>
 <p class="muted small">As categorias organizam as contas. <strong>Restrita</strong> esconde a categoria de quem não tiver permissão (hoje só o administrador usa o Contas a pagar, então todos veem; quando a equipe ganhar acesso, as restritas, como "Equipe e PJs", continuam só para quem puder). Categorias não são apagadas: desative para esconder da lista de escolha. As contas antigas continuam normais.</p>
 
-<div class="panel" style="max-width:720px">
+<div class="panel u-maxw-720">
     <?php foreach ($categories as $c): ?>
         <form class="bill-cat" method="post" action="<?= e(url('/admin/contas/categorias/' . (int) $c['id'])) ?>">
             <?= csrf_field() ?>
@@ -20,7 +20,7 @@ $sens = fn($c) => (int) $c['restricted'] === 1;
     <?php endforeach; ?>
 </div>
 
-<form class="panel" method="post" action="<?= e(url('/admin/contas/categorias')) ?>" style="max-width:720px">
+<form class="panel u-maxw-720" method="post" action="<?= e(url('/admin/contas/categorias')) ?>">
     <?= csrf_field() ?>
     <h3 class="sub">Nova categoria</h3>
     <div class="form-grid">

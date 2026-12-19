@@ -13,7 +13,7 @@ $frase = function (array $s): string {
 
 <?php if ($edit): ?>
     <p class="muted small">Muda a descrição, a categoria, quem recebe, o valor e a observação das <strong>contas em aberto que ainda vão vencer</strong> (de hoje em diante). O que já venceu ou já foi pago não muda. O dia do mês e o início não mudam aqui: se precisar, encerre esta repetição e crie outra em "Nova conta".</p>
-    <form class="panel" method="post" action="<?= e(url($base . '/repeticoes/' . (int) $edit['id'])) ?>" style="max-width:640px">
+    <form class="panel u-maxw-640" method="post" action="<?= e(url($base . '/repeticoes/' . (int) $edit['id'])) ?>">
         <?= csrf_field() ?>
         <div class="form-grid">
             <div class="field full"><label for="description">O que é</label><input class="input" id="description" name="description" maxlength="120" value="<?= e(old('description', $edit['description'])) ?>" required></div>
@@ -25,7 +25,7 @@ $frase = function (array $s): string {
                 </select></div>
             <div class="field"><label for="payee">Quem recebe (opcional)</label><input class="input" id="payee" name="payee" maxlength="120" value="<?= e(old('payee', $edit['payee'] ?? '')) ?>"></div>
             <div class="field"><label for="amount">Valor (R$)</label><input class="input" id="amount" name="amount" inputmode="decimal" value="<?= e(old('amount', number_format((float) $edit['amount'], 2, ',', ''))) ?>" required></div>
-            <div class="field"><label>Quando</label><p class="small muted" style="margin:8px 0 0"><?= e($frase($edit)) ?></p></div>
+            <div class="field"><label>Quando</label><p class="small muted u-m-8-0-0"><?= e($frase($edit)) ?></p></div>
             <div class="field full"><label for="notes">Observação (opcional)</label><input class="input" id="notes" name="notes" maxlength="300" value="<?= e(old('notes', $edit['notes'] ?? '')) ?>"></div>
         </div>
         <div class="form-actions">

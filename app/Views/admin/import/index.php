@@ -22,7 +22,7 @@ $listBox = function (string $title, array $items, string $empty) {
 <div class="panel imp-pending">
     <h3>Você tem uma prévia esperando</h3>
     <p class="small">Arquivo <strong><?= e($pending['file']) ?></strong> (<?= (int) $pending['count'] ?> <?= $pending['count'] === 1 ? 'linha' : 'linhas' ?>). Nada foi salvo ainda.</p>
-    <div class="form-actions" style="margin-top:0">
+    <div class="form-actions u-mt-0">
         <a class="btn btn-sm" href="<?= e(url('/admin/importar/previa')) ?>">Ver a prévia</a>
         <form class="inline-form" method="post" action="<?= e(url('/admin/importar/descartar')) ?>" data-confirm="Descartar esta prévia? Nada foi salvo.">
             <?= csrf_field() ?>
@@ -50,7 +50,7 @@ $listBox = function (string $title, array $items, string $empty) {
         <p class="small muted">Você vê uma <strong>prévia</strong> linha por linha antes de salvar. Nada entra no sistema até você confirmar.</p>
         <form method="post" action="<?= e(url('/admin/importar/validar')) ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
-            <div class="field" style="margin-bottom:10px">
+            <div class="field u-mb-10">
                 <label for="arquivo">Planilha preenchida (.xlsx ou .csv, até 2 MB)</label>
                 <input class="input" type="file" id="arquivo" name="arquivo" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
             </div>

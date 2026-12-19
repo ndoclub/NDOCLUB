@@ -213,10 +213,10 @@ $shown = array_values(array_filter($items, fn($i) => (int) $i[1] > 0));
                 <?php else: ?>
                     <ul class="mbars has-n">
                         <?php foreach ($x['sex']['list'] as $s): ?>
-                            <li><span class="nm"><?= e($s['name']) ?></span><span class="mb" aria-hidden="true"><i style="width:<?= (int) $s['pct'] ?>%"></i></span><b class="num"><?= (int) $s['pct'] ?>%</b><span class="muted num">(<?= (int) $s['count'] ?>)</span></li>
+                            <li><span class="nm"><?= e($s['name']) ?></span><span class="mb" aria-hidden="true"><i class="<?= pct_class($s['pct']) ?>"></i></span><b class="num"><?= (int) $s['pct'] ?>%</b><span class="muted num">(<?= (int) $s['count'] ?>)</span></li>
                         <?php endforeach; ?>
                     </ul>
-                    <?php if ($x['sex']['unknown'] > 0): ?><p class="tiny muted" style="margin:6px 0 0"><?= (int) $x['sex']['unknown'] ?> <?= $x['sex']['unknown'] === 1 ? 'paciente' : 'pacientes' ?> em carteira sem sexo informado (fora da conta).</p><?php endif; ?>
+                    <?php if ($x['sex']['unknown'] > 0): ?><p class="tiny muted u-m-6-0-0"><?= (int) $x['sex']['unknown'] ?> <?= $x['sex']['unknown'] === 1 ? 'paciente' : 'pacientes' ?> em carteira sem sexo informado (fora da conta).</p><?php endif; ?>
                 <?php endif; ?>
             </div>
 
@@ -227,10 +227,10 @@ $shown = array_values(array_filter($items, fn($i) => (int) $i[1] > 0));
                 <?php else: ?>
                     <ul class="mbars">
                         <?php foreach (array_slice($x['sports']['list'], 0, 6) as $s): ?>
-                            <li><span class="nm"><?= e($s['name']) ?></span><span class="mb" aria-hidden="true"><i style="width:<?= (int) $s['pct'] ?>%"></i></span><b class="num"><?= (int) $s['pct'] ?>%</b></li>
+                            <li><span class="nm"><?= e($s['name']) ?></span><span class="mb" aria-hidden="true"><i class="<?= pct_class($s['pct']) ?>"></i></span><b class="num"><?= (int) $s['pct'] ?>%</b></li>
                         <?php endforeach; ?>
                     </ul>
-                    <?php if (count($x['sports']['list']) > 6): ?><p class="tiny muted" style="margin:6px 0 0">+ <?= count($x['sports']['list']) - 6 ?> outras modalidades (veja em Pacientes, filtro por modalidade).</p><?php endif; ?>
+                    <?php if (count($x['sports']['list']) > 6): ?><p class="tiny muted u-m-6-0-0">+ <?= count($x['sports']['list']) - 6 ?> outras modalidades (veja em Pacientes, filtro por modalidade).</p><?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
@@ -247,7 +247,7 @@ $shown = array_values(array_filter($items, fn($i) => (int) $i[1] > 0));
                 <span class="xdelta <?= $gp < 0 ? 'down' : ($gp > 0 ? 'up' : 'flat') ?>"><b class="num"><?= $gp > 0 ? '+' : ($gp < 0 ? '−' : '') ?><?= abs((int) $gp) ?>%</b> em 6 meses</span>
             <?php endif; ?>
         </div>
-        <p class="tiny muted" style="margin:-6px 0 8px">pacientes em carteira no fim de cada mês</p>
+        <p class="tiny muted u-m-n6-0-8">pacientes em carteira no fim de cada mês</p>
         <?= Charts::columns(array_column($x['growth']['months'], 'label'), array_column($x['growth']['months'], 'active')) ?>
         <details class="xtable">
             <summary>Ver em tabela</summary>
@@ -284,7 +284,7 @@ $shown = array_values(array_filter($items, fn($i) => (int) $i[1] > 0));
                     </tr>
                 <?php endforeach; ?>
                 <tr class="<?= $team['noResponsible'] > 0 ? 'xnoresp' : '' ?>">
-                    <td><a class="who" href="<?= e(url('/admin/pacientes?st=active&r=none')) ?>"><span class="ini">?</span><span>Sem responsável<span class="tiny muted" style="display:block">sem acompanhamento</span></span></a></td>
+                    <td><a class="who" href="<?= e(url('/admin/pacientes?st=active&r=none')) ?>"><span class="ini">?</span><span>Sem responsável<span class="tiny muted u-d-block">sem acompanhamento</span></span></a></td>
                     <td class="r num"><?= (int) $team['noResponsible'] ?></td><td class="r muted">—</td><td class="r muted">—</td>
                 </tr>
                 </tbody>

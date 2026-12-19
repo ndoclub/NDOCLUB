@@ -20,30 +20,30 @@ $en = $j['entry'];
 $team = $j['team'];
 $next = $j['nextConsult'] ?? null;
 ?>
-<p class="muted small" style="margin:0 0 12px">Entrada, renovação e saída deste paciente: as tarefas nascem sozinhas a partir do plano, do vencimento e das consultas. O sistema só lembra e registra; as mensagens você manda pelo WhatsApp. Só o admin vê esta aba.</p>
+<p class="muted small u-m-0-0-12">Entrada, renovação e saída deste paciente: as tarefas nascem sozinhas a partir do plano, do vencimento e das consultas. O sistema só lembra e registra; as mensagens você manda pelo WhatsApp. Só o admin vê esta aba.</p>
 
 <div class="cols">
 <div>
     <div class="panel" id="entrada">
         <h3>Entrada</h3>
         <?php if (!$en['open']): ?>
-            <p class="muted small" style="margin:0 0 10px">Este paciente não tem a Entrada aberta. A Entrada é o checklist do paciente <strong>novo</strong> (ou que voltou): grupo no WhatsApp, Welts, 1ª consulta, plano, liberação e confirmação de acesso. Para quem já estava na carteira não precisa.</p>
+            <p class="muted small u-m-0-0-10">Este paciente não tem a Entrada aberta. A Entrada é o checklist do paciente <strong>novo</strong> (ou que voltou): grupo no WhatsApp, Welts, 1ª consulta, plano, liberação e confirmação de acesso. Para quem já estava na carteira não precisa.</p>
             <?php if ($active): ?>
             <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/entrada')) ?>" data-confirm="Abrir a Entrada deste paciente? As tarefas de grupo, Welts e 1ª consulta serão criadas agora.">
                 <?= csrf_field() ?>
                 <?php if ($j['type'] !== 'escalavel'): ?>
-                <div class="field" style="max-width:260px"><label for="fc-open">Dia da 1ª consulta (se já foi combinado)</label><input class="input" type="date" id="fc-open" name="first_consult_on"></div>
+                <div class="field u-maxw-260"><label for="fc-open">Dia da 1ª consulta (se já foi combinado)</label><input class="input" type="date" id="fc-open" name="first_consult_on"></div>
                 <?php endif; ?>
-                <div class="form-actions" style="margin-top:8px"><button class="btn btn-sm" type="submit">Abrir a Entrada</button></div>
+                <div class="form-actions u-mt-8"><button class="btn btn-sm" type="submit">Abrir a Entrada</button></div>
             </form>
             <?php endif; ?>
         <?php else: ?>
-            <p style="margin:0 0 10px">
+            <p class="u-m-0-0-10">
                 <?php if ($en['finished']): ?><span class="tag ok">Entrada concluída</span><?php else: ?><span class="tag warn">Em andamento</span><?php endif; ?>
                 <span class="small muted">aberta em <?= e(fmt_date((string) $en['on'])) ?><?= isset(Journey::ENTRY_KINDS[$en['kind']]) ? ' (' . e(Journey::ENTRY_KINDS[$en['kind']]) . ')' : '' ?></span>
                 <?php if ($en['total'] > 0): ?> · <span class="small"><?= (int) $en['done'] ?> de <?= (int) $en['total'] ?> etapas</span> <progress class="jr-prog" max="<?= (int) $en['total'] ?>" value="<?= (int) $en['done'] ?>"></progress><?php endif; ?>
             </p>
-            <p class="small" style="margin:0 0 10px">
+            <p class="small u-m-0-0-10">
                 <?php if ($en['resp']): ?>Quem cuida: <strong><?= e($en['resp']) ?></strong> (Responsável da ficha). A confirmação D+1 vai para ele.
                 <?php elseif ($cfg['duty'] !== ''): ?>Sem Responsável na ficha: a confirmação D+1 vai para o plantão (<strong><?= e($cfg['duty']) ?></strong>). Defina o Responsável na aba Resumo.
                 <?php else: ?>Sem Responsável na ficha e sem plantão: a confirmação D+1 fica <strong>sem responsável</strong> (aparece para todos). Defina o Responsável na aba Resumo.
@@ -62,12 +62,12 @@ $next = $j['nextConsult'] ?? null;
                 <?php endif; ?>
                 <button class="btn btn-sm" type="submit">Salvar</button>
             </form>
-            <p class="hint" style="margin-top:4px"><?= $en['escalavel']
+            <p class="hint u-mt-4"><?= $en['escalavel']
                 ? 'Escalável: a equipe monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
                 : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.' ?></p>
             <?php endif; ?>
             <?php if ($en['tasks']): ?>
-            <div class="jr-list" style="margin-top:8px">
+            <div class="jr-list u-mt-8">
                 <?php foreach ($en['tasks'] as $t): $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => PatientController::ficha($id, 'jornada', 'entrada'), 'showPatient' => false, 'team' => $team]); endforeach; ?>
             </div>
             <?php endif; ?>
@@ -107,21 +107,21 @@ $next = $j['nextConsult'] ?? null;
             </dd></div>
         </dl>
         <?php if ($sl['since']): ?>
-        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/respondeu')) ?>" style="margin-top:10px">
+        <form class="u-mt-10" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/respondeu')) ?>">
             <?= csrf_field() ?><input type="hidden" name="back" value="<?= e(PatientController::ficha($id, 'jornada', 'acompanhamento')) ?>">
             <button class="btn btn-sm" type="submit">O paciente respondeu</button>
             <span class="small muted">Encerra o "sem resposta" e o escalonamento.</span>
         </form>
         <?php endif; ?>
         <?php if (!empty($ca['tasks'])): ?>
-        <div class="jr-list" style="margin-top:10px">
+        <div class="jr-list u-mt-10">
             <?php foreach ($ca['tasks'] as $t): $t['patient'] = $p['name']; $t['phone'] = $p['phone'] ?? null; $t['msg_optin'] = $p['msg_optin'] ?? 0; partial('journey-task-row', ['t' => $t, 'back' => PatientController::ficha($id, 'jornada', 'acompanhamento'), 'showPatient' => false, 'team' => $team]); endforeach; ?>
         </div>
         <?php endif; ?>
         <?php if (!empty($ca['past'])): ?>
-        <details style="margin-top:10px">
-            <summary class="small muted" style="cursor:pointer">Contatos anteriores (<?= count($ca['past']) ?><?= !empty($ca['pastMore']) ? ' mais recentes' : '' ?>)</summary>
-            <div class="jr-list" style="margin-top:6px">
+        <details class="u-mt-10">
+            <summary class="small muted u-cursor-pointer">Contatos anteriores (<?= count($ca['past']) ?><?= !empty($ca['pastMore']) ? ' mais recentes' : '' ?>)</summary>
+            <div class="jr-list u-mt-6">
                 <?php foreach ($ca['past'] as $t): $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => PatientController::ficha($id, 'jornada', 'acompanhamento'), 'showPatient' => false, 'team' => $team]); endforeach; ?>
             </div>
         </details>
@@ -150,7 +150,7 @@ $next = $j['nextConsult'] ?? null;
     <?php if ($j['withConsults'] && $R): ?>
     <div class="panel" id="ultima-consulta">
         <h3>Última consulta do plano</h3>
-        <p style="margin:0 0 10px"><strong class="num"><?= e(fmt_date($j['last']['date'])) ?></strong>
+        <p class="u-m-0-0-10"><strong class="num"><?= e(fmt_date($j['last']['date'])) ?></strong>
             <span class="tag"><?= ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'estimada'][$j['last']['source']] ?? '' ?></span></p>
         <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/ultima-consulta')) ?>">
             <?= csrf_field() ?>
@@ -181,29 +181,29 @@ $next = $j['nextConsult'] ?? null;
                 <button class="btn btn-sm" type="submit">Enviar para aprovação</button>
             </form>
         <?php $valueForm = ob_get_clean(); ?>
-        <div class="jr-value" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-            <h4 style="margin:0 0 8px;font-size:.95rem">Aprovação do <?= e($cfg['who']['aprovar']) ?></h4>
+        <div class="jr-value u-mt-14 u-pt-12 u-bt-1-solid-line">
+            <h4 class="u-m-0-0-8 u-fs-p95rem">Aprovação do <?= e($cfg['who']['aprovar']) ?></h4>
             <?php if (!$vv['ready']): ?>
                 <p class="hint">Para enviar o valor para aprovação, importe o arquivo <code>database/atualizacao_12_2_aprovacoes.sql</code> no phpMyAdmin.</p>
             <?php elseif ($vv['state'] === 'waiting'): ?>
-                <p style="margin:0 0 8px"><span class="tag warn">Esperando aprovação</span> Valor proposto: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
+                <p class="u-m-0-0-8"><span class="tag warn">Esperando aprovação</span> Valor proposto: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
                     <span class="small muted">enviado em <?= e(fmt_date(substr((string) $vv['asked_on'], 0, 10))) ?><?= $vv['by'] ? ' por ' . e($vv['by']) : '' ?></span></p>
-                <p class="hint" style="margin:0 0 8px">Não ofereça o valor ao paciente antes da aprovação. Está na aba Aprovação da Jornada.</p>
+                <p class="hint u-m-0-0-8">Não ofereça o valor ao paciente antes da aprovação. Está na aba Aprovação da Jornada.</p>
                 <details class="jr-pass"><summary class="small">Enviar outro valor…</summary><?= $valueForm ?></details>
-                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/valor/retirar')) ?>" data-confirm="Retirar a proposta de valor?" style="margin-top:6px">
+                <form class="u-mt-6" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/valor/retirar')) ?>" data-confirm="Retirar a proposta de valor?">
                     <?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Retirar a proposta</button>
                 </form>
             <?php elseif ($vv['state'] === 'adjust'): ?>
-                <p style="margin:0 0 8px"><span class="tag bad">Ajuste pedido</span> <?= e($cfg['who']['aprovar']) ?> não aprovou <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>.</p>
-                <?php if (!empty($vv['note'])): ?><p class="small" style="margin:0 0 8px">Recado: <?= e($vv['note']) ?></p><?php endif; ?>
+                <p class="u-m-0-0-8"><span class="tag bad">Ajuste pedido</span> <?= e($cfg['who']['aprovar']) ?> não aprovou <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>.</p>
+                <?php if (!empty($vv['note'])): ?><p class="small u-m-0-0-8">Recado: <?= e($vv['note']) ?></p><?php endif; ?>
                 <?= $valueForm ?>
             <?php elseif ($vv['state'] === 'approved'): ?>
-                <p style="margin:0 0 8px"><span class="tag ok">Aprovado</span> Valor da renovação: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
+                <p class="u-m-0-0-8"><span class="tag ok">Aprovado</span> Valor da renovação: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
                     <span class="small muted">aprovado em <?= e(fmt_date(substr((string) $vv['decided_on'], 0, 10))) ?></span></p>
-                <p class="hint" style="margin:0 0 8px">Já aparece como sugestão no botão Renovar (aba Plano e financeiro). Pode oferecer ao paciente.</p>
+                <p class="hint u-m-0-0-8">Já aparece como sugestão no botão Renovar (aba Plano e financeiro). Pode oferecer ao paciente.</p>
                 <details class="jr-pass"><summary class="small">Propor outro valor…</summary><?= $valueForm ?></details>
             <?php else: ?>
-                <p class="hint" style="margin:0 0 8px">Vai mudar o valor na renovação? Envie o valor proposto para o <?= e($cfg['who']['aprovar']) ?> aprovar antes de falar com o paciente. Se continuar o mesmo, não precisa.</p>
+                <p class="hint u-m-0-0-8">Vai mudar o valor na renovação? Envie o valor proposto para o <?= e($cfg['who']['aprovar']) ?> aprovar antes de falar com o paciente. Se continuar o mesmo, não precisa.</p>
                 <?= $valueForm ?>
             <?php endif; ?>
         </div>
@@ -227,22 +227,22 @@ $next = $j['nextConsult'] ?? null;
     <div class="panel" id="saida">
         <h3>Saída</h3>
         <?php if ($exited): ?>
-            <p style="margin:0 0 8px"><span class="tag">Inativo</span> <span class="small muted">desde <?= e(fmt_date((string) $p['exited_on'])) ?></span></p>
-            <p class="small" style="margin:0 0 6px">Motivo: <strong><?= e(Journey::EXIT_REASONS[$p['exit_reason']] ?? $p['exit_reason']) ?></strong><?= !empty($p['exit_note']) ? ' · ' . e($p['exit_note']) : '' ?></p>
-            <?php if (!empty($p['recontact_on'])): ?><p class="small" style="margin:0 0 6px">Recontato marcado para <strong><?= e(fmt_date((string) $p['recontact_on'])) ?></strong>.</p><?php endif; ?>
+            <p class="u-m-0-0-8"><span class="tag">Inativo</span> <span class="small muted">desde <?= e(fmt_date((string) $p['exited_on'])) ?></span></p>
+            <p class="small u-m-0-0-6">Motivo: <strong><?= e(Journey::EXIT_REASONS[$p['exit_reason']] ?? $p['exit_reason']) ?></strong><?= !empty($p['exit_note']) ? ' · ' . e($p['exit_note']) : '' ?></p>
+            <?php if (!empty($p['recontact_on'])): ?><p class="small u-m-0-0-6">Recontato marcado para <strong><?= e(fmt_date((string) $p['recontact_on'])) ?></strong>.</p><?php endif; ?>
             <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/reativar')) ?>" data-confirm="Voltar este paciente para os ativos?">
                 <?= csrf_field() ?>
-                <div class="form-actions" style="margin-top:8px"><button class="btn btn-sm" type="submit">Voltar para os ativos</button></div>
+                <div class="form-actions u-mt-8"><button class="btn btn-sm" type="submit">Voltar para os ativos</button></div>
             </form>
             <p class="hint">Se ele renovar pelo botão Renovar, volta sozinho para os ativos e a <strong>Entrada</strong> abre de novo (grupo novo e Modo Babá). Voltando por aqui, sem renovar, o plano é o mesmo e a Entrada não reabre.</p>
         <?php else: ?>
-            <?php if ($R && $R < today() && $active): ?><p class="small" style="margin:0 0 10px"><span class="tag bad">Vencido</span> O plano venceu e ninguém decidiu ainda: renove ou tire da carteira abaixo. Ele não vira inativo sozinho.</p><?php endif; ?>
-            <?php if ($p['status'] === 'inactive'): ?><p class="small muted" style="margin:0 0 10px">Conta desativada, sem motivo de saída registrado.</p><?php endif; ?>
+            <?php if ($R && $R < today() && $active): ?><p class="small u-m-0-0-10"><span class="tag bad">Vencido</span> O plano venceu e ninguém decidiu ainda: renove ou tire da carteira abaixo. Ele não vira inativo sozinho.</p><?php endif; ?>
+            <?php if ($p['status'] === 'inactive'): ?><p class="small muted u-m-0-0-10">Conta desativada, sem motivo de saída registrado.</p><?php endif; ?>
             <details class="jr-exit">
                 <summary class="btn btn-ghost btn-danger btn-sm">Tirar da carteira (inativar)</summary>
                 <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/inativar')) ?>" data-confirm="Inativar este paciente? Ele perde o acesso ao app e vai para a base de reativação.">
                     <?= csrf_field() ?>
-                    <div class="form-grid" style="margin-top:12px">
+                    <div class="form-grid u-mt-12">
                         <div class="field"><label for="reason">Motivo da saída</label>
                             <select id="reason" name="reason" required>
                                 <option value="">Escolha…</option>
@@ -264,7 +264,7 @@ $next = $j['nextConsult'] ?? null;
             <div class="field"><label for="jnote">Anotar uma observação</label><input class="input" id="jnote" name="text" maxlength="240" placeholder="Ex.: pediu para falar só depois do dia 10"></div>
             <button class="btn btn-ghost btn-sm" type="submit">Anotar</button>
         </form>
-        <p class="hint" style="margin-top:4px">A linha do tempo nunca é editada nem apagada: se errar, anote a correção. Pode ter dado de saúde; só o admin vê.</p>
+        <p class="hint u-mt-4">A linha do tempo nunca é editada nem apagada: se errar, anote a correção. Pode ter dado de saúde; só o admin vê.</p>
         <?php if (!$j['events']): ?>
             <p class="muted small">Nada registrado ainda.</p>
         <?php else: ?>

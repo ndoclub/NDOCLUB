@@ -8,10 +8,10 @@ $fmt = fn($v) => $v === null ? '' : rtrim(rtrim(number_format((float) $v, 2, ','
 </div>
 <p class="muted small">Percentual que a maquininha ou operadora desconta de <strong>cada parcela</strong>, por bandeira e faixa de parcelas (use os números do contrato do Gabriel). Ao vender no cartão, o sistema preenche a taxa sozinho (dá para corrigir na venda) e as parcelas entram no Financeiro pelo <strong>valor líquido</strong>. Campo em branco = sem taxa. Mudar aqui vale para as próximas vendas; as já registradas não mudam. Só o admin vê.</p>
 
-<form class="panel" method="post" action="<?= e(url('/admin/financeiro/taxas')) ?>" style="max-width:720px">
+<form class="panel u-maxw-720" method="post" action="<?= e(url('/admin/financeiro/taxas')) ?>">
     <?= csrf_field() ?>
     <div class="tbl-wrap">
-        <table class="tbl" style="min-width:0">
+        <table class="tbl u-minw-0">
             <thead><tr><th>Bandeira</th><?php foreach ($bands as $label): ?><th class="r"><?= e($label) ?></th><?php endforeach; ?></tr></thead>
             <tbody>
             <?php foreach (\App\Services\Payments::brands() as $brand => $name): ?>

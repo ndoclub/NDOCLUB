@@ -8,8 +8,8 @@ $ficha = url(\App\Controllers\Admin\PatientController::ficha($id));
     <div class="row">
         <?= avatar($p, 56) ?>
         <div>
-            <h2 style="font-size:22px">Editar dados</h2>
-            <div class="muted small" style="margin-top:4px"><?= e($p['name']) ?></div>
+            <h2 class="u-fs-22">Editar dados</h2>
+            <div class="muted small u-mt-4"><?= e($p['name']) ?></div>
         </div>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e($ficha) ?>">Voltar à ficha</a>
@@ -36,7 +36,7 @@ $ficha = url(\App\Controllers\Admin\PatientController::ficha($id));
             ?>
             <div class="field full"><label class="checkbox"><input type="checkbox" name="msg_optin" value="1"<?= !empty($p['msg_optin']) ? ' checked' : '' ?>><span>Autorizou receber mensagens (aniversário e novidades)</span></label>
                 <p class="hint"><?= !empty($p['msg_optin']) && !empty($p['msg_optin_at']) ? 'Marcado em ' . e(fmt_date(substr((string) $p['msg_optin_at'], 0, 10))) . '.' : 'Marque só se o paciente disse que aceita. Fica registrado o dia da marcação.' ?></p></div>
-            <h3 class="sub full" style="margin:12px 0 12px">Plano e acompanhamento</h3>
+            <h3 class="sub full u-m-12-0-12">Plano e acompanhamento</h3>
             <div class="field"><label for="plan_id">Plano</label>
                 <select id="plan_id" name="plan_id" data-plan-select data-price-target="#plan_price">
                     <option value="">Sem plano definido</option>
@@ -88,7 +88,7 @@ $ficha = url(\App\Controllers\Admin\PatientController::ficha($id));
 
     <div class="panel">
         <h3>Privacidade e exclusão (LGPD)</h3>
-        <p class="hint" style="margin-top:0">Consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
+        <p class="hint u-mt-0">Consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
         <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/excluir')) ?>" data-confirm="Excluir DEFINITIVAMENTE este paciente e todos os dados dele? Não dá para desfazer.">
             <?= csrf_field() ?>
             <p class="muted small">Exclusão definitiva (pedido de exclusão pela LGPD): apaga cadastro, pontos, publicações, medidas, dieta e fotos.</p>

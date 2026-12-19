@@ -1,6 +1,6 @@
 <?php if ($today): ?>
     <section class="page">
-        <p class="done-tag" style="display:flex"><?= icon('check', 22) ?> Check-in de hoje feito</p>
+        <p class="done-tag u-d-flex"><?= icon('check', 22) ?> Check-in de hoje feito</p>
         <p class="title-xl mt"><?= (int) $streak ?> <?= $streak === 1 ? 'dia' : 'dias' ?> seguidos</p>
         <div class="list mt-lg">
             <div class="li"><div class="li-main"><span class="li-sub">Sono</span><span class="li-title"><?= e($sleep[(int) $today['sleep_hours']] ?? '-') ?></span></div></div>

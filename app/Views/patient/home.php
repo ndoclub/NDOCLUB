@@ -21,7 +21,7 @@ $streakWord = $streak === 1 ? 'dia seguido' : 'dias seguidos';
     </div>
 
     <?php if ($doneToday): ?>
-        <p class="done-tag center" style="justify-content:center;display:flex"><?= icon('check', 20) ?> Check-in de hoje feito</p>
+        <p class="done-tag center u-jc-center u-d-flex"><?= icon('check', 20) ?> Check-in de hoje feito</p>
     <?php else: ?>
         <a class="btn btn-block" href="<?= e(url('/checkin')) ?>">Fazer o check-in de hoje</a>
         <p class="hint center">Leva 10 segundos, vale pontos e mantém a sua sequência.</p>
@@ -60,7 +60,7 @@ $streakWord = $streak === 1 ? 'dia seguido' : 'dias seguidos';
                 <span><?= abs((int) $renew['days']) === 1 ? 'dia' : 'dias' ?> de atraso</span>
             <?php endif; ?>
         </div>
-        <div class="meter" aria-hidden="true"><i style="width:<?= (int) $meterPct ?>%"></i></div>
+        <div class="meter" aria-hidden="true"><i class="<?= pct_class($meterPct) ?>"></i></div>
         <p class="hint">Válido até <?= e(fmt_date($user['renewal_date'])) ?></p>
 
         <?php if (in_array($renew['seal'], ['yellow', 'red'], true)): ?>
@@ -84,7 +84,7 @@ $streakWord = $streak === 1 ? 'dia seguido' : 'dias seguidos';
     <section class="section">
         <h2 class="section-title">Treino de hoje</h2>
         <?php foreach ($todayWorkouts as $w): ?>
-            <a class="row-between" href="<?= e(url('/treino')) ?>" style="text-decoration:none;padding:6px 0">
+            <a class="row-between u-td-none u-p-6-0" href="<?= e(url('/treino')) ?>">
                 <strong><?= e($w['title']) ?></strong>
                 <?php if ((int) $w['done'] > 0): ?><span class="done-tag"><?= icon('check', 18) ?> Feito</span>
                 <?php else: ?><span class="small muted">Abrir treino</span><?php endif; ?>
@@ -96,8 +96,8 @@ $streakWord = $streak === 1 ? 'dia seguido' : 'dias seguidos';
 <?php if ($theme['title'] !== ''): ?>
     <section class="section">
         <h2 class="section-title">Tema de hoje no feed</h2>
-        <strong style="font-family:var(--display);font-weight:400;font-size:18px"><?= e($theme['title']) ?></strong>
-        <p class="muted" style="margin:6px 0 14px"><?= e($theme['question']) ?></p>
+        <strong class="u-ff-display u-fw-400 u-fs-18"><?= e($theme['title']) ?></strong>
+        <p class="muted u-m-6-0-14"><?= e($theme['question']) ?></p>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('/feed?tema=1#novo')) ?>">Postar no tema (+pontos)</a>
     </section>
 <?php endif; ?>

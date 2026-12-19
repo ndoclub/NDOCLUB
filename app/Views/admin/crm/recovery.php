@@ -23,7 +23,7 @@ $stateCls = ['ready' => 'fu-today', 'waiting' => 'fu-scheduled', 'unscheduled' =
 <div class="page-head ppage-head">
     <div>
         <h2>CRM</h2>
-        <p class="muted small" style="margin:4px 0 0">Quem Perdeu continua sendo lembrado: o follow-up não acaba (<?= e(implode(', ', $days)) ?> dias depois da perda e depois a cada <?= (int) $repeat ?> dias) até o lead voltar, virar paciente ou pedir para não ser contatado.</p>
+        <p class="muted small u-m-4-0-0">Quem Perdeu continua sendo lembrado: o follow-up não acaba (<?= e(implode(', ', $days)) ?> dias depois da perda e depois a cada <?= (int) $repeat ?> dias) até o lead voltar, virar paciente ou pedir para não ser contatado.</p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/configurar')) ?>"><?= icon('gear', 18) ?> Follow-up: <?= e(implode(', ', $days)) ?> dias e depois a cada <?= (int) $repeat ?></a>
 </div>

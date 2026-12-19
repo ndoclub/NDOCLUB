@@ -16,7 +16,7 @@ $repeatOn = !empty($GLOBALS['NDO_OLD']) ? !empty(old('repeat')) : false;
 <?php if ($canceled): ?>
     <div class="empty"><strong>Conta cancelada</strong>Reative-a (em <a href="<?= e(url('/admin/contas?f=canceled&m=' . date('Y-m', strtotime($bill['due_on'])))) ?>">Canceladas</a>) para poder editar.</div>
 <?php else: ?>
-<form class="panel" method="post" action="<?= e(url($action)) ?>" style="max-width:640px">
+<form class="panel u-maxw-640" method="post" action="<?= e(url($action)) ?>">
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field full"><label for="description">O que é</label><input class="input" id="description" name="description" maxlength="120" value="<?= e($val('description')) ?>" placeholder="Ex.: Aluguel da sala" required></div>

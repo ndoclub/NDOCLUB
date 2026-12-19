@@ -13,7 +13,7 @@
     <tbody>
     <?php foreach ($items as $it): ?>
         <tr>
-            <td style="width:70px"><?= $it['image'] ? '<img class="thumb" src="' . e(url('/media/img/' . $it['image'])) . '" alt="">' : '<div class="thumb"></div>' ?></td>
+            <td class="u-w-70"><?= $it['image'] ? '<img class="thumb" src="' . e(url('/media/img/' . $it['image'])) . '" alt="">' : '<div class="thumb"></div>' ?></td>
             <td><strong><?= e($it['name']) ?></strong><?= $it['description'] ? '<br><span class="small muted">' . e($it['description']) . '</span>' : '' ?></td>
             <td class="r num"><?= pts($it['cost_points']) ?> pts</td>
             <td class="r num"><?= (int) $it['stock'] === 0 ? '<span class="tag bad">0</span>' : (int) $it['stock'] ?></td>

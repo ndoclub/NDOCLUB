@@ -1,5 +1,5 @@
 <div class="page-head"><h2>Atletas</h2></div>
-<div class="panel" style="max-width:640px">
+<div class="panel u-maxw-640">
     <h3 class="sub">Falta um passo: importar o banco desta atualização</h3>
     <p>A área de Atletas usa 1 tabela nova, e ela ainda não existe no seu banco. O resto do sistema continua funcionando normalmente.</p>
     <ol>

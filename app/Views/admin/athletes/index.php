@@ -14,7 +14,7 @@ $tabN = ['afazer' => count($todo), 'aprovacao' => count($approvals)];
 <div class="page-head ppage-head">
     <div>
         <h2>Atletas</h2>
-        <p class="muted small" style="margin:4px 0 0">O treino da semana e o plano de prova de cada atleta: montar, o <?= e($approver) ?> aprovar e enviar. O sistema só lembra; o envio você faz pelo WhatsApp e marca aqui.</p>
+        <p class="muted small u-m-4-0-0">O treino da semana e o plano de prova de cada atleta: montar, o <?= e($approver) ?> aprovar e enviar. O sistema só lembra; o envio você faz pelo WhatsApp e marca aqui.</p>
     </div>
 </div>
 
@@ -25,7 +25,7 @@ $tabN = ['afazer' => count($todo), 'aprovacao' => count($approvals)];
 </nav>
 
 <?php if ($aba === 'afazer'): ?>
-    <p class="muted small" style="margin:0 0 12px">Toda semana cada atleta com plano em andamento aparece aqui. Colete como foram os treinos e as provas do fim de semana, monte o treino (ou o plano de prova), espere a aprovação do <?= e($approver) ?> e então envie. O prazo é a <strong>quinta-feira</strong>.</p>
+    <p class="muted small u-m-0-0-12">Toda semana cada atleta com plano em andamento aparece aqui. Colete como foram os treinos e as provas do fim de semana, monte o treino (ou o plano de prova), espere a aprovação do <?= e($approver) ?> e então envie. O prazo é a <strong>quinta-feira</strong>.</p>
     <?php if ($approvals): ?>
         <div class="chips quick" role="group" aria-label="Aprovações">
             <a class="chip" href="<?= e($link(['aba' => 'aprovacao'])) ?>"><?= e($plural(count($approvals), 'item aguardando', 'itens aguardando')) ?> a aprovação do <?= e($approver) ?> →</a>
@@ -39,8 +39,8 @@ $tabN = ['afazer' => count($todo), 'aprovacao' => count($approvals)];
     ?>
     <?php if (!$todo): ?>
         <div class="panel">
-            <p style="margin:0 0 6px"><strong>Nada para montar ou enviar agora.</strong></p>
-            <p class="muted small" style="margin:0">Entram aqui os pacientes com a chave <strong>"É atleta"</strong> na ficha (Perfil esportivo) e plano em andamento. Quem acabou de entrar só aparece depois que o plano é liberado na Entrada da Jornada. Para conferir quem já recebeu, use a aba <a href="<?= e($link(['aba' => 'enviados'])) ?>">Enviados</a>.</p>
+            <p class="u-m-0-0-6"><strong>Nada para montar ou enviar agora.</strong></p>
+            <p class="muted small u-m-0">Entram aqui os pacientes com a chave <strong>"É atleta"</strong> na ficha (Perfil esportivo) e plano em andamento. Quem acabou de entrar só aparece depois que o plano é liberado na Entrada da Jornada. Para conferir quem já recebeu, use a aba <a href="<?= e($link(['aba' => 'enviados'])) ?>">Enviados</a>.</p>
         </div>
     <?php endif; ?>
     <?php foreach ($groups as $gk => [$gLabel, $gRows]): if (!$gRows) { continue; } ?>
@@ -53,9 +53,9 @@ $tabN = ['afazer' => count($todo), 'aprovacao' => count($approvals)];
     <?php endforeach; ?>
 
 <?php elseif ($aba === 'aprovacao'): ?>
-    <p class="muted small" style="margin:0 0 12px">O treino da semana e o plano de prova que a equipe montou e estão <strong>esperando o <?= e($approver) ?></strong>. Aprovar libera para enviar ao atleta; Pedir ajuste devolve para quem montou, com o seu recado. Quem aprova muda em Jornada &gt; Ajustes.</p>
+    <p class="muted small u-m-0-0-12">O treino da semana e o plano de prova que a equipe montou e estão <strong>esperando o <?= e($approver) ?></strong>. Aprovar libera para enviar ao atleta; Pedir ajuste devolve para quem montou, com o seu recado. Quem aprova muda em Jornada &gt; Ajustes.</p>
     <?php if (!$approvals): ?>
-        <div class="panel"><p class="muted" style="margin:0">Nada esperando aprovação agora. O pedido aparece aqui quando alguém clica em "Montei…" em um atleta.</p></div>
+        <div class="panel"><p class="muted u-m-0">Nada esperando aprovação agora. O pedido aparece aqui quando alguém clica em "Montei…" em um atleta.</p></div>
     <?php else: ?>
         <div class="panel jr-sec"><div class="jr-list">
             <?php foreach ($approvals as $w) { partial('athlete-week-row', ['w' => $w, 'team' => $team, 'back' => $back, 'approver' => $approver]); } ?>
@@ -79,7 +79,7 @@ $tabN = ['afazer' => count($todo), 'aprovacao' => count($approvals)];
         <?php endforeach; ?>
     </div>
     <?php if (!$rows): ?>
-        <div class="panel"><p class="muted" style="margin:0"><?= $counts['all'] === 0 ? 'Nenhum atleta tinha envio previsto nesta semana (a lista da semana é criada quando alguém abre o sistema).' : 'Nenhum atleta neste filtro.' ?></p></div>
+        <div class="panel"><p class="muted u-m-0"><?= $counts['all'] === 0 ? 'Nenhum atleta tinha envio previsto nesta semana (a lista da semana é criada quando alguém abre o sistema).' : 'Nenhum atleta neste filtro.' ?></p></div>
     <?php else: ?>
         <div class="panel jr-sec"><div class="jr-list">
             <?php foreach ($rows as $w) { partial('athlete-week-row', ['w' => $w, 'team' => $team, 'back' => $back, 'approver' => $approver, 'showWeek' => false]); } ?>
@@ -87,7 +87,7 @@ $tabN = ['afazer' => count($todo), 'aprovacao' => count($approvals)];
     <?php endif; ?>
 
 <?php else: ?>
-    <div class="panel" style="max-width:720px">
+    <div class="panel u-maxw-720">
         <h3 class="sub">Ajustes dos Atletas</h3>
         <form method="post" action="<?= e(url('/admin/atletas/ajustes')) ?>">
             <?= csrf_field() ?>

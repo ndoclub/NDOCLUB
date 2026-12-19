@@ -35,8 +35,8 @@ $auto = $method === 'cartao' && $currency === 'BRL';
 $needBrl = $currency !== 'BRL' && !$auto && !$noPay && ($paidMode === 'first' ? $paidChecked : $paidCount > 0);
 ?>
 <div class="field"><label for="<?= e($amountId) ?>"><?= e($amountLabel) ?></label>
-    <div class="row" style="gap:8px">
-        <select name="<?= e($currencyName) ?>" aria-label="Moeda" data-pay-currency style="flex:0 0 96px">
+    <div class="row u-gap-8">
+        <select class="u-flex-0-0-96" name="<?= e($currencyName) ?>" aria-label="Moeda" data-pay-currency>
             <?php foreach (currencies() as $code => $c): ?>
                 <option value="<?= e($code) ?>"<?= $currency === $code ? ' selected' : '' ?>><?= e($c[0]) ?></option>
             <?php endforeach; ?>

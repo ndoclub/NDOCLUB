@@ -34,7 +34,7 @@ if (isset($dueChips[$f['f']])) {
 <div class="page-head ppage-head">
     <div>
         <h2>CRM</h2>
-        <p class="muted small" style="margin:4px 0 0">Quem ainda não é paciente: de onde veio, em que etapa está e quando falar de novo.</p>
+        <p class="muted small u-m-4-0-0">Quem ainda não é paciente: de onde veio, em que etapa está e quando falar de novo.</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>

@@ -3,7 +3,7 @@ $isEdit = (bool) $sport;
 $action = $isEdit ? '/admin/modalidades/' . (int) $sport['id'] : '/admin/modalidades';
 ?>
 <div class="page-head"><h2><?= $isEdit ? 'Editar modalidade' : 'Nova modalidade' ?></h2></div>
-<form class="panel" method="post" action="<?= e(url($action)) ?>" style="max-width:520px">
+<form class="panel u-maxw-520" method="post" action="<?= e(url($action)) ?>">
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field full"><label for="name">Nome da modalidade</label><input class="input" id="name" name="name" maxlength="40" value="<?= e(old('name', $sport['name'] ?? '')) ?>" placeholder="Ex.: Ciclismo" required></div>

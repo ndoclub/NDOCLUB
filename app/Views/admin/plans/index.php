@@ -5,7 +5,7 @@
 <p class="muted small">Os valores em R$ aparecem <strong>só aqui no painel</strong>. O paciente vê apenas o nome do plano e a validade. Para um paciente com valor diferente (ou em dólar/euro), use o campo "Valor combinado" no cadastro dele. Se você mudar o valor de um plano, quem já está nele mantém o valor antigo até a próxima renovação.</p>
 <?php $semValor = array_filter($plans, fn($p) => $p['active'] && $p['price'] === null); ?>
 <?php if ($semValor): ?>
-    <p class="flash flash-err" style="margin:0 0 16px">Defina o valor de <?= implode(', ', array_map(fn($p) => e($p['name']), $semValor)) ?> para o Painel calcular quanto está para renovar.</p>
+    <p class="flash flash-err u-m-0-0-16">Defina o valor de <?= implode(', ', array_map(fn($p) => e($p['name']), $semValor)) ?> para o Painel calcular quanto está para renovar.</p>
 <?php endif; ?>
 <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Plano</th><th class="r">Duração</th><th class="r">Valor</th><th class="r">Consultas</th><th>Jornada</th><th class="r">Pacientes em carteira</th><th></th></tr></thead>

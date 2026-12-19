@@ -6,7 +6,7 @@ $pinned = !empty($post['is_pinned']);
 $pid = (int) $post['id'];
 ?>
 <article class="post<?= $pinned ? ' pinned' : '' ?>" id="p<?= $pid ?>">
-    <?php if ($pinned): ?><span class="pin-tag" style="margin-bottom:12px">Mural do Gabriel</span><?php endif; ?>
+    <?php if ($pinned): ?><span class="pin-tag u-mb-12">Mural do Gabriel</span><?php endif; ?>
     <header class="post-head">
         <a href="<?= e(url('/u/' . $post['user_id'])) ?>" aria-label="Perfil de <?= e($post['name']) ?>"><?= avatar($post, 42) ?></a>
         <div>
@@ -53,7 +53,7 @@ $pid = (int) $post['id'];
                     </form>
                 <?php endif; ?>
                 <?php if ($canDelete): ?>
-                    <form method="post" action="<?= e(url('/post/' . $pid . '/excluir')) ?>" data-confirm="Excluir esta publicação?" <?= !$mine ? 'style="margin-top:12px"' : '' ?>>
+                    <form method="post" action="<?= e(url('/post/' . $pid . '/excluir')) ?>" data-confirm="Excluir esta publicação?"<?= !$mine ? ' class="u-mt-12"' : '' ?>>
                         <?= csrf_field() ?>
                         <input type="hidden" name="back" value="<?= e($detail ?? false ? '/feed' : $back) ?>">
                         <button class="link-btn danger" type="submit">Excluir publicação</button>

@@ -1,4 +1,5 @@
 <?php
+$allowDark = true; // app do paciente tem modo escuro (assets/js/theme.js); o painel da equipe não
 $path = strtok(current_path(), '?');
 $is = fn(string $prefix) => $path === $prefix || str_starts_with($path, $prefix . '/');
 $tabs = [

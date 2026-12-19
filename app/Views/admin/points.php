@@ -1,5 +1,5 @@
 <div class="page-head"><h2>Regras de pontos</h2></div>
-<p class="muted small" style="max-width:640px">Aqui você decide quanto vale cada ação. O <strong>limite por dia</strong> é o máximo de vezes que a mesma pessoa pode ganhar pontos naquela ação em um dia (0 = sem limite). Mudar uma regra vale daqui para a frente: o extrato antigo não muda.</p>
+<p class="muted small u-maxw-640">Aqui você decide quanto vale cada ação. O <strong>limite por dia</strong> é o máximo de vezes que a mesma pessoa pode ganhar pontos naquela ação em um dia (0 = sem limite). Mudar uma regra vale daqui para a frente: o extrato antigo não muda.</p>
 <form method="post" action="<?= e(url('/admin/pontos')) ?>">
     <?= csrf_field() ?>
     <div class="tbl-wrap"><table class="tbl">

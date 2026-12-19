@@ -1,5 +1,5 @@
 <div class="page-head"><h2>Ajustes do app</h2></div>
-<form method="post" action="<?= e(url('/admin/app/ajustes')) ?>" style="max-width:760px">
+<form class="u-maxw-760" method="post" action="<?= e(url('/admin/app/ajustes')) ?>">
     <?= csrf_field() ?>
     <?php $v = fn($k) => old($k, $s[$k] ?? ''); ?>
 
@@ -10,7 +10,7 @@
             <div class="field"><label for="level_ouro">Ouro a partir de</label><input class="input" type="number" id="level_ouro" name="level_ouro" min="2" value="<?= e($v('level_ouro')) ?>"></div>
             <div class="field"><label for="level_black">Black a partir de</label><input class="input" type="number" id="level_black" name="level_black" min="3" value="<?= e($v('level_black')) ?>"></div>
         </div>
-        <p class="hint" style="margin-top:0">Todo mundo começa no Bronze. O nível nunca cai, mesmo quando o ranking zera.</p>
+        <p class="hint u-mt-0">Todo mundo começa no Bronze. O nível nunca cai, mesmo quando o ranking zera.</p>
     </div>
 
     <div class="panel">
@@ -25,7 +25,7 @@
 
     <div class="panel">
         <h3>Regras de convivência</h3>
-        <div class="field"><textarea class="input" id="community_rules" name="community_rules" maxlength="1500" style="min-height:130px" aria-label="Regras de convivência"><?= e($v('community_rules')) ?></textarea>
+        <div class="field"><textarea class="input u-minh-130" id="community_rules" name="community_rules" maxlength="1500" aria-label="Regras de convivência"><?= e($v('community_rules')) ?></textarea>
             <p class="hint">Aparecem no feed e no termo de privacidade.</p></div>
     </div>
 

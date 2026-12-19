@@ -11,7 +11,7 @@ $nNo = (int) $o['noAccess'];
 $nRisk = (int) $o['risk'];
 ?>
 <div class="page-head"><h2>App do paciente</h2></div>
-<p class="muted small" style="max-width:640px;margin-top:0">Tudo o que é do app fica aqui. Estes números só passam a mostrar movimento quando os pacientes começarem a usar.</p>
+<p class="muted small u-maxw-640 u-mt-0">Tudo o que é do app fica aqui. Estes números só passam a mostrar movimento quando os pacientes começarem a usar.</p>
 
 <h3 class="osec">Para fazer</h3>
 <div class="otasks">

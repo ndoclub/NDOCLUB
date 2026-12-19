@@ -1563,3 +1563,185 @@ a.st-warn { text-decoration: none; }
 details.cons-add { margin: 0 0 14px; }
 details.cons-add > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
 details.cons-add > summary::-webkit-details-marker { display: none; }
+
+/* ==========================================================================
+   Atualização 17: classes de medida (u-...)
+   Antes, estas medidas ficavam escritas dentro do HTML (style="..."). A política de
+   segurança do site (CSP) não aceita isso, então agora cada medida é uma classe aqui.
+   Nome = propriedade + valor: u-mt-8 = margin-top: 8px · u-m-0-0-12 = margin: 0 0 12px ·
+   n antes do número = valor negativo · pct = % · p = ponto decimal.
+   O !important faz a classe valer tanto quanto valia o style="" de antes.
+   ========================================================================== */
+.u-m-0 { margin: 0 !important; }
+.u-m-0-0-10 { margin: 0 0 10px !important; }
+.u-m-0-0-12 { margin: 0 0 12px !important; }
+.u-m-0-0-14 { margin: 0 0 14px !important; }
+.u-m-0-0-16 { margin: 0 0 16px !important; }
+.u-m-0-0-6 { margin: 0 0 6px !important; }
+.u-m-0-0-8 { margin: 0 0 8px !important; }
+.u-m-10-0-0 { margin: 10px 0 0 !important; }
+.u-m-12-0-12 { margin: 12px 0 12px !important; }
+.u-m-12-0-4 { margin: 12px 0 4px !important; }
+.u-m-18-0-8 { margin: 18px 0 8px !important; }
+.u-m-4-0-0 { margin: 4px 0 0 !important; }
+.u-m-6-0-0 { margin: 6px 0 0 !important; }
+.u-m-6-0-14 { margin: 6px 0 14px !important; }
+.u-m-8-0-0 { margin: 8px 0 0 !important; }
+.u-m-8-0-16 { margin: 8px 0 16px !important; }
+.u-m-n4-0-12 { margin: -4px 0 12px !important; }
+.u-m-n6-0-18 { margin: -6px 0 18px !important; }
+.u-m-n6-0-8 { margin: -6px 0 8px !important; }
+.u-mt-0 { margin-top: 0 !important; }
+.u-mt-10 { margin-top: 10px !important; }
+.u-mt-12 { margin-top: 12px !important; }
+.u-mt-14 { margin-top: 14px !important; }
+.u-mt-16 { margin-top: 16px !important; }
+.u-mt-18 { margin-top: 18px !important; }
+.u-mt-32 { margin-top: 32px !important; }
+.u-mt-4 { margin-top: 4px !important; }
+.u-mt-6 { margin-top: 6px !important; }
+.u-mt-8 { margin-top: 8px !important; }
+.u-mt-n6 { margin-top: -6px !important; }
+.u-mb-0 { margin-bottom: 0 !important; }
+.u-mb-10 { margin-bottom: 10px !important; }
+.u-mb-12 { margin-bottom: 12px !important; }
+.u-mb-14 { margin-bottom: 14px !important; }
+.u-mb-8 { margin-bottom: 8px !important; }
+.u-ml-6 { margin-left: 6px !important; }
+.u-ml-8 { margin-left: 8px !important; }
+.u-p-0-16 { padding: 0 16px !important; }
+.u-p-0-16-14 { padding: 0 16px 14px !important; }
+.u-p-14-16-0 { padding: 14px 16px 0 !important; }
+.u-p-6-0 { padding: 6px 0 !important; }
+.u-p-6-16-20 { padding: 6px 16px 20px !important; }
+.u-pt-12 { padding-top: 12px !important; }
+.u-pt-18 { padding-top: 18px !important; }
+.u-pt-8 { padding-top: 8px !important; }
+.u-pb-12 { padding-bottom: 12px !important; }
+.u-pb-8 { padding-bottom: 8px !important; }
+.u-w-100pct { width: 100% !important; }
+.u-w-70 { width: 70px !important; }
+.u-w-auto { width: auto !important; }
+.u-maxw-200 { max-width: 200px !important; }
+.u-maxw-260 { max-width: 260px !important; }
+.u-maxw-420 { max-width: 420px !important; }
+.u-maxw-520 { max-width: 520px !important; }
+.u-maxw-640 { max-width: 640px !important; }
+.u-maxw-720 { max-width: 720px !important; }
+.u-maxw-760 { max-width: 760px !important; }
+.u-maxw-820 { max-width: 820px !important; }
+.u-minw-0 { min-width: 0 !important; }
+.u-minw-720 { min-width: 720px !important; }
+.u-minh-130 { min-height: 130px !important; }
+.u-minh-180 { min-height: 180px !important; }
+.u-minh-80 { min-height: 80px !important; }
+.u-minh-84 { min-height: 84px !important; }
+.u-minh-90 { min-height: 90px !important; }
+.u-minh-96 { min-height: 96px !important; }
+.u-gap-16 { gap: 16px !important; }
+.u-gap-8 { gap: 8px !important; }
+.u-flex-0-0-96 { flex: 0 0 96px !important; }
+.u-flex-1 { flex: 1 !important; }
+.u-d-block { display: block !important; }
+.u-d-flex { display: flex !important; }
+.u-d-inline { display: inline !important; }
+.u-jc-center { justify-content: center !important; }
+.u-gtc-1fr-1fr { grid-template-columns: 1fr 1fr !important; }
+.u-fs-18 { font-size: 18px !important; }
+.u-fs-22 { font-size: 22px !important; }
+.u-fs-26 { font-size: 26px !important; }
+.u-fs-p95rem { font-size: .95rem !important; }
+.u-fw-400 { font-weight: 400 !important; }
+.u-fw-500 { font-weight: 500 !important; }
+.u-fw-600 { font-weight: 600 !important; }
+.u-fw-700 { font-weight: 700 !important; }
+.u-ff-display { font-family: var(--display) !important; }
+.u-ws-nowrap { white-space: nowrap !important; }
+.u-ws-pre-wrap { white-space: pre-wrap !important; }
+.u-td-none { text-decoration: none !important; }
+.u-cursor-pointer { cursor: pointer !important; }
+.u-bt-1-solid-line { border-top: 1px solid var(--line) !important; }
+.u-bc-line-strong { border-color: var(--line-strong) !important; }
+
+/* Barras: largura em % (u-pct-N) e peso de pedaço de barra dividida (u-fg-N). Ver pct_class() e grow_class() em app/helpers.php */
+.u-pct-0{width:0%!important} .u-pct-1{width:1%!important} .u-pct-2{width:2%!important} .u-pct-3{width:3%!important} .u-pct-4{width:4%!important} .u-pct-5{width:5%!important} .u-pct-6{width:6%!important} .u-pct-7{width:7%!important} .u-pct-8{width:8%!important} .u-pct-9{width:9%!important}
+.u-pct-10{width:10%!important} .u-pct-11{width:11%!important} .u-pct-12{width:12%!important} .u-pct-13{width:13%!important} .u-pct-14{width:14%!important} .u-pct-15{width:15%!important} .u-pct-16{width:16%!important} .u-pct-17{width:17%!important} .u-pct-18{width:18%!important} .u-pct-19{width:19%!important}
+.u-pct-20{width:20%!important} .u-pct-21{width:21%!important} .u-pct-22{width:22%!important} .u-pct-23{width:23%!important} .u-pct-24{width:24%!important} .u-pct-25{width:25%!important} .u-pct-26{width:26%!important} .u-pct-27{width:27%!important} .u-pct-28{width:28%!important} .u-pct-29{width:29%!important}
+.u-pct-30{width:30%!important} .u-pct-31{width:31%!important} .u-pct-32{width:32%!important} .u-pct-33{width:33%!important} .u-pct-34{width:34%!important} .u-pct-35{width:35%!important} .u-pct-36{width:36%!important} .u-pct-37{width:37%!important} .u-pct-38{width:38%!important} .u-pct-39{width:39%!important}
+.u-pct-40{width:40%!important} .u-pct-41{width:41%!important} .u-pct-42{width:42%!important} .u-pct-43{width:43%!important} .u-pct-44{width:44%!important} .u-pct-45{width:45%!important} .u-pct-46{width:46%!important} .u-pct-47{width:47%!important} .u-pct-48{width:48%!important} .u-pct-49{width:49%!important}
+.u-pct-50{width:50%!important} .u-pct-51{width:51%!important} .u-pct-52{width:52%!important} .u-pct-53{width:53%!important} .u-pct-54{width:54%!important} .u-pct-55{width:55%!important} .u-pct-56{width:56%!important} .u-pct-57{width:57%!important} .u-pct-58{width:58%!important} .u-pct-59{width:59%!important}
+.u-pct-60{width:60%!important} .u-pct-61{width:61%!important} .u-pct-62{width:62%!important} .u-pct-63{width:63%!important} .u-pct-64{width:64%!important} .u-pct-65{width:65%!important} .u-pct-66{width:66%!important} .u-pct-67{width:67%!important} .u-pct-68{width:68%!important} .u-pct-69{width:69%!important}
+.u-pct-70{width:70%!important} .u-pct-71{width:71%!important} .u-pct-72{width:72%!important} .u-pct-73{width:73%!important} .u-pct-74{width:74%!important} .u-pct-75{width:75%!important} .u-pct-76{width:76%!important} .u-pct-77{width:77%!important} .u-pct-78{width:78%!important} .u-pct-79{width:79%!important}
+.u-pct-80{width:80%!important} .u-pct-81{width:81%!important} .u-pct-82{width:82%!important} .u-pct-83{width:83%!important} .u-pct-84{width:84%!important} .u-pct-85{width:85%!important} .u-pct-86{width:86%!important} .u-pct-87{width:87%!important} .u-pct-88{width:88%!important} .u-pct-89{width:89%!important}
+.u-pct-90{width:90%!important} .u-pct-91{width:91%!important} .u-pct-92{width:92%!important} .u-pct-93{width:93%!important} .u-pct-94{width:94%!important} .u-pct-95{width:95%!important} .u-pct-96{width:96%!important} .u-pct-97{width:97%!important} .u-pct-98{width:98%!important} .u-pct-99{width:99%!important}
+.u-pct-100{width:100%!important}
+.u-fg-1{flex:1 1 0%!important} .u-fg-2{flex:2 1 0%!important} .u-fg-3{flex:3 1 0%!important} .u-fg-4{flex:4 1 0%!important} .u-fg-5{flex:5 1 0%!important} .u-fg-6{flex:6 1 0%!important} .u-fg-7{flex:7 1 0%!important} .u-fg-8{flex:8 1 0%!important} .u-fg-9{flex:9 1 0%!important} .u-fg-10{flex:10 1 0%!important}
+.u-fg-11{flex:11 1 0%!important} .u-fg-12{flex:12 1 0%!important} .u-fg-13{flex:13 1 0%!important} .u-fg-14{flex:14 1 0%!important} .u-fg-15{flex:15 1 0%!important} .u-fg-16{flex:16 1 0%!important} .u-fg-17{flex:17 1 0%!important} .u-fg-18{flex:18 1 0%!important} .u-fg-19{flex:19 1 0%!important} .u-fg-20{flex:20 1 0%!important}
+.u-fg-21{flex:21 1 0%!important} .u-fg-22{flex:22 1 0%!important} .u-fg-23{flex:23 1 0%!important} .u-fg-24{flex:24 1 0%!important} .u-fg-25{flex:25 1 0%!important} .u-fg-26{flex:26 1 0%!important} .u-fg-27{flex:27 1 0%!important} .u-fg-28{flex:28 1 0%!important} .u-fg-29{flex:29 1 0%!important} .u-fg-30{flex:30 1 0%!important}
+.u-fg-31{flex:31 1 0%!important} .u-fg-32{flex:32 1 0%!important} .u-fg-33{flex:33 1 0%!important} .u-fg-34{flex:34 1 0%!important} .u-fg-35{flex:35 1 0%!important} .u-fg-36{flex:36 1 0%!important} .u-fg-37{flex:37 1 0%!important} .u-fg-38{flex:38 1 0%!important} .u-fg-39{flex:39 1 0%!important} .u-fg-40{flex:40 1 0%!important}
+.u-fg-41{flex:41 1 0%!important} .u-fg-42{flex:42 1 0%!important} .u-fg-43{flex:43 1 0%!important} .u-fg-44{flex:44 1 0%!important} .u-fg-45{flex:45 1 0%!important} .u-fg-46{flex:46 1 0%!important} .u-fg-47{flex:47 1 0%!important} .u-fg-48{flex:48 1 0%!important} .u-fg-49{flex:49 1 0%!important} .u-fg-50{flex:50 1 0%!important}
+.u-fg-51{flex:51 1 0%!important} .u-fg-52{flex:52 1 0%!important} .u-fg-53{flex:53 1 0%!important} .u-fg-54{flex:54 1 0%!important} .u-fg-55{flex:55 1 0%!important} .u-fg-56{flex:56 1 0%!important} .u-fg-57{flex:57 1 0%!important} .u-fg-58{flex:58 1 0%!important} .u-fg-59{flex:59 1 0%!important} .u-fg-60{flex:60 1 0%!important}
+.u-fg-61{flex:61 1 0%!important} .u-fg-62{flex:62 1 0%!important} .u-fg-63{flex:63 1 0%!important} .u-fg-64{flex:64 1 0%!important} .u-fg-65{flex:65 1 0%!important} .u-fg-66{flex:66 1 0%!important} .u-fg-67{flex:67 1 0%!important} .u-fg-68{flex:68 1 0%!important} .u-fg-69{flex:69 1 0%!important} .u-fg-70{flex:70 1 0%!important}
+.u-fg-71{flex:71 1 0%!important} .u-fg-72{flex:72 1 0%!important} .u-fg-73{flex:73 1 0%!important} .u-fg-74{flex:74 1 0%!important} .u-fg-75{flex:75 1 0%!important} .u-fg-76{flex:76 1 0%!important} .u-fg-77{flex:77 1 0%!important} .u-fg-78{flex:78 1 0%!important} .u-fg-79{flex:79 1 0%!important} .u-fg-80{flex:80 1 0%!important}
+.u-fg-81{flex:81 1 0%!important} .u-fg-82{flex:82 1 0%!important} .u-fg-83{flex:83 1 0%!important} .u-fg-84{flex:84 1 0%!important} .u-fg-85{flex:85 1 0%!important} .u-fg-86{flex:86 1 0%!important} .u-fg-87{flex:87 1 0%!important} .u-fg-88{flex:88 1 0%!important} .u-fg-89{flex:89 1 0%!important} .u-fg-90{flex:90 1 0%!important}
+.u-fg-91{flex:91 1 0%!important} .u-fg-92{flex:92 1 0%!important} .u-fg-93{flex:93 1 0%!important} .u-fg-94{flex:94 1 0%!important} .u-fg-95{flex:95 1 0%!important} .u-fg-96{flex:96 1 0%!important} .u-fg-97{flex:97 1 0%!important} .u-fg-98{flex:98 1 0%!important} .u-fg-99{flex:99 1 0%!important} .u-fg-100{flex:100 1 0%!important}
+
+/* Avatar de iniciais: tamanhos de avatar() em app/helpers.php (AVATAR_SIZES). Fonte = 38% do tamanho. */
+.av-16{width:16px!important;height:16px!important;font-size:6px!important} .av-20{width:20px!important;height:20px!important;font-size:8px!important} .av-24{width:24px!important;height:24px!important;font-size:9px!important} .av-28{width:28px!important;height:28px!important;font-size:11px!important} .av-32{width:32px!important;height:32px!important;font-size:12px!important} .av-34{width:34px!important;height:34px!important;font-size:13px!important} .av-36{width:36px!important;height:36px!important;font-size:14px!important} .av-40{width:40px!important;height:40px!important;font-size:15px!important}
+.av-42{width:42px!important;height:42px!important;font-size:16px!important} .av-44{width:44px!important;height:44px!important;font-size:17px!important} .av-48{width:48px!important;height:48px!important;font-size:18px!important} .av-56{width:56px!important;height:56px!important;font-size:21px!important} .av-64{width:64px!important;height:64px!important;font-size:24px!important} .av-72{width:72px!important;height:72px!important;font-size:27px!important} .av-84{width:84px!important;height:84px!important;font-size:32px!important} .av-96{width:96px!important;height:96px!important;font-size:36px!important}
+
+/* ==========================================================================
+   Atualização 17: modo escuro (app do paciente e telas de entrada)
+   Como funciona: assets/js/theme.js põe data-theme="dark" ou "light" no <html>, conforme
+   a escolha em Perfil > Aparência (Automático, Claro ou Escuro). O painel da equipe
+   (body.admin) fica de fora e continua claro.
+   Regra de ouro: cor nova SEMPRE em variável (--card, --ink, --mute...). Cor escrita direto
+   (#fff, rgba(...)) não troca sozinha e precisa de uma linha aqui embaixo.
+   Contraste medido (WCAG): texto ≥ 4,5:1; borda de campo ≥ 3:1.
+   ========================================================================== */
+html[data-theme="dark"] body:not(.admin) {
+    --page: #141210; --bg: #141210; --card: #1E1B18; --raise: #1E1B18; --raise-2: #2A2622; --soft: #231F1C;
+    --line: #302B27; --line-strong: #736C62; --ink: #F5F3EE; --on-ink: #141210; --mute: #A8A398;
+    --ok: #5CC689; --ok-bg: #17301F; --warn: #E0A84A; --warn-bg: #33270E; --bad: #F07A72; --bad-bg: #3A1D1B;
+    --cold: #7FB2F0; --cold-bg: #162840;
+    color-scheme: dark;
+}
+@media (min-width: 600px) { html[data-theme="dark"] body.app { background: #0E0D0C; } }
+/* Logos pretos viram claros */
+html[data-theme="dark"] body:not(.admin) .brand img,
+html[data-theme="dark"] body:not(.admin) .guest-logo img,
+html[data-theme="dark"] body:not(.admin) .item-img img { filter: invert(1); }
+/* O bloco de destaque da tela fica claro sobre o fundo escuro (o inverso do tema claro) */
+html[data-theme="dark"] body:not(.admin) .hero {
+    --bg: #F5F3EE; --card: #FFFFFF; --ink: #121212; --on-ink: #FFFFFF; --mute: #6F6B62; --line: #E7E4DC; --line-strong: #CFCBC0; --ok: #17783F;
+}
+/* Menu de baixo: pílula escura com a aba atual clara */
+html[data-theme="dark"] body:not(.admin) .tabbar { background: var(--raise-2); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px rgba(0, 0, 0, .55); }
+html[data-theme="dark"] body:not(.admin) .tab { color: #B3AEA3; }
+html[data-theme="dark"] body:not(.admin) .tab[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+/* Campos, avisos e detalhes com cor escrita direto */
+html[data-theme="dark"] body:not(.admin) ::placeholder { color: #8F8A80; }
+html[data-theme="dark"] body:not(.admin) .input:focus,
+html[data-theme="dark"] body:not(.admin) select:focus,
+html[data-theme="dark"] body:not(.admin) textarea:focus { box-shadow: 0 0 0 3px rgba(245, 243, 238, .22); }
+html[data-theme="dark"] body:not(.admin) .btn-danger { border-color: rgba(240, 122, 114, .55); }
+html[data-theme="dark"] body:not(.admin) .renew-banner,
+html[data-theme="dark"] body:not(.admin) .renew-alert.red { border-color: rgba(240, 122, 114, .45); }
+html[data-theme="dark"] body:not(.admin) .renew-alert.yellow { border-color: rgba(224, 168, 74, .45); }
+html[data-theme="dark"] body:not(.admin) .menu-panel { box-shadow: 0 10px 28px rgba(0, 0, 0, .55); }
+html[data-theme="dark"] body:not(.admin) .rank-row.me .avatar-ini { border-color: rgba(20, 18, 16, .55); }
+html[data-theme="dark"] body:not(.admin) .level-black { background: #000; color: #fff; box-shadow: inset 0 0 0 1px var(--line-strong); }
+html[data-theme="dark"] body:not(.admin) .workout .details,
+html[data-theme="dark"] body:not(.admin) .legal p,
+html[data-theme="dark"] body:not(.admin) .legal li,
+html[data-theme="dark"] body:not(.admin) .report blockquote { color: #D2CEC4; }
+html[data-theme="dark"] body:not(.admin) .tag.warn { border-color: rgba(224, 168, 74, .45); }
+html[data-theme="dark"] body:not(.admin) .tag.ok { border-color: rgba(92, 198, 137, .45); }
+html[data-theme="dark"] body:not(.admin) .tag.bad { border-color: rgba(240, 122, 114, .45); }
+
+/* Escolha da aparência (Perfil) */
+.theme-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); }
+.theme-pick button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; color: var(--mute); font-weight: 700; font-size: 14px; cursor: pointer; }
+.theme-pick button:hover { color: var(--ink); }
+.theme-pick button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.theme-pick + .hint { margin-bottom: 0; }

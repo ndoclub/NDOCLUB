@@ -1,11 +1,12 @@
 /* No Days Off Club - service worker
    Guarda só arquivos visuais (CSS, fontes, logo) e a tela "sem conexão".
    Páginas com dados de saúde NUNCA são guardadas no aparelho. */
-const VERSION = 'ndo-v33';
+const VERSION = 'ndo-v34';
 const SCOPE = self.registration.scope;
 const PRECACHE = [
     'offline.html',
     'assets/css/app.css',
+    'assets/js/theme.js',
     'assets/fonts/archivo-black.woff',
     'assets/fonts/dm-sans.woff',
     'assets/img/logo-horizontal.svg',

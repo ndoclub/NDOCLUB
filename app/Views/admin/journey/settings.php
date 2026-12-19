@@ -7,7 +7,7 @@ $care = fn(string $k): bool => !empty($GLOBALS['NDO_OLD']) ? !empty(old('care_' 
 $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::nextDow(\App\Services\JourneyCare::add(today(), 1), 6);
 ?>
 <div class="page-head"><h2>Ajustes da Jornada</h2><a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/jornada')) ?>">Voltar à Jornada</a></div>
-<form method="post" action="<?= e(url('/admin/jornada/ajustes')) ?>" style="max-width:760px">
+<form class="u-maxw-760" method="post" action="<?= e(url('/admin/jornada/ajustes')) ?>">
     <?= csrf_field() ?>
 
     <div class="panel">
@@ -45,8 +45,8 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
 
     <div class="panel">
         <h3>Quem faz cada tarefa</h3>
-        <p class="muted small" style="margin-top:0">Não precisa ter nome. <strong>Em branco, a tarefa aparece para a equipe toda</strong> (assistentes, estagiários e quem mais estiver no time) e quem for fazer usa "Passar…" para assumir; quem faz o quê fica no manual da equipe. Se preferir, escolha alguém da lista (os Responsáveis cadastrados) ou escreva um nome: ele aparece na tarefa e vale também para as tarefas abertas que ninguém passou para outra pessoa. Por enquanto a equipe não entra no sistema com login próprio.</p>
-        <p class="muted small" style="margin:0 0 10px">Já tinha nomes escritos aqui? O botão <strong>Salvar e deixar sem nome fixo</strong>, no fim da página, limpa o nome do dossiê, dos contatos, do grupo, do plano e do 7º dia sem resposta. A aprovação, as consultas, o Suporte e o 14º dia continuam como estão.</p>
+        <p class="muted small u-mt-0">Não precisa ter nome. <strong>Em branco, a tarefa aparece para a equipe toda</strong> (assistentes, estagiários e quem mais estiver no time) e quem for fazer usa "Passar…" para assumir; quem faz o quê fica no manual da equipe. Se preferir, escolha alguém da lista (os Responsáveis cadastrados) ou escreva um nome: ele aparece na tarefa e vale também para as tarefas abertas que ninguém passou para outra pessoa. Por enquanto a equipe não entra no sistema com login próprio.</p>
+        <p class="muted small u-m-0-0-10">Já tinha nomes escritos aqui? O botão <strong>Salvar e deixar sem nome fixo</strong>, no fim da página, limpa o nome do dossiê, dos contatos, do grupo, do plano e do 7º dia sem resposta. A aprovação, as consultas, o Suporte e o 14º dia continuam como estão.</p>
         <datalist id="team-names"><?php foreach ($team as $n): ?><option value="<?= e($n) ?>"><?php endforeach; ?></datalist>
         <div class="form-grid">
             <div class="field"><label for="who_dossie">Dossiê (montar)</label><input class="input" id="who_dossie" name="who_dossie" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_dossie', $cfg['who']['dossie'])) ?>"></div>
@@ -67,7 +67,7 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
 
     <div class="panel">
         <h3>Aprovações do <?= e($cfg['who']['aprovar']) ?></h3>
-        <p class="muted small" style="margin-top:0">O plano e a dieta da Entrada <strong>sempre</strong> passam pela aprovação. Aqui você escolhe o que mais precisa de aprovação antes de ir para o paciente. A equipe conclui a etapa, o pedido aparece na aba Aprovação da Jornada e, aprovado, segue; com ajuste pedido, volta para quem fez. Ao ligar um item, o que já estava pronto antes não pede aprovação.</p>
+        <p class="muted small u-mt-0">O plano e a dieta da Entrada <strong>sempre</strong> passam pela aprovação. Aqui você escolhe o que mais precisa de aprovação antes de ir para o paciente. A equipe conclui a etapa, o pedido aparece na aba Aprovação da Jornada e, aprovado, segue; com ajuste pedido, volta para quem fez. Ao ligar um item, o que já estava pronto antes não pede aprovação.</p>
         <input type="hidden" name="apr_present" value="1">
         <div class="form-grid">
             <div class="field"><label class="checkbox"><input type="checkbox" name="apr_treino" value="1"<?= $apr('treino') ? ' checked' : '' ?>><span>Treino montado</span></label>
@@ -81,7 +81,7 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
 
     <div class="panel" id="acompanhamento">
         <h3>Acompanhamento depois da Entrada</h3>
-        <p class="muted small" style="margin-top:0">Modo Babá, check-in, contato da semana, aniversário e quem não responde. O sistema só cria o lembrete: quem faz o contato é a equipe, pelo WhatsApp, e registra se o paciente respondeu. Ao <strong>ligar</strong> um item, ele só vale daqui para frente (não cria tarefa do passado).</p>
+        <p class="muted small u-mt-0">Modo Babá, check-in, contato da semana, aniversário e quem não responde. O sistema só cria o lembrete: quem faz o contato é a equipe, pelo WhatsApp, e registra se o paciente respondeu. Ao <strong>ligar</strong> um item, ele só vale daqui para frente (não cria tarefa do passado).</p>
         <input type="hidden" name="care_present" value="1">
         <div class="form-grid">
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_baba" value="1"<?= $care('baba') ? ' checked' : '' ?>><span>Modo Babá de entrada</span></label>
@@ -92,7 +92,7 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
                 <p class="hint">Vira tarefa no dia do aniversário (a mensagem pronta é a de Aniversariantes). A tarefa mostra se o paciente autorizou receber mensagens.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="care_esc" value="1"<?= $care('esc') ? ' checked' : '' ?>><span>Escalonar quem não responde</span></label>
                 <p class="hint">Sem resposta há 4 dias: <?= e(\App\Services\Journey::whoLabel($cfg['who']['suporte'])) ?>. Há 7 dias: <?= e(\App\Services\Journey::whoLabel($cfg['who']['laranja'])) ?> (às quintas-feiras). Há 14 dias: <?= e(\App\Services\Journey::whoLabel($cfg['who']['vermelho'])) ?>. Acaba quando alguém registra que o paciente respondeu.</p></div>
-            <div class="field"><p class="hint" style="margin:0"><strong>Treino dos atletas:</strong> o envio semanal do treino e do plano de prova agora fica na área <a href="<?= e(url('/admin/atletas')) ?>">Atletas</a> (menu Dia a dia), com a aprovação do Gabriel.</p></div>
+            <div class="field"><p class="hint u-m-0"><strong>Treino dos atletas:</strong> o envio semanal do treino e do plano de prova agora fica na área <a href="<?= e(url('/admin/atletas')) ?>">Atletas</a> (menu Dia a dia), com a aprovação do Gabriel.</p></div>
         </div>
         <div class="form-grid">
             <div class="field"><label for="who_laranja">Sem resposta há 7 dias</label><input class="input" id="who_laranja" name="who_laranja" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_laranja', $cfg['who']['laranja'])) ?>"></div>

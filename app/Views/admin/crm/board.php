@@ -19,7 +19,7 @@ $backHere = current_path();
 <div class="page-head ppage-head">
     <div>
         <h2>CRM</h2>
-        <p class="muted small" style="margin:4px 0 0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou Perdeu (o follow-up continua). Para ver por prazo de retorno, use a aba Follow-up.</p>
+        <p class="muted small u-m-4-0-0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou Perdeu (o follow-up continua). Para ver por prazo de retorno, use a aba Follow-up.</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>

@@ -28,7 +28,7 @@ $igUser = $val('instagram');
     <p class="hint">Cole o @ ou o link do perfil.<?php if ($igUser !== ''): ?> <a href="<?= e(PersonalData::instagramUrl($igUser)) ?>" target="_blank" rel="noopener noreferrer">Abrir perfil</a><?php endif; ?></p></div>
 <details class="addr full"<?= $addrOpen ? ' open' : '' ?>>
     <summary>Endereço completo <span class="muted small">(para nota fiscal e envio de brindes)</span></summary>
-    <div class="form-grid" style="margin-top:14px">
+    <div class="form-grid u-mt-14">
         <div class="field"><label for="addr_zip">CEP</label><input class="input" id="addr_zip" name="addr_zip" inputmode="numeric" maxlength="12" autocomplete="off" value="<?= e($zipShown) ?>" placeholder="01310-100"></div>
         <div class="field"><label for="addr_street">Rua / avenida</label><input class="input" id="addr_street" name="addr_street" maxlength="120" value="<?= e($val('addr_street')) ?>"></div>
         <div class="field"><label for="addr_number">Número</label><input class="input" id="addr_number" name="addr_number" maxlength="20" value="<?= e($val('addr_number')) ?>"></div>

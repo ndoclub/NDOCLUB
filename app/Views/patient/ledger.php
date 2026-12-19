@@ -1,4 +1,4 @@
-<div class="strip" style="grid-template-columns:1fr 1fr">
+<div class="strip u-gtc-1fr-1fr">
     <div class="stat"><span class="big num"><?= pts($balance) ?></span><span class="lbl">saldo da loja</span></div>
     <div class="stat"><span class="big num"><?= pts($monthPts) ?></span><span class="lbl">ganhos no mês (ranking)</span></div>
 </div>

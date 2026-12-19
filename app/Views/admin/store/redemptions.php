@@ -9,7 +9,7 @@ $status = ['pending' => ['Pendente', 'warn'], 'approved' => ['Aprovado', 'ok'], 
 <?php if (!$rows): ?>
     <div class="empty"><strong>Nenhum resgate aqui</strong>Quando um paciente trocar pontos por um brinde, o pedido aparece nesta lista.</div>
 <?php else: ?>
-<div class="tbl-wrap"><table class="tbl" style="min-width:720px">
+<div class="tbl-wrap"><table class="tbl u-minw-720">
     <thead><tr><th>Pedido</th><th>Paciente</th><th>Status</th><th>Ação</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): [$txt, $cls] = $status[$r['status']] ?? [$r['status'], '']; ?>
@@ -23,7 +23,7 @@ $status = ['pending' => ['Pendente', 'warn'], 'approved' => ['Aprovado', 'ok'], 
                 <?php if (in_array($r['status'], ['pending', 'approved'], true)): ?>
                     <form class="row wrap" method="post" action="<?= e(url('/admin/resgates/' . $r['id'] . '/status')) ?>">
                         <?= csrf_field() ?>
-                        <input class="input" type="text" name="note" maxlength="200" placeholder="Recado (opcional)" aria-label="Recado para o paciente" style="max-width:200px">
+                        <input class="input u-maxw-200" type="text" name="note" maxlength="200" placeholder="Recado (opcional)" aria-label="Recado para o paciente">
                         <?php if ($r['status'] === 'pending'): ?>
                             <button class="btn btn-sm" type="submit" name="status" value="approved">Aprovar</button>
                         <?php else: ?>

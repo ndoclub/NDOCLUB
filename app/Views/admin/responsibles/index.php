@@ -6,7 +6,7 @@
 <?php if (!$list): ?>
     <div class="empty"><strong>Nenhum responsável ainda</strong>Cadastre as estagiárias com o botão "Novo responsável".</div>
 <?php else: ?>
-<div class="tbl-wrap"><table class="tbl" style="min-width:0">
+<div class="tbl-wrap"><table class="tbl u-minw-0">
     <thead><tr><th>Responsável</th><th class="r">Pacientes em carteira</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $r): ?>

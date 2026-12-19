@@ -19,14 +19,14 @@ $soft = $dups !== null && $dups['email'] === null && ($dups['phone'] || $dups['i
         <?php if ($dups['patient']): ?><li>Já é <strong>paciente</strong>: <a href="<?= e(url('/admin/pacientes/' . (int) $dups['patient']['id'])) ?>"><?= e($dups['patient']['name']) ?></a>.</li><?php endif; ?>
     </ul>
     <?php if ($dups['email'] !== null): ?>
-        <p class="hint" style="margin-bottom:0">Com o mesmo e-mail não dá para cadastrar de novo. Se for outra pessoa, troque o e-mail.</p>
+        <p class="hint u-mb-0">Com o mesmo e-mail não dá para cadastrar de novo. Se for outra pessoa, troque o e-mail.</p>
     <?php else: ?>
-        <p class="hint" style="margin-bottom:0">Confira antes de continuar. Se for outra pessoa, marque a caixinha no fim do formulário e salve de novo.</p>
+        <p class="hint u-mb-0">Confira antes de continuar. Se for outra pessoa, marque a caixinha no fim do formulário e salve de novo.</p>
     <?php endif; ?>
 </div>
 <?php endif; ?>
 
-<form class="panel" method="post" action="<?= e(url($action)) ?>" style="max-width:820px">
+<form class="panel u-maxw-820" method="post" action="<?= e(url($action)) ?>">
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field"><label for="name">Nome completo</label><input class="input" id="name" name="name" maxlength="120" value="<?= e($v('name')) ?>" placeholder="Ex.: Mariana Oliveira" required></div>
@@ -42,7 +42,7 @@ $soft = $dups !== null && $dups['email'] === null && ($dups['phone'] || $dups['i
 
     <details class="lead-more"<?= $moreOpen ? ' open' : '' ?>>
         <summary><?= icon('plus', 16) ?> Mais dados (opcional)</summary>
-        <div class="form-grid" style="margin-top:14px">
+        <div class="form-grid u-mt-14">
             <div class="field"><label for="email">E-mail</label><input class="input" type="email" id="email" name="email" maxlength="160" value="<?= e($v('email')) ?>" placeholder="nome@exemplo.com"></div>
             <div class="field"><label for="instagram">Instagram</label><input class="input" id="instagram" name="instagram" maxlength="120" value="<?= e($isEdit && !old('instagram') && $lead['instagram'] ? '@' . $lead['instagram'] : old('instagram')) ?>" placeholder="@usuario">
                 <p class="hint">Digite o @ ou cole o link do perfil.</p></div>
@@ -60,16 +60,16 @@ $soft = $dups !== null && $dups['email'] === null && ($dups['phone'] || $dups['i
                     <option value="">Ninguém / não se aplica</option>
                     <?php foreach ($patients as $pt): ?><option value="<?= (int) $pt['id'] ?>"<?= $v('referred_by') === (string) $pt['id'] ? ' selected' : '' ?>><?= e($pt['name']) ?></option><?php endforeach; ?>
                 </select></div>
-            <div class="field full"><label for="notes">Observações</label><textarea class="input" id="notes" name="notes" maxlength="1000" style="min-height:90px"><?= e($v('notes')) ?></textarea>
+            <div class="field full"><label for="notes">Observações</label><textarea class="input u-minh-90" id="notes" name="notes" maxlength="1000"><?= e($v('notes')) ?></textarea>
                 <p class="hint">Dado importante sobre o lead. Para registrar uma conversa, use "Registrar contato" na ficha: assim fica na linha do tempo.</p></div>
         </div>
     </details>
 
     <?php if ($soft): ?>
-        <label class="checkbox" style="margin-top:14px"><input type="checkbox" name="ok_dup" value="1"><span>Conferi: <strong>não é a mesma pessoa</strong>, cadastrar mesmo assim.</span></label>
+        <label class="checkbox u-mt-14"><input type="checkbox" name="ok_dup" value="1"><span>Conferi: <strong>não é a mesma pessoa</strong>, cadastrar mesmo assim.</span></label>
     <?php endif; ?>
 
-    <div class="form-actions" style="margin-top:16px">
+    <div class="form-actions u-mt-16">
         <button class="btn" type="submit"><?= $isEdit ? 'Salvar dados' : 'Cadastrar lead' ?></button>
         <a class="btn btn-ghost" href="<?= e(url($isEdit ? '/admin/crm/' . (int) $lead['id'] : '/admin/crm')) ?>">Cancelar</a>
     </div>

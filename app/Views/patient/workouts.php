@@ -1,5 +1,5 @@
 <?php $weekdays = [1 => 'Segunda', 2 => 'Terça', 3 => 'Quarta', 4 => 'Quinta', 5 => 'Sexta', 6 => 'Sábado', 7 => 'Domingo']; ?>
-<section class="page" style="padding-bottom:8px">
+<section class="page u-pb-8">
     <p class="title-xl"><?= (int) $monthTotal ?> <?= $monthTotal === 1 ? 'treino' : 'treinos' ?></p>
     <p class="muted">feitos em <?= e(month_name((int) date('n'))) ?></p>
 </section>

@@ -5,7 +5,7 @@
     <?php if ($next): ?><a href="<?= e(url('/ranking?m=' . $next)) ?>" aria-label="Próximo mês"><?= icon('right', 20) ?></a><?php else: ?><span class="month-spacer"></span><?php endif; ?>
 </div>
 <?php if ($isCurrent): ?>
-    <p class="hint" style="padding:0 16px 14px;margin:0">O ranking zera em <?= (int) $resetDays ?> <?= $resetDays === 1 ? 'dia' : 'dias' ?>. Seus pontos da loja não zeram.</p>
+    <p class="hint u-p-0-16-14 u-m-0">O ranking zera em <?= (int) $resetDays ?> <?= $resetDays === 1 ? 'dia' : 'dias' ?>. Seus pontos da loja não zeram.</p>
 <?php endif; ?>
 
 <div class="list">
@@ -26,13 +26,13 @@
 <?php endif; ?>
 
 <?php if ($isCurrent && $me && !$meInList): ?>
-    <p class="hint" style="padding:14px 16px 0;margin:0">Sua posição</p>
+    <p class="hint u-p-14-16-0 u-m-0">Sua posição</p>
     <?php if ($me['pts'] > 0): ?>
         <div class="list"><a class="rank-row me" href="<?= e(url('/perfil')) ?>">
             <span class="rank-pos num"><?= (int) $me['pos'] ?></span><?= avatar($me, 40) ?>
             <span class="rank-name"><?= e($me['name']) ?> (você)</span><span class="rank-pts num"><?= pts($me['pts']) ?></span>
         </a></div>
     <?php else: ?>
-        <p class="muted" style="padding:6px 16px 20px">Você ainda não pontuou neste mês. Um check-in já coloca você no ranking.</p>
+        <p class="muted u-p-6-16-20">Você ainda não pontuou neste mês. Um check-in já coloca você no ranking.</p>
     <?php endif; ?>
 <?php endif; ?>

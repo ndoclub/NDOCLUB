@@ -38,9 +38,9 @@ $problems = $summary['warn'] + $summary['dup'] + $summary['err'];
             <p><strong><?= (int) $summary['importable'] ?></strong> <?= $summary['importable'] === 1 ? 'paciente será importado' : 'pacientes serão importados' ?>.
                 <?php if ($summary['dup'] + $summary['err'] > 0): ?><span class="muted">As <?= (int) ($summary['dup'] + $summary['err']) ?> linhas duplicadas ou com erro ficam de fora.</span><?php endif; ?></p>
             <?php if ($summary['warn'] > 0): ?>
-                <div class="field" style="margin-bottom:12px"><label class="checkbox"><input type="checkbox" name="ack" value="1" required> Conferi os avisos e quero importar essas linhas mesmo assim</label></div>
+                <div class="field u-mb-12"><label class="checkbox"><input type="checkbox" name="ack" value="1" required> Conferi os avisos e quero importar essas linhas mesmo assim</label></div>
             <?php endif; ?>
-            <div class="form-actions" style="margin-top:0">
+            <div class="form-actions u-mt-0">
                 <button class="btn" type="submit">Confirmar e importar <?= (int) $summary['importable'] ?></button>
                 <?php if ($problems > 0): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/importar/problemas.csv')) ?>">Baixar relatório dos problemas (.csv)</a><?php endif; ?>
             </div>
@@ -49,7 +49,7 @@ $problems = $summary['warn'] + $summary['dup'] + $summary['err'];
         <p><strong>Nenhuma linha está pronta para importar.</strong> Corrija a planilha e envie de novo.</p>
         <?php if ($problems > 0): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/importar/problemas.csv')) ?>">Baixar relatório dos problemas (.csv)</a><?php endif; ?>
     <?php endif; ?>
-    <form class="inline-form" method="post" action="<?= e(url('/admin/importar/descartar')) ?>" style="display:block;margin-top:12px">
+    <form class="inline-form u-d-block u-mt-12" method="post" action="<?= e(url('/admin/importar/descartar')) ?>">
         <?= csrf_field() ?>
         <button class="link-btn" type="submit">Descartar esta prévia e enviar outro arquivo</button>
     </form>

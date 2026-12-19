@@ -1,6 +1,6 @@
 <div class="page-head"><h2>Moderação</h2></div>
 
-<form class="panel" method="post" action="<?= e(url('/admin/mural')) ?>" enctype="multipart/form-data" style="max-width:720px">
+<form class="panel u-maxw-720" method="post" action="<?= e(url('/admin/mural')) ?>" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <h3>Mural do Gabriel (aviso fixado no topo do feed)</h3>
     <div class="field"><label class="sr-only" for="body">Aviso</label>
@@ -20,7 +20,7 @@
                 <?php if ($t): ?><a href="<?= e(url('/u/' . $t['uid'])) ?>"><?= e($t['name']) ?></a><?php else: ?>autor removido<?php endif; ?></span>
             <span class="small muted">Denunciado por <?= e($r['reporter_name']) ?> - <?= e(time_ago($r['created_at'])) ?></span>
         </div>
-        <p class="small" style="margin:8px 0 0"><span class="tag warn"><?= e($r['reason']) ?></span></p>
+        <p class="small u-m-8-0-0"><span class="tag warn"><?= e($r['reason']) ?></span></p>
         <?php if ($t): ?>
             <blockquote><?= e($t['body']) ?></blockquote>
             <?php if (!empty($t['image'])): ?><img class="thumb" src="<?= e(url('/media/img/' . $t['image'])) ?>" alt="Imagem da publicação denunciada"><?php endif; ?>
@@ -43,9 +43,9 @@
     <?php foreach ($posts as $p): ?>
         <tr>
             <td><strong><?= e($p['name']) ?></strong><?= $p['role'] === 'admin' ? ' <span class="tag">Equipe</span>' : '' ?></td>
-            <td style="max-width:420px"><?= $p['is_pinned'] ? '<span class="tag ok">fixado</span> ' : '' ?><a href="<?= e(url('/post/' . $p['id'])) ?>"><?= e(mb_strlen($p['body']) > 100 ? mb_substr($p['body'], 0, 100) . '...' : $p['body']) ?></a></td>
+            <td class="u-maxw-420"><?= $p['is_pinned'] ? '<span class="tag ok">fixado</span> ' : '' ?><a href="<?= e(url('/post/' . $p['id'])) ?>"><?= e(mb_strlen($p['body']) > 100 ? mb_substr($p['body'], 0, 100) . '...' : $p['body']) ?></a></td>
             <td class="small muted"><?= e(time_ago($p['created_at'])) ?></td>
-            <td class="r" style="white-space:nowrap">
+            <td class="r u-ws-nowrap">
                 <form class="inline-form" method="post" action="<?= e(url('/admin/posts/' . $p['id'] . '/fixar')) ?>"><?= csrf_field() ?>
                     <button class="btn btn-ghost btn-sm" type="submit"><?= $p['is_pinned'] ? 'Desafixar' : 'Fixar' ?></button></form>
                 <form class="inline-form" method="post" action="<?= e(url('/admin/posts/' . $p['id'] . '/remover')) ?>" data-confirm="Remover esta publicação? Os pontos dela também são retirados."><?= csrf_field() ?>

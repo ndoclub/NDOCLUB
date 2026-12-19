@@ -15,14 +15,14 @@
         <div class="item-info">
             <div class="item-name"><?= e($it['name']) ?></div>
             <?php if ($it['description']): ?><div class="small muted"><?= e($it['description']) ?></div><?php endif; ?>
-            <div class="row-between" style="margin-top:8px">
+            <div class="row-between u-mt-8">
                 <span class="cost num"><?= pts($cost) ?> pts</span>
                 <span class="small muted"><?= $stock > 0 ? ($stock <= 5 ? 'Restam ' . $stock : 'Em estoque') : 'Esgotado' ?></span>
             </div>
             <?php if ($stock < 1): ?>
-                <p class="small muted" style="margin:10px 0 0">Esgotado por enquanto.</p>
+                <p class="small muted u-m-10-0-0">Esgotado por enquanto.</p>
             <?php elseif ($missing > 0): ?>
-                <p class="small muted" style="margin:10px 0 0">Faltam <?= pts($missing) ?> pontos.</p>
+                <p class="small muted u-m-10-0-0">Faltam <?= pts($missing) ?> pontos.</p>
             <?php else: ?>
                 <form method="post" action="<?= e(url('/loja/' . $it['id'] . '/resgatar')) ?>" data-confirm="Resgatar <?= e($it['name']) ?> por <?= pts($cost) ?> pontos?">
                     <?= csrf_field() ?>

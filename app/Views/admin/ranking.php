@@ -1,7 +1,7 @@
 <div class="page-head"><h2>Ranking do mês</h2>
     <form method="get" action="<?= e(url('/admin/ranking')) ?>" class="row">
         <label class="sr-only" for="m">Mês</label>
-        <select id="m" name="m" data-autosubmit style="width:auto">
+        <select class="u-w-auto" id="m" name="m" data-autosubmit>
             <?php foreach ($months as $m): ?><option value="<?= e($m) ?>"<?= $m === $ym ? ' selected' : '' ?>><?= e(month_name((int) substr($m, 5, 2)) . ' de ' . substr($m, 0, 4)) ?></option><?php endforeach; ?>
         </select>
         <noscript><button class="btn btn-ghost btn-sm" type="submit">Ver</button></noscript>

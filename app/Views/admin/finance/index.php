@@ -89,13 +89,13 @@ foreach ($attention as $a) { if ($a['late']) { $lateCount++; } }
     </div>
 <?php endif; ?>
 
-<h3 class="sub" style="margin-top:32px">Recebíveis: próximos 12 meses</h3>
+<h3 class="sub u-mt-32">Recebíveis: próximos 12 meses</h3>
 <p class="muted small">O que ainda vai cair, mês a mês (só parcelas pendentes, em valor líquido). Em dólar/euro fica na moeda original, sem converter.</p>
 <?php if ($countAll === 0): ?>
     <div class="empty"><strong>Nada a receber</strong>Quando houver parcelas pendentes, a agenda aparece aqui.</div>
 <?php else: ?>
 <div class="tbl-wrap">
-    <table class="tbl" style="min-width:0">
+    <table class="tbl u-minw-0">
         <thead><tr><th>Mês</th><th class="r">Parc.</th><th class="r">R$</th><?php if ($anyForeign): ?><th class="r">Exterior</th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($receivables as $key => $rv): $isLateRow = $key === 'late'; $empty = $rv['count'] === 0; ?>
@@ -104,7 +104,7 @@ foreach ($attention as $a) { if ($a['late']) { $lateCount++; } }
                 <td class="r num"><?= (int) $rv['count'] ?></td>
                 <td class="r num">
                     <?= $brl($rv['by']) > 0 ? e(money($brl($rv['by']))) : '<span class="muted">-</span>' ?>
-                    <?php if ($maxBrl > 0 && $brl($rv['by']) > 0): ?><span class="bar"><span style="width:<?= (int) round($brl($rv['by']) / $maxBrl * 100) ?>%"></span></span><?php endif; ?>
+                    <?php if ($maxBrl > 0 && $brl($rv['by']) > 0): ?><span class="bar"><span class="<?= pct_class(round($brl($rv['by']) / $maxBrl * 100)) ?>"></span></span><?php endif; ?>
                 </td>
                 <?php if ($anyForeign): ?>
                     <td class="r num"><?php

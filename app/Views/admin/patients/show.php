@@ -23,8 +23,8 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
     <div class="row">
         <?= avatar($p, 56) ?>
         <div>
-            <h2 style="font-size:22px"><?= e($p['name']) ?></h2>
-            <div class="row wrap" style="gap:8px;margin-top:6px">
+            <h2 class="u-fs-22"><?= e($p['name']) ?></h2>
+            <div class="row wrap u-gap-8 u-mt-6">
                 <span class="tag<?= $planStatus['tag'] ? ' ' . e($planStatus['tag']) : '' ?>"><?= e($planStatus['label']) ?></span>
                 <?php if ($p['status'] !== 'inactive') { partial('seal', ['renew' => $renew]); } ?>
                 <?php foreach ($athleteNames as $sn): ?><span class="sport"><?= e($sn) ?></span><?php endforeach; ?>
@@ -43,7 +43,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
 <div class="panel">
     <h3>Mensagem de boas-vindas (aparece só agora)</h3>
     <div class="copy-box" id="welcome"><?= e($welcome) ?></div>
-    <div class="form-actions" style="margin-top:0">
+    <div class="form-actions u-mt-0">
         <button class="btn btn-sm" type="button" data-copy="#welcome">Copiar mensagem</button>
         <?php if ($waWelcome): ?><a class="btn btn-ghost btn-sm" href="<?= e($waWelcome) ?>" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><?php endif; ?>
     </div>
@@ -72,9 +72,9 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
 <div class="cols">
 <div>
     <section class="panel" id="dados">
-        <div class="row-between"><h3 style="margin:0">Dados do paciente</h3>
+        <div class="row-between"><h3 class="u-m-0">Dados do paciente</h3>
             <a class="btn btn-sm" href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>"><?= icon('pencil', 16) ?> Editar dados</a></div>
-        <dl class="dl" style="margin-top:14px">
+        <dl class="dl u-mt-14">
             <dt>Nome</dt><dd><?= e($p['name']) ?></dd>
             <dt>E-mail</dt><dd><?= e($p['email']) ?></dd>
             <dt>WhatsApp</dt><dd><?php if (!empty($p['phone'])): $waU = wa_phone_url($p['phone'], ''); ?><?= e($p['phone']) ?><?= $waU ? ' · <a href="' . e($waU) . '" target="_blank" rel="noopener">abrir WhatsApp</a>' : '' ?><?php else: ?><?= $dash ?><?php endif; ?></dd>
@@ -109,12 +109,12 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                 <dt>Provas</dt><dd><?php if (empty($athlete['competes'])): ?>Não compete<?php elseif (!empty($athlete['event_name']) || !empty($athlete['event_date'])): ?><?= e($athlete['event_name'] ?: 'Sem nome') ?><?= !empty($athlete['event_date']) ? ' · ' . e(fmt_date($athlete['event_date'])) . ($daysToEvent !== null && $daysToEvent >= 0 ? ' (em ' . (int) $daysToEvent . ' d)' : ' (já passou)') : '' ?><?php else: ?>Compete, sem prova cadastrada<?php endif; ?></dd>
             </dl>
         <?php else: ?>
-            <p class="muted small" style="margin:0">Não é atleta. Para cadastrar modalidades, assessoria ou provas, use <a href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>">Editar dados</a>.</p>
+            <p class="muted small u-m-0">Não é atleta. Para cadastrar modalidades, assessoria ou provas, use <a href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>">Editar dados</a>.</p>
         <?php endif; ?>
     </section>
     <section class="panel">
         <h3>Consentimento</h3>
-        <p class="hint" style="margin:0">Termo de consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
+        <p class="hint u-m-0">Termo de consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
     </section>
 </div>
 </div>
@@ -125,7 +125,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
         <p class="muted small">Cada pagamento tem as parcelas (recebíveis). Cartão em reais cai sozinho no vencimento; Pix e as outras formas você confere e clica em "Recebi" (dá para anexar o comprovante). Só o admin vê.</p>
         <?php $backHere = \App\Controllers\Admin\PatientController::ficha($id, 'plano'); ?>
         <?php if (!$payments): ?>
-            <p class="muted small" style="margin:0 0 12px">Nenhum pagamento registrado ainda.</p>
+            <p class="muted small u-m-0-0-12">Nenhum pagamento registrado ainda.</p>
         <?php endif; ?>
         <?php foreach ($payments as $pay): ?>
             <details class="pay"<?= $pay['late_count'] > 0 ? ' open' : '' ?>>
@@ -136,7 +136,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                     <?php if ($pay['late_count'] > 0): ?><span class="tag bad"><?= (int) $pay['late_count'] ?> <?= $pay['late_count'] === 1 ? 'atrasada' : 'atrasadas' ?></span><?php endif; ?>
                     <?php if ($pay['canceled_count'] > 0): ?><span class="tag"><?= (int) $pay['canceled_count'] ?> <?= $pay['canceled_count'] === 1 ? 'cancelada' : 'canceladas' ?></span><?php endif; ?>
                 </summary>
-                <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+                <div class="tbl-wrap"><table class="tbl u-minw-0">
                     <thead><tr><th>Parcela</th><th>Vence</th><th class="r">Valor</th><th>Situação</th><th class="r">Ação</th></tr></thead>
                     <tbody>
                     <?php foreach ($pay['items'] as $it): ?>
@@ -203,8 +203,8 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
         </div>
 
         <?php if ($renewals): ?>
-            <h4 style="margin:18px 0 8px">Histórico de renovações e bônus</h4>
-            <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+            <h4 class="u-m-18-0-8">Histórico de renovações e bônus</h4>
+            <div class="tbl-wrap"><table class="tbl u-minw-0">
                 <thead><tr><th>Quando</th><th>De</th><th>Até</th><th class="r">Valor</th></tr></thead>
                 <tbody>
                 <?php foreach ($renewals as $r): $isBonus = ($r['kind'] ?? '') === 'bonus'; ?>
@@ -224,19 +224,19 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
         <?php elseif ($consSummary['quota'] === null): ?>
             <p class="muted small"><strong class="num"><?= (int) $consSummary['done'] ?></strong> no plano atual. O plano <?= e($planRow['name']) ?> ainda não tem a quantidade de consultas definida: <a href="<?= e(url('/admin/planos/' . (int) $planRow['id'])) ?>">defina em Planos</a> para ver "x de y".</p>
         <?php else: ?>
-            <p style="margin:0 0 12px"><strong class="num" style="font-size:26px"><?= (int) $consSummary['done'] ?> de <?= (int) $consSummary['quota'] ?></strong>
+            <p class="u-m-0-0-12"><strong class="num u-fs-26"><?= (int) $consSummary['done'] ?> de <?= (int) $consSummary['quota'] ?></strong>
                 <span class="muted small">consultas feitas do plano atual (<?= e($planRow['name']) ?>)</span>
                 <?= $consSummary['full'] ? '<span class="tag ok">cota completa</span>' : '<span class="tag">restam ' . (int) $consSummary['left'] . '</span>' ?></p>
-            <?php if (!empty($nextConsult)): ?><p class="hint" style="margin:-4px 0 12px">"Feitas" são as consultas já registradas. O dia marcado abaixo é só a agenda: a consulta passa a contar quando você clicar em registrar.</p><?php endif; ?>
+            <?php if (!empty($nextConsult)): ?><p class="hint u-m-n4-0-12">"Feitas" são as consultas já registradas. O dia marcado abaixo é só a agenda: a consulta passa a contar quando você clicar em registrar.</p><?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($nextConsult)): $nc = $nextConsult; ?>
         <div class="next-consult<?= $nc['late'] ? ' is-late' : '' ?>">
-            <p style="margin:0 0 8px"><strong>Próxima consulta:</strong> <?= e($nc['label']) ?> · <strong class="num"><?= $nc['date'] ? e(fmt_date($nc['date'])) : 'sem data' ?></strong>
+            <p class="u-m-0-0-8"><strong>Próxima consulta:</strong> <?= e($nc['label']) ?> · <strong class="num"><?= $nc['date'] ? e(fmt_date($nc['date'])) : 'sem data' ?></strong>
                 <span class="tag"><?= e($nc['source']) ?></span>
                 <?php if ($nc['date'] && $nc['date'] === today()): ?><span class="tag ok">É hoje</span><?php endif; ?>
                 <?php if ($nc['late']): ?><span class="tag bad">Consulta atrasada há <?= (int) $nc['days'] ?> <?= $nc['days'] === 1 ? 'dia' : 'dias' ?></span><?php endif; ?></p>
             <?php if ($nc['date'] && $nc['date'] <= today()): ?>
-            <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/consultas')) ?>" style="margin-bottom:10px">
+            <form class="jr-inline u-mb-10" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/consultas')) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="qty" value="1">
                 <div class="field"><label for="nc-held">A consulta aconteceu em</label><input class="input" type="date" id="nc-held" name="held_on" value="<?= e(today()) ?>" max="<?= e(today()) ?>" required></div>
@@ -252,7 +252,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                 <div class="field"><label for="nc-on">Marcar para…</label><input class="input" type="date" id="nc-on" name="on" min="<?= e(today()) ?>" required></div>
                 <button class="btn btn-sm" type="submit">Marcar</button>
             </form>
-            <p class="hint" style="margin-top:4px">A data é uma sugestão, não uma regra: recesso, viagem ou o Gabriel esticando o retorno? Marque o dia novo e o sistema respeita. Se o paciente não aparecer depois do prazo, a consulta fica sinalizada como atrasada (só para a equipe; o paciente não recebe aviso).</p>
+            <p class="hint u-mt-4">A data é uma sugestão, não uma regra: recesso, viagem ou o Gabriel esticando o retorno? Marque o dia novo e o sistema respeita. Se o paciente não aparecer depois do prazo, a consulta fica sinalizada como atrasada (só para a equipe; o paciente não recebe aviso).</p>
         </div>
         <?php endif; ?>
         <details class="cons-add"<?= empty($nextConsult) ? ' open' : '' ?>>
@@ -274,7 +274,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
         </details>
         <p class="hint">Ao <strong>renovar</strong> o plano, o contador "x de y" recomeça do zero. As consultas antigas continuam no histórico. Só o admin vê.</p>
         <?php if ($consultations): ?>
-            <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+            <div class="tbl-wrap"><table class="tbl u-minw-0">
                 <thead><tr><th>Data</th><th>Tipo</th><th>Observação</th><th>Plano</th><th class="r"></th></tr></thead>
                 <tbody>
                 <?php foreach ($consultations as $c): ?>
@@ -296,16 +296,16 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
     <div class="panel" id="treino-semana">
         <h3>Treino da semana (atleta)</h3>
         <?php if (!$athleteWeeks): ?>
-            <p class="muted small" style="margin:0 0 10px">Ainda não há semana criada para este atleta. Ela nasce quando o plano está em andamento (e, em paciente novo, depois que a Entrada libera o plano).</p>
+            <p class="muted small u-m-0-0-10">Ainda não há semana criada para este atleta. Ela nasce quando o plano está em andamento (e, em paciente novo, depois que a Entrada libera o plano).</p>
         <?php else: ?>
-            <p style="margin:0 0 10px">
+            <p class="u-m-0-0-10">
                 <?php if ($awCur): ?><strong>Esta semana (<?= e(\App\Services\AthleteWeeks::weekLabel($awCur['week_start'])) ?>):</strong>
                     <span class="tag<?= $awCur['status'] === 'sent' ? ' ok' : ($awCur['late'] ? ' bad' : '') ?>"><?= $awCur['late'] ? 'Atrasado há ' . (int) $awCur['late_days'] . ($awCur['late_days'] === 1 ? ' dia' : ' dias') : e(\App\Services\AthleteWeeks::STATUS[$awCur['status']]) ?></span>
                     <?php if ($awCur['kind']): ?><span class="small muted"><?= e(\App\Services\AthleteWeeks::KINDS[$awCur['kind']] ?? '') ?></span><?php endif; ?>
                 <?php else: ?><span class="muted small">Ainda não há envio previsto para esta semana.</span><?php endif; ?>
-                <a class="small" href="<?= e(url('/admin/atletas')) ?>" style="margin-left:8px">Abrir em Atletas →</a>
+                <a class="small u-ml-8" href="<?= e(url('/admin/atletas')) ?>">Abrir em Atletas →</a>
             </p>
-            <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+            <div class="tbl-wrap"><table class="tbl u-minw-0">
                 <thead><tr><th>Semana</th><th>Situação</th><th>O quê</th></tr></thead>
                 <tbody>
                 <?php foreach ($athleteWeeks as $aw): ?>
@@ -330,15 +330,15 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
 
 <?php else: ?>
 <?php $noApp = (int) ($p['app_access'] ?? 1) === 0; $awayNow = !$noApp && (empty($p['last_seen_at']) || $p['last_seen_at'] < date('Y-m-d H:i:s', strtotime('-7 day'))); ?>
-<p class="muted small" style="margin:0 0 12px">Tudo o que o paciente faz e ganha dentro do app. Nível atual: <?php partial('level', ['level' => $level]); ?>
-    <span class="tag<?= $awayNow ? ' warn' : '' ?>" style="margin-left:6px" title="Última vez que o paciente abriu o app"><?= $noApp ? 'Sem acesso ao app' : (!empty($p['last_seen_at']) ? 'Visto ' . e(time_ago($p['last_seen_at'])) : 'Nunca entrou no app') ?></span></p>
+<p class="muted small u-m-0-0-12">Tudo o que o paciente faz e ganha dentro do app. Nível atual: <?php partial('level', ['level' => $level]); ?>
+    <span class="tag<?= $awayNow ? ' warn' : '' ?> u-ml-6" title="Última vez que o paciente abriu o app"><?= $noApp ? 'Sem acesso ao app' : (!empty($p['last_seen_at']) ? 'Visto ' . e(time_ago($p['last_seen_at'])) : 'Nunca entrou no app') ?></span></p>
 <div class="kpis">
     <div class="kpi"><span class="big num"><?= (int) $streak ?></span><span class="lbl">dias seguidos</span></div>
     <div class="kpi"><span class="big num"><?= pts($balance) ?></span><span class="lbl">saldo de pontos</span></div>
     <div class="kpi"><span class="big num"><?= pts($monthPts) ?></span><span class="lbl">pontos no mês</span></div>
     <div class="kpi"><span class="big num"><?= $rank && $rank['pts'] > 0 ? '#' . (int) $rank['pos'] : '-' ?></span><span class="lbl">ranking do mês</span></div>
     <div class="kpi"><span class="big num"><?= (int) $workoutsMonth ?></span><span class="lbl">treinos no mês</span></div>
-    <div class="kpi"><span class="big num" style="font-size:22px"><?= $lastCheckin ? e(fmt_date($lastCheckin)) : '-' ?></span><span class="lbl">último check-in</span></div>
+    <div class="kpi"><span class="big num u-fs-22"><?= $lastCheckin ? e(fmt_date($lastCheckin)) : '-' ?></span><span class="lbl">último check-in</span></div>
 </div>
 
 <div class="cols">
@@ -362,7 +362,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             <button class="btn btn-sm" type="submit">Lançar no extrato</button>
         </form>
         <?php if ($ledger): ?>
-        <div class="tbl-wrap mt"><table class="tbl" style="min-width:0">
+        <div class="tbl-wrap mt"><table class="tbl u-minw-0">
             <thead><tr><th>Quando</th><th>Motivo</th><th class="r">Pontos</th></tr></thead>
             <tbody>
             <?php foreach ($ledger as $l): ?>
@@ -376,28 +376,28 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
 </div>
 <div>
     <div class="panel">
-        <div class="row-between"><h3 style="margin:0">Treinos deste paciente</h3>
+        <div class="row-between"><h3 class="u-m-0">Treinos deste paciente</h3>
             <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/treinos/novo?user_id=' . $id)) ?>">Novo treino</a></div>
         <?php if ($workouts): ?>
-            <div class="tbl-wrap mt"><table class="tbl" style="min-width:0"><tbody>
+            <div class="tbl-wrap mt"><table class="tbl u-minw-0"><tbody>
                 <?php foreach ($workouts as $w): ?>
                     <tr><td><a href="<?= e(url('/admin/treinos/' . $w['id'])) ?>"><?= e($w['title']) ?></a></td>
                         <td><?= $w['weekday'] ? e($weekdays[(int) $w['weekday']]) : '-' ?></td>
                         <td><?= $w['active'] ? '<span class="tag ok">ativo</span>' : '<span class="tag">inativo</span>' ?></td></tr>
                 <?php endforeach; ?>
             </tbody></table></div>
-        <?php else: ?><p class="muted small mt" style="margin-bottom:0">Nenhum treino individual. Treinos gerais (para todos) aparecem para ele também.</p><?php endif; ?>
+        <?php else: ?><p class="muted small mt u-mb-0">Nenhum treino individual. Treinos gerais (para todos) aparecem para ele também.</p><?php endif; ?>
     </div>
 
     <form class="panel" id="dieta" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta')) ?>" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <h3>Dieta do app</h3>
-        <p class="muted small" style="margin:0 0 12px">Só para o app do paciente: o link do WebDiet (ou PDF) que ele vê na aba Dieta. A dieta em si continua no WebDiet.</p>
+        <p class="muted small u-m-0-0-12">Só para o app do paciente: o link do WebDiet (ou PDF) que ele vê na aba Dieta. A dieta em si continua no WebDiet.</p>
         <div class="field"><label for="dtitle">Título</label><input class="input" id="dtitle" name="title" maxlength="120" value="<?= e($diet['title'] ?? 'Plano alimentar') ?>"></div>
         <div class="field"><label for="dlink">Link do WebDiet (ou outro)</label><input class="input" type="url" id="dlink" name="link_url" maxlength="500" value="<?= e($diet['link_url'] ?? '') ?>" placeholder="https://..."></div>
         <div class="field"><label for="dpdf">PDF da dieta</label><input class="input" type="file" id="dpdf" name="pdf" accept="application/pdf">
             <?php if (!empty($diet['pdf_file'])): ?><p class="hint">Já existe um PDF enviado. Enviar outro substitui o atual.</p><?php endif; ?></div>
-        <div class="field"><label for="dnotes">Recados para o paciente</label><textarea class="input" id="dnotes" name="notes" style="min-height:80px"><?= e($diet['notes'] ?? '') ?></textarea></div>
+        <div class="field"><label for="dnotes">Recados para o paciente</label><textarea class="input u-minh-80" id="dnotes" name="notes"><?= e($diet['notes'] ?? '') ?></textarea></div>
         <div class="form-actions">
             <button class="btn btn-sm" type="submit">Salvar dieta</button>
             <?php if (!empty($diet['pdf_file'])): ?>
@@ -406,7 +406,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
         </div>
     </form>
     <?php if (!empty($diet['pdf_file'])): ?>
-        <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta/pdf-remover')) ?>" data-confirm="Remover o PDF da dieta?" style="margin:-6px 0 18px">
+        <form class="u-m-n6-0-18" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/dieta/pdf-remover')) ?>" data-confirm="Remover o PDF da dieta?">
             <?= csrf_field() ?><button class="link-btn danger small" type="submit">Remover PDF</button>
         </form>
     <?php endif; ?>
@@ -414,7 +414,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
     <div class="panel">
         <h3>Medidas registradas no app</h3>
         <?php if ($measures): ?>
-        <div class="tbl-wrap"><table class="tbl" style="min-width:0">
+        <div class="tbl-wrap"><table class="tbl u-minw-0">
             <thead><tr><th>Data</th><th class="r">Peso</th><th class="r">Cintura</th></tr></thead>
             <tbody>
             <?php foreach ($measures as $m): ?>
@@ -424,7 +424,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             </tbody>
         </table></div>
         <?php else: ?>
-        <p class="muted small" style="margin:0">O paciente ainda não registrou peso nem cintura no app.</p>
+        <p class="muted small u-m-0">O paciente ainda não registrou peso nem cintura no app.</p>
         <?php endif; ?>
     </div>
 

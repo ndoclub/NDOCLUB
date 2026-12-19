@@ -4,7 +4,7 @@
     <label class="sr-only" for="body">Escreva uma publicação</label>
     <textarea class="input" id="body" name="body" maxlength="1000" required
         placeholder="<?= e($theme['question'] !== '' ? $theme['question'] : 'Compartilhe um treino, uma refeição ou uma conquista.') ?>"><?= e(old('body')) ?></textarea>
-    <div class="field" style="margin:10px 0 0">
+    <div class="field u-m-10-0-0">
         <label class="sr-only" for="image">Foto (opcional)</label>
         <input class="input" type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp">
     </div>
@@ -22,8 +22,8 @@
     <span class="muted small"><?= e($theme['question']) ?></span>
     <?php if ($rules !== ''): ?>
         <details class="mt">
-            <summary class="small" style="cursor:pointer;font-weight:700">Regras de convivência</summary>
-            <p class="small muted" style="margin-top:8px"><?= text_html($rules) ?></p>
+            <summary class="small u-cursor-pointer u-fw-700">Regras de convivência</summary>
+            <p class="small muted u-mt-8"><?= text_html($rules) ?></p>
         </details>
     <?php endif; ?>
 </div>

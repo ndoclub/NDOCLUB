@@ -4,7 +4,7 @@ $action = $isEdit ? '/admin/loja/' . (int) $item['id'] : '/admin/loja';
 $val = fn($k, $d = '') => old($k, $item[$k] ?? $d);
 ?>
 <div class="page-head"><h2><?= $isEdit ? 'Editar brinde' : 'Novo brinde' ?></h2></div>
-<form class="panel" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data" style="max-width:720px">
+<form class="panel u-maxw-720" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field full"><label for="name">Nome</label><input class="input" id="name" name="name" maxlength="100" value="<?= e($val('name')) ?>" placeholder="Ex.: Camiseta No Days Off" required></div>
@@ -12,7 +12,7 @@ $val = fn($k, $d = '') => old($k, $item[$k] ?? $d);
         <div class="field"><label for="cost_points">Custo em pontos</label><input class="input" type="number" id="cost_points" name="cost_points" min="1" value="<?= e($val('cost_points', '500')) ?>" required></div>
         <div class="field"><label for="stock">Estoque</label><input class="input" type="number" id="stock" name="stock" min="0" value="<?= e($val('stock', '10')) ?>" required></div>
         <div class="field full"><label for="image">Foto do brinde</label>
-            <?php if ($isEdit && $item['image']): ?><img class="thumb" style="margin-bottom:10px" src="<?= e(url('/media/img/' . $item['image'])) ?>" alt=""><?php endif; ?>
+            <?php if ($isEdit && $item['image']): ?><img class="thumb u-mb-10" src="<?= e(url('/media/img/' . $item['image'])) ?>" alt=""><?php endif; ?>
             <input class="input" type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp"></div>
         <div class="field full"><label class="checkbox"><input type="checkbox" name="active" value="1"<?= (!$isEdit || $item['active']) ? ' checked' : '' ?>><span>Visível na loja</span></label></div>
     </div>

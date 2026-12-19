@@ -5,7 +5,7 @@ $latest = $n ? $rows[$n - 1] : null;
 $first = $n ? $rows[0] : null;
 $fmt = fn($v, $d = 1) => number_format((float) $v, $d, ',', '.');
 ?>
-<section class="page" style="padding-bottom:8px">
+<section class="page u-pb-8">
     <?php if ($latest): ?>
         <p class="title-xl num"><?= $fmt($latest['weight_kg']) ?> kg</p>
         <p class="muted">em <?= e(fmt_date($latest['measured_on'])) ?>
@@ -32,7 +32,7 @@ $fmt = fn($v, $d = 1) => number_format((float) $v, $d, ',', '.');
     foreach ($cr as $r) { $points[] = [round($X(strtotime($r['measured_on'])), 1), round($Y((float) $r['weight_kg']), 1)]; }
     $poly = implode(' ', array_map(fn($p) => $p[0] . ',' . $p[1], $points));
 ?>
-<section class="page" style="padding-top:8px;padding-bottom:12px">
+<section class="page u-pt-8 u-pb-12">
     <svg class="chart" viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-label="Gráfico do peso ao longo do tempo">
         <?php for ($i = 0; $i < 3; $i++): $v = $min + ($max - $min) * $i / 2; $y = $Y($v); ?>
             <line class="grid" x1="<?= $pl ?>" x2="<?= $W - $pr ?>" y1="<?= round($y, 1) ?>" y2="<?= round($y, 1) ?>"/>
@@ -45,7 +45,7 @@ $fmt = fn($v, $d = 1) => number_format((float) $v, $d, ',', '.');
     </svg>
 </section>
 <?php elseif ($n === 1): ?>
-    <p class="hint" style="padding:0 16px">Registre mais uma medida para ver o gráfico.</p>
+    <p class="hint u-p-0-16">Registre mais uma medida para ver o gráfico.</p>
 <?php endif; ?>
 
 <section class="section">

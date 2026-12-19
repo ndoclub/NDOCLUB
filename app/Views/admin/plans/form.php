@@ -5,7 +5,7 @@ $val = fn($k, $d = '') => old($k, $plan[$k] ?? $d);
 $price = old('price', ($plan['price'] ?? null) !== null ? number_format((float) $plan['price'], 2, ',', '') : '');
 ?>
 <div class="page-head"><h2><?= $isEdit ? 'Editar plano' : 'Novo plano' ?></h2></div>
-<form class="panel" method="post" action="<?= e(url($action)) ?>" style="max-width:640px">
+<form class="panel u-maxw-640" method="post" action="<?= e(url($action)) ?>">
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field full"><label for="name">Nome do plano</label><input class="input" id="name" name="name" maxlength="60" value="<?= e($val('name')) ?>" placeholder="Ex.: Trimestral" required></div>

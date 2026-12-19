@@ -22,14 +22,14 @@ $parts = Payments::schedule($c['amount'], (int) $pay['installments'], $pay['firs
     </div>
 </div>
 
-<?php if ($problem): ?><div class="flash flash-err" role="alert" style="margin-bottom:12px"><span><?= e($problem) ?></span></div><?php endif; ?>
+<?php if ($problem): ?><div class="flash flash-err u-mb-12" role="alert"><span><?= e($problem) ?></span></div><?php endif; ?>
 
-<form class="panel" method="post" action="<?= e(url('/admin/crm/' . $id . '/converter')) ?>" style="max-width:820px">
+<form class="panel u-maxw-820" method="post" action="<?= e(url('/admin/crm/' . $id . '/converter')) ?>">
     <?= csrf_field() ?>
     <?php foreach ($keep as $k => $val): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($val) ?>"><?php endforeach; ?>
     <input type="hidden" name="confirm" value="1">
 
-    <h3 style="margin-top:0">Confira antes de converter</h3>
+    <h3 class="u-mt-0">Confira antes de converter</h3>
     <dl class="dl conv-dl">
         <dt>Paciente</dt>
         <dd><?php if ($isLink): ?><strong><?= e($c['patient']['name']) ?></strong> <span class="muted">· <?= e($c['patient']['email']) ?></span><br><span class="small muted">Paciente que já existe: nenhum cadastro novo é criado.</span>

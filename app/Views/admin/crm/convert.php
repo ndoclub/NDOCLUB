@@ -27,7 +27,7 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
 <?php if ($mode === ''): ?>
 <div class="panel dup-panel" role="alert">
     <h3>Já existe um paciente com este contato</h3>
-    <p style="margin-top:0">Pelo e-mail, telefone ou Instagram, este lead parece ser <a href="<?= e(url(\App\Controllers\Admin\PatientController::ficha((int) $dups['patient']['id']))) ?>"><?= e($dups['patient']['name']) ?></a>, que já é paciente.</p>
+    <p class="u-mt-0">Pelo e-mail, telefone ou Instagram, este lead parece ser <a href="<?= e(url(\App\Controllers\Admin\PatientController::ficha((int) $dups['patient']['id']))) ?>"><?= e($dups['patient']['name']) ?></a>, que já é paciente.</p>
     <p class="muted small">Se for a mesma pessoa, vincule: o plano dele é renovado e a venda entra no Financeiro, sem criar um segundo cadastro. Se for outra pessoa, crie um paciente novo.</p>
     <div class="form-actions">
         <a class="btn" href="<?= e(url('/admin/crm/' . $id . '/converter?modo=vincular&paciente=' . (int) $dups['patient']['id'])) ?>">Vincular a <?= e(first_name($dups['patient']['name'])) ?> (paciente que já existe)</a>
@@ -37,20 +37,20 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
 <?php return; endif; ?>
 
 <?php if ($otherLeads): ?>
-<div class="panel dup-panel" style="border-color:var(--line-strong)" role="status">
+<div class="panel dup-panel u-bc-line-strong" role="status">
     <strong>Atenção:</strong> há outro lead com o mesmo contato:
     <?php foreach ($otherLeads as $i => $d): ?><?= $i ? ', ' : ' ' ?><a href="<?= e(url('/admin/crm/' . (int) $d['id'])) ?>"><?= e($d['name']) ?></a><?php endforeach; ?>.
     Confira se não é a mesma pessoa cadastrada duas vezes.
 </div>
 <?php endif; ?>
 
-<form class="panel" method="post" action="<?= e(url('/admin/crm/' . $id . '/converter')) ?>" style="max-width:820px" data-pay-form data-fees="<?= e(json_encode($fees ?: new stdClass())) ?>">
+<form class="panel u-maxw-820" method="post" action="<?= e(url('/admin/crm/' . $id . '/converter')) ?>" data-pay-form data-fees="<?= e(json_encode($fees ?: new stdClass())) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="modo" value="<?= $isLink ? 'vincular' : 'novo' ?>">
     <?php if (!$isLink && $outra): ?><input type="hidden" name="ok_dup" value="1"><?php endif; ?>
     <div class="form-grid">
         <?php if ($isLink): ?>
-            <h3 class="sub full" style="margin:0 0 12px">Paciente que já existe</h3>
+            <h3 class="sub full u-m-0-0-12">Paciente que já existe</h3>
             <div class="field full"><label for="patient_id">Vincular a</label>
                 <?php $pSel = (string) old('patient_id', (string) $pickPatient); ?>
                 <select id="patient_id" name="patient_id" required>
@@ -59,7 +59,7 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
                 </select>
                 <p class="hint">O plano abaixo passa a ser o plano dele, o vencimento soma os dias do plano e a venda entra no Financeiro dele. <a href="<?= e(url('/admin/crm/' . $id . '/converter?modo=novo' . ($dups['patient'] ? '&outra=1' : ''))) ?>">Criar um paciente novo em vez disso</a>.</p></div>
         <?php else: ?>
-            <h3 class="sub full" style="margin:0 0 12px">Dados do paciente</h3>
+            <h3 class="sub full u-m-0-0-12">Dados do paciente</h3>
             <div class="field"><label for="name">Nome completo</label><input class="input" id="name" name="name" maxlength="120" value="<?= e($v('name', (string) $lead['name'])) ?>" required></div>
             <div class="field"><label for="email">E-mail (é o login)</label><input class="input" type="email" id="email" name="email" maxlength="160" value="<?= e($v('email', (string) $lead['email'])) ?>" required>
                 <?php if (!$lead['email']): ?><p class="hint">O lead não tinha e-mail. Peça ao paciente: ele entra no app com este e-mail.</p><?php endif; ?></div>
@@ -67,11 +67,11 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
             <div class="field"><label for="birth_date">Data de nascimento</label><input class="input" type="date" id="birth_date" name="birth_date" min="1900-01-01" max="<?= e(today()) ?>" value="<?= e($v('birth_date')) ?>">
                 <p class="hint">Opcional. Serve para o aviso de aniversariantes.</p></div>
             <div class="field full"><label for="goal">Objetivo</label><input class="input" id="goal" name="goal" maxlength="120" value="<?= e($v('goal', (string) $lead['goal'])) ?>" placeholder="Ex.: Emagrecimento"></div>
-            <p class="muted small full" style="margin:0">O Instagram do lead<?= $lead['instagram'] ? ' (@' . e($lead['instagram']) . ')' : '' ?> vai junto. CPF, endereço e o resto dos dados pessoais você completa depois, na ficha do paciente.
+            <p class="muted small full u-m-0">O Instagram do lead<?= $lead['instagram'] ? ' (@' . e($lead['instagram']) . ')' : '' ?> vai junto. CPF, endereço e o resto dos dados pessoais você completa depois, na ficha do paciente.
                 <a href="<?= e(url('/admin/crm/' . $id . '/converter?modo=vincular')) ?>">Este lead já é paciente? Vincular a um paciente que já existe</a>.</p>
         <?php endif; ?>
 
-        <h3 class="sub full" style="margin:12px 0 12px">Plano contratado</h3>
+        <h3 class="sub full u-m-12-0-12">Plano contratado</h3>
         <div class="field"><label for="plan_id">Plano</label>
             <select id="plan_id" name="plan_id" required data-plan-select<?= $isLink ? '' : ' data-date-target="#renewal_date"' ?> data-price-fill="#c_amount">
                 <option value="">Escolha o plano contratado…</option>
@@ -87,8 +87,8 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
             <div class="field"><label for="first_consult_on">Dia da 1ª consulta</label><input class="input" type="date" id="first_consult_on" name="first_consult_on" min="<?= e(today()) ?>" value="<?= e($v('first_consult_on', '')) ?>">
                 <p class="hint">Se já foi combinado na venda. Vira o prazo da tarefa "1ª consulta" na Entrada (sem isso, o sistema sugere alguns dias depois). Planos Escalável não têm consulta.</p></div>
         <?php endif; ?>
-        <h3 class="sub full" style="margin:12px 0 4px">Pagamento</h3>
-        <p class="muted small full" style="margin:0 0 12px">Converter lança a venda em Financeiro. O valor vem do plano; mude se o combinado foi outro. Só o admin vê.</p>
+        <h3 class="sub full u-m-12-0-4">Pagamento</h3>
+        <p class="muted small full u-m-0-0-12">Converter lança a venda em Financeiro. O valor vem do plano; mude se o combinado foi outro. Só o admin vê.</p>
         <?php
         partial('payment-fields', [
             'idp' => 'c_', 'amountName' => 'plan_price', 'amountId' => 'c_amount', 'amountLabel' => 'Valor contratado',
@@ -105,5 +105,5 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
         <button class="btn" type="submit">Revisar conversão</button>
         <a class="btn btn-ghost" href="<?= e(url('/admin/crm/' . $id)) ?>">Cancelar</a>
     </div>
-    <p class="hint" style="margin-bottom:0">Nada é gravado agora: o próximo passo mostra um resumo para você confirmar o plano contratado.</p>
+    <p class="hint u-mb-0">Nada é gravado agora: o próximo passo mostra um resumo para você confirmar o plano contratado.</p>
 </form>

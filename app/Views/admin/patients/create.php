@@ -1,8 +1,8 @@
 <div class="page-head"><h2>Novo paciente</h2></div>
-<form class="panel" method="post" action="<?= e(url('/admin/pacientes')) ?>" style="max-width:720px" data-pay-form data-fees="<?= e(json_encode($fees ?: new stdClass())) ?>">
+<form class="panel u-maxw-720" method="post" action="<?= e(url('/admin/pacientes')) ?>" data-pay-form data-fees="<?= e(json_encode($fees ?: new stdClass())) ?>">
     <?= csrf_field() ?>
     <div class="form-grid">
-        <h3 class="sub full" style="margin:0 0 12px">Dados do paciente</h3>
+        <h3 class="sub full u-m-0-0-12">Dados do paciente</h3>
         <div class="field"><label for="name">Nome completo</label><input class="input" id="name" name="name" maxlength="120" value="<?= e(old('name')) ?>" required></div>
         <div class="field"><label for="email">E-mail (é o login)</label><input class="input" type="email" id="email" name="email" value="<?= e(old('email')) ?>" required></div>
         <div class="field"><label for="phone">WhatsApp</label><input class="input" id="phone" name="phone" inputmode="tel" value="<?= e(old('phone')) ?>" placeholder="(11) 99999-8888"></div>
@@ -18,7 +18,7 @@
         ?>
         <div class="field full"><label class="checkbox"><input type="checkbox" name="msg_optin" value="1"<?= !empty(old('msg_optin')) ? ' checked' : '' ?>><span>Autorizou receber mensagens (aniversário e novidades)</span></label>
             <p class="hint">Marque só se o paciente disse que aceita. Fica registrado o dia em que você marcou.</p></div>
-        <h3 class="sub full" style="margin:12px 0 12px">Plano e acompanhamento</h3>
+        <h3 class="sub full u-m-12-0-12">Plano e acompanhamento</h3>
         <div class="field"><label for="plan_id">Plano</label>
             <select id="plan_id" name="plan_id" data-plan-select data-date-target="#renewal_date" data-price-fill="#c_amount">
                 <option value="">Sem plano definido</option>
@@ -44,8 +44,8 @@
             <p class="hint">Cria as tarefas do checklist de entrada para a equipe: grupo no WhatsApp, Welts, 1ª consulta, plano, aprovação do Gabriel, liberação e confirmação D+1. Desmarque só se o paciente já é antigo e está sendo cadastrado agora.</p></div>
         <div class="field"><label for="first_consult_on">Dia da 1ª consulta</label><input class="input" type="date" id="first_consult_on" name="first_consult_on" min="<?= e(today()) ?>" value="<?= e(old('first_consult_on')) ?>">
             <p class="hint">Se já foi combinado. Só vale com a Entrada aberta (planos Escalável não têm consulta).</p></div>
-        <h3 class="sub full" style="margin:12px 0 4px">Pagamento</h3>
-        <p class="muted small full" style="margin:0 0 12px">Já registra a venda em Financeiro. Para o valor, o sistema usa o do plano; mude se este paciente combinou outro valor. Só o admin vê.</p>
+        <h3 class="sub full u-m-12-0-4">Pagamento</h3>
+        <p class="muted small full u-m-0-0-12">Já registra a venda em Financeiro. Para o valor, o sistema usa o do plano; mude se este paciente combinou outro valor. Só o admin vê.</p>
         <?php
         $payMethod = (string) old('method', '');
         partial('payment-fields', [
@@ -58,7 +58,7 @@
             'brand' => old('card_brand'), 'fee' => old('fee_pct'),
         ]);
         ?>
-        <h3 class="sub full" style="margin:12px 0 12px">Acesso ao app</h3>
+        <h3 class="sub full u-m-12-0-12">Acesso ao app</h3>
         <div class="field"><label for="password">Senha provisória</label><input class="input" id="password" name="password" value="<?= e($password) ?>" minlength="8" required>
             <p class="hint">O paciente troca no primeiro acesso.</p></div>
     </div>

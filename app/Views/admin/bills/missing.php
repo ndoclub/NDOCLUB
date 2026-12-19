@@ -1,5 +1,5 @@
 <div class="page-head"><h2>Contas a pagar</h2></div>
-<div class="panel" style="max-width:640px">
+<div class="panel u-maxw-640">
     <h3 class="sub">Falta um passo: importar o banco desta atualização</h3>
     <p>O Contas a pagar usa 3 tabelas novas, e elas ainda não existem no seu banco. O resto do sistema continua funcionando normalmente.</p>
     <ol>

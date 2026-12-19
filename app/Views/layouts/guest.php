@@ -1,3 +1,4 @@
+<?php $allowDark = true; // telas de entrada seguem o modo escolhido no aparelho ?>
 <!doctype html>
 <html lang="pt-BR">
 <head>

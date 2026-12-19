@@ -91,7 +91,7 @@ $nOld = (int) $stats['expired'];
                 <h3 id="h-risk">Risco de renovação</h3>
                 <a class="tiny muted-link" href="<?= e(url('/admin/pacientes?f=yellow')) ?>">Ver na lista de pacientes →</a>
             </div>
-            <p class="muted small" style="margin:0 0 12px">Quem vence em até <?= (int) $yellow ?> dias (ou já venceu).</p>
+            <p class="muted small u-m-0-0-12">Quem vence em até <?= (int) $yellow ?> dias (ou já venceu).</p>
 
             <a class="oforecast" href="<?= e(url('/admin/pacientes?f=yellow')) ?>">
                 <span class="big num"><?= e($brlDue) ?></span>
@@ -130,7 +130,7 @@ $nOld = (int) $stats['expired'];
                 <h3 id="h-bd">Aniversariantes</h3>
                 <a class="tiny muted-link" href="<?= e(url('/admin/aniversarios')) ?>">Ver todos →</a>
             </div>
-            <p class="muted small" style="margin:0 0 10px">Hoje e nos próximos 7 dias. O botão abre o WhatsApp com a mensagem pronta (você confere e envia).</p>
+            <p class="muted small u-m-0-0-10">Hoje e nos próximos 7 dias. O botão abre o WhatsApp com a mensagem pronta (você confere e envia).</p>
             <?php if (!$birthdays): ?>
                 <div class="empty"><strong>Nenhum aniversário nos próximos 7 dias</strong>Preencha a data de nascimento na ficha dos pacientes para eles aparecerem aqui.</div>
             <?php else: partial('birthday-table', ['rows' => $birthdays]); endif; ?>
@@ -139,7 +139,7 @@ $nOld = (int) $stats['expired'];
         <?php if ($events): ?>
         <section class="panel opanel" aria-labelledby="h-ev">
             <div class="xp-head"><h3 id="h-ev">Próximas provas</h3></div>
-            <p class="muted small" style="margin:0 0 10px">Atletas que competem, da prova mais perto para a mais longe. É a hora de ajustar a dieta e mandar uma mensagem.</p>
+            <p class="muted small u-m-0-0-10">Atletas que competem, da prova mais perto para a mais longe. É a hora de ajustar a dieta e mandar uma mensagem.</p>
             <ul class="evlist">
                 <?php foreach ($events as $ev): $dd = days_until($ev['event_date']); ?>
                     <li>

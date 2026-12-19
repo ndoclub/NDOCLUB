@@ -60,10 +60,9 @@ set_exception_handler(function (Throwable $e): void {
         header('Content-Type: text/html; charset=utf-8');
     }
     echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<body style="font-family:system-ui;background:#000;color:#fff;padding:24px;line-height:1.5">'
-        . '<h1 style="font-size:20px">Algo deu errado</h1>';
+        . '<title>Algo deu errado</title><body><h1>Algo deu errado</h1>';
     if (config('app.debug')) {
-        echo '<p>' . e($e->getMessage()) . '</p><pre style="white-space:pre-wrap;color:#bbb">'
+        echo '<p>' . e($e->getMessage()) . '</p><pre>'
             . e($e->getFile() . ':' . $e->getLine()) . '</pre>';
     } else {
         echo '<p>Tente novamente em instantes. Se o erro continuar, avise o suporte.</p>';
@@ -94,4 +93,4 @@ unset($_SESSION['_old']);
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'self'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'self'");
