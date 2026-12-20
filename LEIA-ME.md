@@ -845,7 +845,7 @@ Ordem dos SQL do banco, para quem ainda não fez todos: 05 → 06 → 07 → 08 
 **Esta atualização NÃO tem SQL.** Passo a passo:
 1. Atualize os arquivos (`git pull`, ou o ZIP por cima; o ZIP desta vez **não** traz o `config/config.php`, então não sobrescreve o seu).
 2. Abra o sistema e dê **Ctrl + F5** (o app passa para a versão `ndo-v36`, porque as telas mudaram).
-Nada no banco muda. Voltar para a versão anterior é só trocar os arquivos (a marca `v1-antes-da-limpeza` no GitHub guarda a versão 1 completa, a da Atualização 18).
+Nada no banco muda. Voltar para a versão anterior é só trocar os arquivos (o ramo `v1-estavel` no GitHub guarda a versão 1 completa, a da Atualização 18, commit `fbfbd4a`).
 
 **Pedido da equipe (20/12):** o Gabriel achou o painel confuso: telas que se repetem, a Jornada virando um "linguição", muito texto embaixo de cada caixinha e a opção do app do paciente aparecendo em todo lugar.
 
