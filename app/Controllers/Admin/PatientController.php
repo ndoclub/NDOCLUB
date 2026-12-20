@@ -29,11 +29,21 @@ final class PatientController
     /** Abas da ficha do paciente (?aba=). A primeira é a padrão. */
     public const ABAS = ['resumo' => 'Resumo', 'plano' => 'Plano e financeiro', 'acompanhamento' => 'Acompanhamento', 'jornada' => 'Jornada', 'app' => 'App do paciente'];
 
+    /** Abas que aparecem agora: a aba "App do paciente" some enquanto o app estiver escondido (Atualização 19). */
+    public static function abas(): array
+    {
+        $a = self::ABAS;
+        if (!patient_app_on()) {
+            unset($a['app']);
+        }
+        return $a;
+    }
+
     /** Endereço da ficha já na aba certa (depois de salvar algo, o admin volta para onde estava). */
     public static function ficha(int $id, string $aba = 'resumo', string $ancora = ''): string
     {
         $url = '/admin/pacientes/' . $id;
-        if ($aba !== 'resumo' && isset(self::ABAS[$aba])) {
+        if ($aba !== 'resumo' && isset(self::abas()[$aba])) {
             $url .= '?aba=' . $aba;
         }
         return $url . ($ancora !== '' ? '#' . $ancora : '');
@@ -478,7 +488,10 @@ final class PatientController
         $birth = input('birth_date');
         $optin = !empty($_POST['msg_optin']);
         [$pd, $pdErrors] = self::readPersonalData();
-        $password = input('password');
+        // App escondido (Atualização 19): sem senha provisória na tela. A conta nasce sem acesso ao app (app_access = 0),
+        // com uma senha aleatória que ninguém vê. Se o app for ligado depois, o acesso é liberado na aba App do paciente.
+        $appOn = patient_app_on();
+        $password = $appOn ? input('password') : bin2hex(random_bytes(16));
         $planId = (int) ($_POST['plan_id'] ?? 0);
         $custom = parse_money((string) ($_POST['plan_price'] ?? ''));
         $customCur = currency_or_brl($_POST['plan_currency'] ?? 'BRL');
@@ -520,7 +533,7 @@ final class PatientController
         if ($pd['cpf'] !== '' && ($owner = PersonalData::cpfOwner($pd['cpf']))) {
             $errors[] = 'Este CPF já está cadastrado para ' . $owner['name'] . '.';
         }
-        if (mb_strlen($password) < 8) {
+        if ($appOn && mb_strlen($password) < 8) {
             $errors[] = 'A senha provisória precisa ter pelo menos 8 caracteres.';
         }
 
@@ -564,11 +577,11 @@ final class PatientController
         if ($storeCustom && $plan && $plan['price'] !== null && $customCur === 'BRL' && abs($custom - (float) $plan['price']) < 0.005) {
             $storeCustom = false;
         }
-        $id = DB::tx(function () use ($pd, $name, $email, $password, $phone, $goal, $renewal, $joined, $birth, $optin, $plan, $custom, $customCur, $storeCustom, $pay, $amount, $payCur, $respId) {
+        $id = DB::tx(function () use ($appOn, $pd, $name, $email, $password, $phone, $goal, $renewal, $joined, $birth, $optin, $plan, $custom, $customCur, $storeCustom, $pay, $amount, $payCur, $respId) {
             $id = DB::insert(
-                "INSERT INTO users (role, name, email, password_hash, phone, goal, status, renewal_date, joined_on, birth_date, msg_optin, msg_optin_at, plan_id, responsible_id, must_change_password, created_at)
-                 VALUES ('patient', ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, 1, ?)",
-                [$name, $email, password_hash($password, PASSWORD_DEFAULT), $phone ?: null, $goal ?: null, $renewal ?: null, $joined, $birth !== '' ? $birth : null, $optin ? 1 : 0, $optin ? now() : null, $plan ? (int) $plan['id'] : null, $respId > 0 ? $respId : null, now()]
+                "INSERT INTO users (role, name, email, password_hash, phone, goal, status, renewal_date, joined_on, birth_date, msg_optin, msg_optin_at, plan_id, responsible_id, must_change_password, app_access, created_at)
+                 VALUES ('patient', ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                [$name, $email, password_hash($password, PASSWORD_DEFAULT), $phone ?: null, $goal ?: null, $renewal ?: null, $joined, $birth !== '' ? $birth : null, $optin ? 1 : 0, $optin ? now() : null, $plan ? (int) $plan['id'] : null, $respId > 0 ? $respId : null, $appOn ? 1 : 0, now()]
             );
             DB::run('UPDATE users SET ' . implode(' = ?, ', PersonalData::COLUMNS) . ' = ? WHERE id = ?', array_merge(PersonalData::dbValues($pd), [$id]));
             if ($storeCustom) {
@@ -606,8 +619,10 @@ final class PatientController
         } else {
             Journey::syncUser((int) $id);
         }
-        $_SESSION['_creds'] = ['name' => $name, 'email' => $email, 'password' => $password];
-        flash('ok', 'Paciente criado.' . ($pay ? ' Pagamento e parcelas registrados em Financeiro.' : '') . $entryMsg . ' Envie o acesso pelo WhatsApp (mensagem pronta abaixo).');
+        if ($appOn) {
+            $_SESSION['_creds'] = ['name' => $name, 'email' => $email, 'password' => $password];
+        }
+        flash('ok', 'Paciente criado.' . ($pay ? ' Pagamento e parcelas registrados em Financeiro.' : '') . $entryMsg . ($appOn ? ' Envie o acesso pelo WhatsApp (mensagem pronta abaixo).' : ''));
         redirect('/admin/pacientes/' . $id);
     }
 
@@ -731,7 +746,7 @@ final class PatientController
         $lastMethod = $payments ? (string) $payments[0]['method'] : 'pix';
         $consSummary = Consultations::summary(Consultations::done($id), $planRow['consultations_included'] ?? null);
         $aba = is_string($_GET['aba'] ?? null) ? $_GET['aba'] : 'resumo';
-        if (!isset(self::ABAS[$aba])) {
+        if (!isset(self::abas()[$aba])) {
             $aba = 'resumo';
         }
         View::render('admin/patients/show', [

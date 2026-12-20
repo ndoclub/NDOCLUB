@@ -16,6 +16,7 @@ final class SettingsController
         foreach ($keys as $k) {
             $s[$k] = (string) Settings::get($k, '');
         }
+        $s['show_patient_app'] = patient_app_on() ? '1' : '0';
         View::render('admin/settings', ['title' => 'Configurações', 's' => $s], 'admin');
     }
 
@@ -45,6 +46,7 @@ final class SettingsController
         Settings::set('birthday_message', mb_substr(input('birthday_message'), 0, 300));
         Settings::set('warn_yellow_days', (string) $yellow);
         Settings::set('warn_red_days', (string) $red);
+        Settings::set('show_patient_app', !empty($_POST['show_patient_app']) ? '1' : '0'); // Atualização 19
         Audit::log((int) Auth::id(), 'settings_update', 'settings');
         flash('ok', 'Configurações salvas.');
         redirect('/admin/config');

@@ -632,4 +632,39 @@
         });
     }
     if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initSegTabs); } else { initSegTabs(); }
+
+    // Atualização 19: o "?" de ajuda (help_tip). Um clique abre a explicação, outro clique fora (ou Esc) fecha.
+    function closeHelps(except) {
+        Array.prototype.forEach.call(document.querySelectorAll('.help-tip:not([hidden])'), function (tip) {
+            if (tip === except) { return; }
+            tip.hidden = true;
+            var b = tip.parentNode.querySelector('[data-help]');
+            if (b) { b.setAttribute('aria-expanded', 'false'); }
+        });
+    }
+    document.addEventListener('click', function (ev) {
+        var t = ev.target;
+        var btn = t.closest ? t.closest('[data-help]') : null;
+        if (!btn) {
+            if (!(t.closest && t.closest('.help-tip'))) { closeHelps(null); }
+            return;
+        }
+        ev.preventDefault();
+        var tip = btn.parentNode.querySelector('.help-tip');
+        if (!tip) { return; }
+        var opening = tip.hidden;
+        closeHelps(opening ? tip : null);
+        tip.hidden = !opening;
+        btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        if (opening) {
+            // mantém a caixa inteira dentro da tela (só CSSOM: a política de segurança não aceita style no HTML)
+            tip.style.left = '0px';
+            var r = tip.getBoundingClientRect();
+            var shift = 0;
+            if (r.right > window.innerWidth - 8) { shift = window.innerWidth - 8 - r.right; }
+            if (r.left + shift < 8) { shift = 8 - r.left; }
+            tip.style.left = shift + 'px';
+        }
+    });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeHelps(null); } });
 })();

@@ -15,7 +15,8 @@ use App\Services\Journey;
 $plural = fn(int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
 $nLate = count($groups['late']);
 $nToday = count($groups['today']);
-$tabN = ['tarefas' => $nLate + $nToday, 'entrada' => count($entries), 'baba' => $nBaba, 'semresposta' => count($silent), 'aprovacao' => count($approvals)];
+$nNovos = count(array_unique(array_merge(array_map('intval', array_column($entries, 'id')), array_map('intval', array_column($baba, 'id')))));
+$tabN = ['tarefas' => $nLate + $nToday, 'novos' => $nNovos, 'semresposta' => count($silent), 'aprovacao' => count($approvals)];
 $link = fn(array $q) => url('/admin/jornada') . ($q ? '?' . http_build_query($q) : '');
 $sections = [
     'late' => ['Atrasadas', 'bad'],
@@ -26,11 +27,17 @@ $sections = [
 $lvlName = \App\Services\JourneyCare::LEVEL_NAMES;
 $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
 ?>
+<?php
+// Atualização 19: a explicação de cada aba fica atrás do "?" ao lado do título (em vez de um parágrafo em cada aba).
+$helpByTab = [
+    'tarefas' => 'O que cada pessoa da equipe precisa fazer, no prazo. O sistema só lembra; as mensagens você manda pelo WhatsApp. O que venceu antes de <strong>' . e(fmt_date($cfg['start'])) . '</strong> (início da Jornada) aparece na ficha como "anterior ao sistema" e não conta como atraso. Dá para mudar em Ajustes.',
+    'novos' => '<strong>Entrada:</strong> pacientes novos (ou que voltaram), do pagamento até a liberação do plano e a confirmação de acesso; o mais antigo primeiro. <strong>Modo Babá:</strong> as 4 semanas de contato, 8 contatos na terça e na sexta, depois da confirmação do acesso. Quem renova e quem é do Escalável não entra no Modo Babá. A aba Tarefas mostra cada contato só 7 dias antes ("Em breve" aqui).',
+    'semresposta' => 'Pacientes cujo último contato ficou sem resposta. A conta começa no primeiro "Sem resposta" e termina quando alguém registra que o paciente respondeu: <strong>4 dias</strong> (' . e($cfg['who']['suporte']) . '), <strong>7 dias</strong> (' . e($cfg['who']['laranja']) . ', às quintas-feiras) e <strong>14 dias</strong> (' . e($cfg['who']['vermelho']) . ').',
+    'aprovacao' => 'O que a equipe preparou e está esperando o ' . e($cfg['who']['aprovar']) . ': plano e dieta (sempre), treino, dossiê e valor da renovação (liga e desliga em Ajustes).',
+];
+?>
 <div class="page-head ppage-head">
-    <div>
-        <h2>Jornada do paciente</h2>
-        <p class="muted small u-m-4-0-0">O que cada pessoa da equipe precisa fazer, no prazo. O sistema só lembra; as mensagens você manda pelo WhatsApp.</p>
-    </div>
+    <h2>Jornada do paciente <?= help_tip_html($helpByTab[$aba] ?? $helpByTab['tarefas']) ?></h2>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/jornada/ajustes')) ?>"><?= icon('gear', 18) ?> Ajustes</a>
 </div>
 
@@ -59,7 +66,19 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
     </div>
     <?php endif; ?>
 
-    <section class="panel jr-team" aria-label="Equipe e plantão">
+    <?php $dutyAge = $cfg['duty'] !== '' && $cfg['duty_on'] !== '' ? -1 * (int) days_until($cfg['duty_on']) : null; ?>
+    <details class="panel fold jr-team" aria-label="Equipe e plantão">
+        <summary>
+            <h3>Plantão da semana:
+                <?php if ($cfg['duty'] === ''): ?><span class="muted">ninguém</span>
+                <?php else: ?><?= e($cfg['duty']) ?><?= $cfg['duty_on'] !== '' ? ' <span class="small muted">desde ' . e(fmt_date($cfg['duty_on'])) . '</span>' : '' ?>
+                <?php endif; ?>
+                <?= help_tip('Opcional: quem estiver de plantão recebe a confirmação D+1 (e, depois, os contatos do Modo Babá) dos pacientes que não têm Responsável na ficha. Para folga, férias ou saída de alguém, use "Passar as tarefas de uma pessoa para outra". As tarefas que nascerem depois seguem a regra de sempre; passe de novo se precisar.') ?>
+                <?php if ($dutyAge !== null && $dutyAge > 7): ?><span class="tag warn">Há mais de 7 dias: confirme se ainda vale</span><?php endif; ?>
+            </h3>
+            <span class="fold-more">mudar</span>
+        </summary>
+        <div class="fold-body">
         <form class="jr-inline" method="post" action="<?= e(url('/admin/jornada/plantao')) ?>">
             <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back) ?>">
             <div class="field"><label for="duty">Plantão desta semana</label>
@@ -69,12 +88,6 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
                 </select></div>
             <button class="btn btn-sm" type="submit">Salvar plantão</button>
         </form>
-        <?php $dutyAge = $cfg['duty'] !== '' && $cfg['duty_on'] !== '' ? -1 * (int) days_until($cfg['duty_on']) : null; ?>
-        <p class="hint u-m-8-0-0">
-            <?php if ($cfg['duty'] === ''): ?>Sem plantão definido. Opcional: quem estiver de plantão recebe a confirmação D+1 (e, depois, os contatos do Modo Babá) dos pacientes que não têm Responsável na ficha.
-            <?php else: ?>Plantão: <strong><?= e($cfg['duty']) ?></strong><?= $cfg['duty_on'] !== '' ? ' desde ' . e(fmt_date($cfg['duty_on'])) : '' ?>.<?= ($dutyAge !== null && $dutyAge > 7) ? ' <span class="tag warn">Há mais de 7 dias: confirme se ainda vale</span>' : '' ?>
-            <?php endif; ?>
-        </p>
         <details class="jr-exit jr-passall">
             <summary class="btn btn-ghost btn-sm">Passar as tarefas de uma pessoa para outra…</summary>
             <form method="post" action="<?= e(url('/admin/jornada/passar')) ?>" data-confirm="Passar essas tarefas para a outra pessoa?">
@@ -92,9 +105,9 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
                 <label class="checkbox"><input type="checkbox" name="only_late" value="1"><span>Só as atrasadas</span></label>
                 <button class="btn btn-sm" type="submit">Passar as tarefas</button>
             </form>
-            <p class="hint">Para folga, férias ou saída de alguém. As tarefas que nascerem depois seguem a regra de sempre; passe de novo se precisar.</p>
         </details>
-    </section>
+        </div>
+    </details>
     <p class="kb-sum small muted u-m-0-0-14">
         <strong><?= (int) $total ?></strong> <?= $total === 1 ? 'tarefa pendente' : 'tarefas pendentes' ?><?= $who !== '' ? ' (com o filtro)' : '' ?>
         <?php if ($nLate > 0): ?> · <strong class="jr-late"><?= e($plural($nLate, 'atrasada', 'atrasadas')) ?></strong><?php endif; ?>
@@ -127,10 +140,9 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
             <button class="btn btn-sm btn-ghost" type="submit" formaction="<?= e(url('/admin/jornada/adiar-marcadas')) ?>" formnovalidate>Adiar as marcadas</button>
         </form>
     <?php endif; ?>
-    <p class="hint">O que venceu antes de <strong><?= e(fmt_date($cfg['start'])) ?></strong> (início da Jornada) aparece na ficha como "anterior ao sistema" e não conta como atraso. Dá para mudar em Ajustes.</p>
 
-<?php elseif ($aba === 'entrada'): ?>
-    <p class="muted small u-m-0-0-12">Pacientes <strong>novos</strong> (ou que voltaram) com a Entrada em andamento: do pagamento até a liberação do plano e a confirmação de acesso. Quem já estava na carteira não aparece aqui. Mais antigo primeiro.</p>
+<?php elseif ($aba === 'novos'): ?>
+    <h3 class="jr-subh">Entrada em andamento <span class="tag"><?= count($entries) ?></span></h3>
     <?php if (!$entries): ?>
         <div class="panel"><p class="muted u-m-0">Nenhuma Entrada em andamento. Ela abre sozinha quando você cadastra um paciente novo ou converte um lead (ou na ficha, aba Jornada).</p></div>
     <?php else: ?>
@@ -150,8 +162,7 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
         </table></div>
     <?php endif; ?>
 
-<?php elseif ($aba === 'baba'): ?>
-    <p class="muted small u-m-0-0-12">Pacientes nas <strong>4 semanas do Modo Babá</strong> (ou que começam em breve): 8 contatos, na terça e na sexta, a partir da primeira terça ou sexta depois da confirmação do acesso. Em cada contato, registre se o paciente <strong>respondeu</strong> ou não. Quem renova e quem é do Escalável não entra aqui. A lista de <strong>Tarefas</strong> mostra cada contato só <strong>7 dias antes</strong> ("Em breve" aqui); o calendário mostra os 8 de uma vez.</p>
+    <h3 class="jr-subh">Modo Babá <span class="tag"><?= count($baba) ?></span></h3>
     <?php if (!$cfg['care']['baba']): ?>
         <div class="panel"><p class="muted u-m-0">O Modo Babá está desligado. Para ligar: <a href="<?= e(url('/admin/jornada/ajustes#acompanhamento')) ?>">Ajustes da Jornada</a>.</p></div>
     <?php elseif (!$baba): ?>
@@ -175,7 +186,6 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
     <?php endif; ?>
 
 <?php elseif ($aba === 'semresposta'): ?>
-    <p class="muted small u-m-0-0-12">Pacientes cujo último contato ficou <strong>sem resposta</strong>. A conta começa no primeiro "Sem resposta" e termina quando alguém registra que o paciente respondeu: <strong>4 dias</strong> (<?= e($cfg['who']['suporte']) ?>), <strong>7 dias</strong> (<?= e($cfg['who']['laranja']) ?>, às quintas-feiras) e <strong>14 dias</strong> (<?= e($cfg['who']['vermelho']) ?>).</p>
     <?php if (!$cfg['care']['esc']): ?>
         <div class="panel"><p class="muted u-m-0-0-6">O escalonamento está desligado: a lista abaixo continua valendo, mas não nascem tarefas. Para ligar: <a href="<?= e(url('/admin/jornada/ajustes#acompanhamento')) ?>">Ajustes da Jornada</a>.</p></div>
     <?php endif; ?>
@@ -208,7 +218,6 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
     <?php endif; ?>
 
 <?php elseif ($aba === 'aprovacao'): ?>
-    <p class="muted small u-m-0-0-12">O que a equipe preparou e está <strong>esperando o <?= e($cfg['who']['aprovar']) ?></strong>: plano e dieta (sempre), treino, dossiê e valor da renovação (liga e desliga em Ajustes). Aprovar libera; Pedir ajuste devolve para quem fez, com o seu recado.</p>
     <?php if (!$approvals): ?>
         <div class="panel"><p class="muted u-m-0">Nada esperando aprovação agora. O pedido aparece aqui quando alguém conclui "Plano montado", "Dieta montada", "Treino montado" ou "Dossiê pronto", ou envia um valor de renovação.</p></div>
     <?php else: ?>

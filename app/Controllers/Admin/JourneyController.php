@@ -20,7 +20,8 @@ use App\Services\Settings;
  */
 final class JourneyController
 {
-    public const ABAS = ['tarefas' => 'Tarefas', 'entrada' => 'Entrada', 'baba' => 'Modo Babá', 'semresposta' => 'Sem resposta', 'aprovacao' => 'Aprovação'];
+    /** Atualização 19: Entrada e Modo Babá viraram uma aba só ('novos'); ?aba=entrada e ?aba=baba continuam abrindo ela. */
+    public const ABAS = ['tarefas' => 'Tarefas', 'novos' => 'Pacientes novos', 'semresposta' => 'Sem resposta', 'aprovacao' => 'Aprovação'];
 
     /** Filtro por tipo na aba Tarefas (Atualização 13): código da sigla => nome. */
     public const TIPOS = ['bb' => 'Modo Babá', 'ck' => 'Check-in', 'ct' => 'Contato da semana', 'ni' => 'Aniversário', 'es' => 'Sem resposta'];
@@ -52,6 +53,9 @@ final class JourneyController
         try {
             Journey::sync(false);
             $aba = is_string($_GET['aba'] ?? null) ? $_GET['aba'] : 'tarefas';
+            if ($aba === 'entrada' || $aba === 'baba') {
+                $aba = 'novos';
+            }
             if (!isset(self::ABAS[$aba])) {
                 $aba = 'tarefas';
             }

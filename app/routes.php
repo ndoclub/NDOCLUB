@@ -56,6 +56,8 @@ $router->get('/media/dieta/{file}', 'MediaController@diet', ['auth_any']);
 
 // ---------- Painel administrativo ----------
 $A = ['auth', 'admin'];
+// Atualização 19: telas do App do paciente só abrem se o app estiver ligado em Configurações (regra 'appmod').
+$APPM = ['auth', 'admin', 'appmod'];
 $router->get('/admin', 'Admin\DashboardController@index', $A);
 
 $router->get('/admin/pacientes', 'Admin\PatientController@index', $A);
@@ -65,10 +67,10 @@ $router->get('/admin/pacientes/{id}/editar', 'Admin\PatientController@edit', $A)
 $router->get('/admin/pacientes/{id}', 'Admin\PatientController@show', $A);
 $router->post('/admin/pacientes/{id}', 'Admin\PatientController@update', $A);
 $router->post('/admin/pacientes/{id}/renovar', 'Admin\PatientController@renew', $A);
-$router->post('/admin/pacientes/{id}/pontos', 'Admin\PatientController@points', $A);
-$router->post('/admin/pacientes/{id}/senha', 'Admin\PatientController@resetPassword', $A);
-$router->post('/admin/pacientes/{id}/dieta', 'Admin\PatientController@diet', $A);
-$router->post('/admin/pacientes/{id}/dieta/pdf-remover', 'Admin\PatientController@removeDietPdf', $A);
+$router->post('/admin/pacientes/{id}/pontos', 'Admin\PatientController@points', $APPM);
+$router->post('/admin/pacientes/{id}/senha', 'Admin\PatientController@resetPassword', $APPM);
+$router->post('/admin/pacientes/{id}/dieta', 'Admin\PatientController@diet', $APPM);
+$router->post('/admin/pacientes/{id}/dieta/pdf-remover', 'Admin\PatientController@removeDietPdf', $APPM);
 $router->post('/admin/pacientes/{id}/esporte', 'Admin\PatientController@sport', $A);
 $router->post('/admin/pacientes/{id}/bonus', 'Admin\PatientController@bonus', $A);
 $router->post('/admin/pacientes/{id}/pagamentos', 'Admin\PatientController@addPayment', $A); // sem botão na tela (12.1): só interna
@@ -212,35 +214,35 @@ $router->post('/admin/responsaveis', 'Admin\ResponsibleController@store', $A);
 $router->get('/admin/responsaveis/{id}', 'Admin\ResponsibleController@form', $A);
 $router->post('/admin/responsaveis/{id}', 'Admin\ResponsibleController@update', $A);
 
-$router->get('/admin/treinos', 'Admin\WorkoutController@index', $A);
-$router->get('/admin/treinos/novo', 'Admin\WorkoutController@form', $A);
-$router->post('/admin/treinos', 'Admin\WorkoutController@store', $A);
-$router->get('/admin/treinos/{id}', 'Admin\WorkoutController@form', $A);
-$router->post('/admin/treinos/{id}', 'Admin\WorkoutController@update', $A);
-$router->post('/admin/treinos/{id}/excluir', 'Admin\WorkoutController@delete', $A);
+$router->get('/admin/treinos', 'Admin\WorkoutController@index', $APPM);
+$router->get('/admin/treinos/novo', 'Admin\WorkoutController@form', $APPM);
+$router->post('/admin/treinos', 'Admin\WorkoutController@store', $APPM);
+$router->get('/admin/treinos/{id}', 'Admin\WorkoutController@form', $APPM);
+$router->post('/admin/treinos/{id}', 'Admin\WorkoutController@update', $APPM);
+$router->post('/admin/treinos/{id}/excluir', 'Admin\WorkoutController@delete', $APPM);
 
-$router->get('/admin/moderacao', 'Admin\ModerationController@index', $A);
+$router->get('/admin/moderacao', 'Admin\ModerationController@index', $APPM);
 $router->post('/admin/mural', 'Admin\ModerationController@announce', $A);
 $router->post('/admin/posts/{id}/remover', 'Admin\ModerationController@removePost', $A);
 $router->post('/admin/posts/{id}/fixar', 'Admin\ModerationController@pin', $A);
 $router->post('/admin/comentarios/{id}/remover', 'Admin\ModerationController@removeComment', $A);
 $router->post('/admin/denuncias/{id}/resolver', 'Admin\ModerationController@resolve', $A);
 
-$router->get('/admin/loja', 'Admin\StoreController@index', $A);
-$router->get('/admin/loja/novo', 'Admin\StoreController@form', $A);
-$router->post('/admin/loja', 'Admin\StoreController@store', $A);
-$router->get('/admin/loja/{id}', 'Admin\StoreController@form', $A);
-$router->post('/admin/loja/{id}', 'Admin\StoreController@update', $A);
-$router->get('/admin/resgates', 'Admin\StoreController@redemptions', $A);
-$router->post('/admin/resgates/{id}/status', 'Admin\StoreController@setStatus', $A);
+$router->get('/admin/loja', 'Admin\StoreController@index', $APPM);
+$router->get('/admin/loja/novo', 'Admin\StoreController@form', $APPM);
+$router->post('/admin/loja', 'Admin\StoreController@store', $APPM);
+$router->get('/admin/loja/{id}', 'Admin\StoreController@form', $APPM);
+$router->post('/admin/loja/{id}', 'Admin\StoreController@update', $APPM);
+$router->get('/admin/resgates', 'Admin\StoreController@redemptions', $APPM);
+$router->post('/admin/resgates/{id}/status', 'Admin\StoreController@setStatus', $APPM);
 
-$router->get('/admin/pontos', 'Admin\PointsController@index', $A);
-$router->post('/admin/pontos', 'Admin\PointsController@save', $A);
-$router->get('/admin/ranking', 'Admin\PointsController@ranking', $A);
+$router->get('/admin/pontos', 'Admin\PointsController@index', $APPM);
+$router->post('/admin/pontos', 'Admin\PointsController@save', $APPM);
+$router->get('/admin/ranking', 'Admin\PointsController@ranking', $APPM);
 
-$router->get('/admin/app', 'Admin\AppModuleController@index', $A);
-$router->get('/admin/app/ajustes', 'Admin\AppModuleController@settings', $A);
-$router->post('/admin/app/ajustes', 'Admin\AppModuleController@saveSettings', $A);
+$router->get('/admin/app', 'Admin\AppModuleController@index', $APPM);
+$router->get('/admin/app/ajustes', 'Admin\AppModuleController@settings', $APPM);
+$router->post('/admin/app/ajustes', 'Admin\AppModuleController@saveSettings', $APPM);
 $router->get('/admin/config', 'Admin\SettingsController@index', $A);
 $router->post('/admin/config', 'Admin\SettingsController@save', $A);
 $router->get('/admin/auditoria', 'Admin\SettingsController@audit', $A);

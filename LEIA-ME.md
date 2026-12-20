@@ -435,6 +435,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Segurança:** só administrador; reagendar usa o token de segurança (CSRF); sem script na página; o "voltar" só aceita endereços do próprio sistema.
 
 ### Atualização 09.5 (App do paciente separado: menu com seta, Visão geral e Ajustes do app)
+> **Atualização 19:** esse grupo do menu só aparece se a caixinha *Mostrar o App do paciente no painel* (Configurações) estiver ligada. Por padrão ela fica desligada.
 **Esta atualização NÃO tem SQL.** Não precisa importar nada no phpMyAdmin. Só `git pull` (ou copiar a pasta nova) e **Ctrl + F5** (o app passa para a versão `ndo-v21`).
 
 **Motivo:** o app do paciente fica para a segunda onda. Tudo o que é do app saiu das telas do dia a dia e foi reunido num lugar só, para não poluir o Painel. **Nenhum dado foi apagado nem mudou**: só mudou onde aparece.
@@ -733,6 +734,7 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 **Combinados para confirmar com o Gabriel:** (1) 30 dias é a janela certa para "Renovação próxima", ou ele quer 45? (2) A taxa do mês conta só os planos **que já venceram até hoje**; quem ainda vai vencer neste mês aparece à parte, em "Ainda vencem no mês". Está bom assim?
 
 ### Atualização 15.2 (Jornada com 5 abas e barra limpa na tela Pacientes)
+> **Atualização 19:** a página Jornada agora tem **4 abas** (Entrada e Modo Babá viraram *Pacientes novos*).
 **Esta atualização NÃO tem SQL.** Basta atualizar os arquivos (`git pull`, ou o ZIP por cima; cuidado para o ZIP não sobrescrever o seu `config/config.php`) e dar **Ctrl + F5** (o app passa para a versão `ndo-v32`, porque o visual mudou).
 
 **Pedido da equipe:** deixar a tela mais **limpa**, sem filtros demais.
@@ -838,6 +840,31 @@ Ordem dos SQL do banco, para quem ainda não fez todos: 05 → 06 → 07 → 08 
 1. Os 5 contatos (15 a 75 dias) e o "15 dias depois do último contato feito" são o que vocês querem?
 2. **Campanha para a Base:** quando for a hora, vamos definir o formato da exportação. **LGPD:** vale **conferir com um advogado** a base legal para contatar, e para usar em campanha, quem já disse não (quem pedir para parar fica como **Não contatar**, e a exclusão continua disponível).
 3. O botão **Voltou a conversar** reabre sempre em **Em Conversa**. Está bom?
+
+### Atualização 19 (Painel mais limpo: sem App do paciente, Jornada mais curta e "?" no lugar dos textos)
+**Esta atualização NÃO tem SQL.** Passo a passo:
+1. Atualize os arquivos (`git pull`, ou o ZIP por cima; o ZIP desta vez **não** traz o `config/config.php`, então não sobrescreve o seu).
+2. Abra o sistema e dê **Ctrl + F5** (o app passa para a versão `ndo-v36`, porque as telas mudaram).
+Nada no banco muda. Voltar para a versão anterior é só trocar os arquivos (a marca `v1-antes-da-limpeza` no GitHub guarda a versão 1 completa, a da Atualização 18).
+
+**Pedido da equipe (20/12):** o Gabriel achou o painel confuso: telas que se repetem, a Jornada virando um "linguição", muito texto embaixo de cada caixinha e a opção do app do paciente aparecendo em todo lugar.
+
+**1) App do paciente escondido do painel (uma chave só).** Em **Configurações > App do paciente no painel** há uma caixinha *Mostrar o App do paciente no painel*, **desligada por padrão**. Desligada:
+- some do menu o grupo **App do paciente** (Visão geral, Treinos, Ranking, Loja, Resgates, Regras de pontos, Moderação, Ajustes do app, Ver o feed);
+- some a aba **App do paciente** da ficha, a linha **Acesso ao app** e o cartão **Consentimento** do Resumo e o atalho da lista de Pacientes;
+- o **cadastro de paciente** (e a conversão de lead) **não pede mais senha provisória**: a conta nasce sem acesso ao app, com uma senha aleatória que ninguém vê, e não aparece a mensagem de boas-vindas com senha;
+- quem digitar o endereço de uma tela do app (ex.: `/admin/loja`) volta para o Painel com um aviso. As ações do app (senha, dieta, pontos) também ficam fechadas.
+**Nada é apagado**: as tabelas de pontos, feed, loja e treinos continuam no banco e o app dos pacientes continua como estava. Ligando a caixinha de novo, tudo volta (e o paciente criado sem acesso pode receber a senha na aba *App do paciente*, botão *Liberar acesso*).
+
+**2) Jornada mais curta.**
+- **Ficha do paciente > Jornada:** o parágrafo de abertura saiu; a **Entrada concluída** fica **recolhida** (uma linha com *ver*); as tarefas **já resolvidas** ficam em *Concluídas (n)* e só as pendentes aparecem; a **Linha do tempo** mostra as 5 mais recentes e o resto em *Ver mais antigas*; a linha repetida *Tarefas deste plano* do cartão *Plano e prazos* saiu.
+- **Página Jornada:** as abas **Entrada** e **Modo Babá** viraram **uma só, "Pacientes novos"** (duas listas, uma embaixo da outra); ficaram **4 abas: Tarefas | Pacientes novos | Sem resposta | Aprovação**. Os endereços antigos (`?aba=entrada` e `?aba=baba`) abrem a nova aba. O bloco **Plantão da semana** (e *Passar as tarefas...*) ficou **recolhido**, mostrando só quem está de plantão.
+
+**3) O "?" no lugar do texto embaixo das caixinhas.** Um botão **?** abre a explicação curta (clique de novo, clique fora ou **Esc** fecha). Já usado na Jornada (página e ficha), nas Consultas da ficha, em Configurações e no cadastro. As outras telas **ainda têm textos soltos**: vamos trocando aos poucos, pelas que mais confundirem.
+
+**4) CPF de teste.** O sistema confere os 2 dígitos finais do CPF; por isso um número inventado é recusado. Estes passam (cada paciente precisa de **um CPF diferente**; só para teste, nunca para paciente real): `111.444.777-35`, `123.456.789-09`, `987.654.321-00`, `111.222.333-96`, `222.333.444-05`, `333.444.555-08`, `444.555.666-19`, `555.666.777-20`, `666.777.888-30`, `777.888.999-41`, `101.010.101-33`, `202.020.202-66`. O CPF é **opcional** no cadastro.
+
+**Combinados para confirmar com o Gabriel:** (a) escondido o app, ele aprova que o paciente novo nasça **sem acesso ao app**? (b) a aba única *Pacientes novos* resolve, ou ele prefere outra divisão? (c) quais telas ainda estão com texto demais (mande o print)?
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -1376,6 +1403,17 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Celular:** o quadro Perdidos rola de lado, a janelinha cabe na tela e a página **não** tem rolagem horizontal.
 - [ ] **Segurança (desenvolvedor):** `F12 > Console`: nenhum aviso de estilo bloqueado (CSP). Como **paciente**, abra `/admin/crm/perdidos` e `/admin/crm/base` → bloqueado.
 
+### E19. Painel mais limpo: sem app do paciente, Jornada mais curta e "?"
+> Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v36`). Não tem SQL.
+- [ ] **App escondido:** o menu lateral **não** tem o grupo *App do paciente*. Abra a ficha de um paciente: abas **Resumo | Plano e financeiro | Acompanhamento | Jornada** (sem *App do paciente*), sem *Acesso ao app* nem *Consentimento* no Resumo.
+- [ ] **Endereço antigo:** digite `/admin/loja` (ou `/admin/ranking`): volta para o Painel com o aviso de que o app está escondido.
+- [ ] **Cadastro:** *Pacientes > Novo paciente* **não pede senha provisória**. Crie um paciente com um CPF de teste: criou, sem mensagem de boas-vindas com senha. Tente o **mesmo CPF** de novo: recusa ("já está cadastrado"). Tente `123.456.789-00`: "CPF inválido".
+- [ ] **Jornada na ficha:** abra a aba *Jornada* de um paciente novo: sem parágrafos soltos, com botões **?**. Clique num **?**: abre a explicação; clique fora (ou Esc): fecha. Conclua toda a Entrada: o bloco **Entrada** fica recolhido ("concluída · n de n etapas · ver").
+- [ ] **Página Jornada:** 4 abas (**Tarefas | Pacientes novos | Sem resposta | Aprovação**); *Pacientes novos* tem **Entrada em andamento** e **Modo Babá**; o **Plantão da semana** vem recolhido (*mudar* abre). `?aba=baba` abre *Pacientes novos*.
+- [ ] **Consultas:** na aba *Acompanhamento* da ficha, o título *Consultas* tem um **?** com as regras (sem textos embaixo dos campos).
+- [ ] **Religar:** *Configurações > App do paciente no painel*: marque, salve. O grupo do menu, a aba da ficha e a senha do cadastro **voltam**. Desmarque e salve: somem de novo.
+- [ ] **Celular:** a explicação do **?** cabe inteira na tela (390 px) e a página não rola de lado. `F12 > Console`: nenhum aviso de estilo bloqueado (CSP).
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1395,6 +1433,7 @@ Ideal: faça no celular e depois no computador.
 > ser executado nesse ambiente** — por isso o passo 4/5 da instalação (e, para quem já tinha o banco, os
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
+> **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
 > **Atualização 18 (Perdidos e Base):** testada no **Chrome de verdade** (arrastar e soltar, janelinhas, teclado Esc e celular de 390 px) sobre uma cópia do banco em SQLite: **120 verificações, 0 falhas**: perder pela janelinha (cancelar, sem motivo, pelo seletor, lead "Não contatar"), o prazo de **15 dias depois do último contato feito** nos 5 passos até a Base, "Consegui falar / Não consegui" com observação e temperatura gravadas na linha do tempo, arrastar só para a coluna seguinte, atrasado e hoje com os selos conferidos contra o banco, Base (filtros, "Não contatar" de fora), **Voltou a conversar** (Em Conversa, hoje, Recuperados), mandar para a Base e voltar, Follow-up só com leads em aberto, dados do modelo antigo, prazos da Configuração, proteções (CSRF, contato fora de hora, perder duas vezes) e console sem avisos de CSP; mais a abertura de **43 telas do painel** sem erro de PHP. O SQL 18 foi rodado **duas vezes** numa cópia (SQLite, para confirmar que pode importar de novo sem estragar nada). **O import real no MySQL/MariaDB do XAMPP não pôde ser feito aqui**: se o phpMyAdmin mostrar algum erro ao importar o `atualizacao_18_perdidos.sql`, mande um print.
 > **Atualização 17 (estilos e modo escuro):** além da bateria, uma conferência no Chrome tirou **79 prints de todas as telas antes e depois** de tirar os `style=""` (só mudaram pixels por causa do relógio e de 1 px na barra de planos), testou a chave Automático/Claro/Escuro (memória, troca ao vivo, painel claro com celular escuro) e mediu o contraste de **todo texto** do app do paciente nos dois temas (0 abaixo do mínimo). O navegador **barra** de verdade um `style=""` injetado, e o aviso (toast) feito por JavaScript continua funcionando.
 > **Atualização 16 (CRM mais simples):** o SQL novo foi **executado de verdade numa cópia do banco com as etapas antigas** (SQLite, com o texto do arquivo traduzido; o import real no MariaDB não roda aqui): renomeia as etapas, move os leads, registra cada mudança na linha do tempo, programa o follow-up de quem já tinha perdido, não mexe em cadência personalizada e **rodar duas vezes não muda nada**. Mesmo assim, **se o phpMyAdmin acusar erro ao importar `atualizacao_16_crm_simples.sql`, me mande um print da mensagem**.

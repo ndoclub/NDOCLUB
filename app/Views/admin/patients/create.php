@@ -4,7 +4,7 @@
     <div class="form-grid">
         <h3 class="sub full u-m-0-0-12">Dados do paciente</h3>
         <div class="field"><label for="name">Nome completo</label><input class="input" id="name" name="name" maxlength="120" value="<?= e(old('name')) ?>" required></div>
-        <div class="field"><label for="email">E-mail (é o login)</label><input class="input" type="email" id="email" name="email" value="<?= e(old('email')) ?>" required></div>
+        <div class="field"><label for="email">E-mail<?= patient_app_on() ? ' (é o login)' : '' ?></label><input class="input" type="email" id="email" name="email" value="<?= e(old('email')) ?>" required></div>
         <div class="field"><label for="phone">WhatsApp</label><input class="input" id="phone" name="phone" inputmode="tel" value="<?= e(old('phone')) ?>" placeholder="(11) 99999-8888"></div>
         <div class="field"><label for="birth_date">Data de nascimento</label><input class="input" type="date" id="birth_date" name="birth_date" min="1900-01-01" max="<?= e(today()) ?>" value="<?= e(old('birth_date')) ?>">
             <p class="hint">Opcional. Serve para o aviso de aniversariantes no painel. Só você vê.</p></div>
@@ -58,9 +58,11 @@
             'brand' => old('card_brand'), 'fee' => old('fee_pct'),
         ]);
         ?>
+        <?php if (patient_app_on()): ?>
         <h3 class="sub full u-m-12-0-12">Acesso ao app</h3>
         <div class="field"><label for="password">Senha provisória</label><input class="input" id="password" name="password" value="<?= e($password) ?>" minlength="8" required>
             <p class="hint">O paciente troca no primeiro acesso.</p></div>
+        <?php endif; ?>
     </div>
     <div class="form-actions">
         <button class="btn" type="submit">Criar paciente</button>

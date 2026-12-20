@@ -10,7 +10,7 @@ if ($athleteOn) {
 $daysToEvent = ($athleteOn && $athlete['competes'] && $athlete['event_date']) ? days_until($athlete['event_date']) : null;
 $waWelcome = $welcome ? wa_phone_url($p['phone'], $welcome) : null;
 $weekdays = [1 => 'Seg', 2 => 'Ter', 3 => 'Qua', 4 => 'Qui', 5 => 'Sex', 6 => 'Sáb', 7 => 'Dom'];
-$tabsDef = \App\Controllers\Admin\PatientController::ABAS;
+$tabsDef = \App\Controllers\Admin\PatientController::abas();
 $lateTotal = 0;
 foreach ($payments as $pay0) { $lateTotal += (int) $pay0['late_count']; }
 // Usados no formulário de renovar (aba Plano e financeiro)
@@ -95,7 +95,7 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             <dt>Valor</dt><dd><?= $priceInfo['amount'] !== null ? e(money($priceInfo['amount'], 2, $priceInfo['currency'])) . ($priceInfo['source'] === 'manual' ? ' <span class="muted small">(combinado)</span>' : ($priceInfo['source'] === 'reajuste' ? ' <span class="muted small">(mantido até renovar)</span>' : '')) : $dash ?></dd>
             <dt>Vence em</dt><dd><?php if (!empty($p['renewal_date'])): ?><?= e(fmt_date(substr((string) $p['renewal_date'], 0, 10))) ?><?php if ($p['status'] !== 'inactive'): ?> <span class="muted small">(<?= e($renew['label']) ?>)</span><?php endif; ?><?php else: ?><?= $dash ?><?php endif; ?></dd>
             <dt>Responsável</dt><dd><?= $respName ? e($respName) : $dash ?></dd>
-            <dt>Acesso ao app</dt><dd><?= $p['status'] === 'active' ? 'Ativo' : 'Desativado (não consegue entrar)' ?></dd>
+            <?php if (patient_app_on()): ?><dt>Acesso ao app</dt><dd><?= $p['status'] === 'active' ? 'Ativo' : 'Desativado (não consegue entrar)' ?></dd><?php endif; ?>
         </dl>
     </section>
 </div>
@@ -112,10 +112,12 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             <p class="muted small u-m-0">Não é atleta. Para cadastrar modalidades, assessoria ou provas, use <a href="<?= e(url('/admin/pacientes/' . $id . '/editar')) ?>">Editar dados</a>.</p>
         <?php endif; ?>
     </section>
+    <?php if (patient_app_on()): ?>
     <section class="panel">
         <h3>Consentimento</h3>
         <p class="hint u-m-0">Termo de consentimento: <?= $p['consent_at'] ? 'aceito em ' . e(fmt_datetime($p['consent_at'])) . ' (versão ' . e($p['consent_version']) . ')' : 'ainda não aceito' ?>.</p>
     </section>
+    <?php endif; ?>
 </div>
 </div>
 
@@ -218,16 +220,15 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
 
 <?php elseif ($aba === 'acompanhamento'): ?>
     <div class="panel" id="consultas">
-        <h3>Consultas</h3>
+        <h3>Consultas <?= help_tip('"Feitas" são as consultas já registradas. O dia marcado é só a agenda: a consulta passa a contar quando você clicar em registrar. A data marcada é uma sugestão, não uma regra: recesso, viagem ou retorno esticado? Marque o dia novo e o sistema respeita. Se o paciente não aparecer depois do prazo, a consulta fica sinalizada como atrasada (só para a equipe; o paciente não recebe aviso). Ao renovar o plano, o contador "x de y" recomeça do zero e as consultas antigas continuam no histórico.') ?></h3>
         <?php if (!$planRow): ?>
             <p class="muted small">Escolha o plano do paciente para acompanhar a cota de consultas.</p>
         <?php elseif ($consSummary['quota'] === null): ?>
-            <p class="muted small"><strong class="num"><?= (int) $consSummary['done'] ?></strong> no plano atual. O plano <?= e($planRow['name']) ?> ainda não tem a quantidade de consultas definida: <a href="<?= e(url('/admin/planos/' . (int) $planRow['id'])) ?>">defina em Planos</a> para ver "x de y".</p>
+            <p class="muted small"><strong class="num"><?= (int) $consSummary['done'] ?></strong> no plano atual <span class="tag">sem cota definida</span> <?= help_tip_html('O plano ' . e($planRow['name']) . ' ainda não tem a quantidade de consultas definida: <a href="' . e(url('/admin/planos/' . (int) $planRow['id'])) . '">defina em Planos</a> para ver "x de y".') ?></p>
         <?php else: ?>
             <p class="u-m-0-0-12"><strong class="num u-fs-26"><?= (int) $consSummary['done'] ?> de <?= (int) $consSummary['quota'] ?></strong>
                 <span class="muted small">consultas feitas do plano atual (<?= e($planRow['name']) ?>)</span>
                 <?= $consSummary['full'] ? '<span class="tag ok">cota completa</span>' : '<span class="tag">restam ' . (int) $consSummary['left'] . '</span>' ?></p>
-            <?php if (!empty($nextConsult)): ?><p class="hint u-m-n4-0-12">"Feitas" são as consultas já registradas. O dia marcado abaixo é só a agenda: a consulta passa a contar quando você clicar em registrar.</p><?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($nextConsult)): $nc = $nextConsult; ?>
         <div class="next-consult<?= $nc['late'] ? ' is-late' : '' ?>">
@@ -252,7 +253,6 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                 <div class="field"><label for="nc-on">Marcar para…</label><input class="input" type="date" id="nc-on" name="on" min="<?= e(today()) ?>" required></div>
                 <button class="btn btn-sm" type="submit">Marcar</button>
             </form>
-            <p class="hint u-mt-4">A data é uma sugestão, não uma regra: recesso, viagem ou o Gabriel esticando o retorno? Marque o dia novo e o sistema respeita. Se o paciente não aparecer depois do prazo, a consulta fica sinalizada como atrasada (só para a equipe; o paciente não recebe aviso).</p>
         </div>
         <?php endif; ?>
         <details class="cons-add"<?= empty($nextConsult) ? ' open' : '' ?>>
@@ -265,14 +265,12 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                     <select id="ckind" name="kind">
                         <?php foreach (\App\Services\Consultations::KINDS as $kk => $kl): ?><option value="<?= e($kk) ?>"><?= e($kl) ?></option><?php endforeach; ?>
                     </select></div>
-                <div class="field"><label for="qty">Quantas</label><input class="input" type="number" id="qty" name="qty" min="1" max="20" value="1" inputmode="numeric">
-                    <p class="hint">Para lançar consultas antigas de uma vez, aumente o número (todas ficam com a mesma data).</p></div>
+                <div class="field"><label for="qty">Quantas <?= help_tip('Para lançar consultas antigas de uma vez, aumente o número (todas ficam com a mesma data).') ?></label><input class="input" type="number" id="qty" name="qty" min="1" max="20" value="1" inputmode="numeric"></div>
                 <div class="field full"><label for="cnote">Observação (opcional)</label><input class="input" id="cnote" name="note" maxlength="160" placeholder="Ex.: avaliação inicial, retorno, bioimpedância"></div>
             </div>
             <div class="form-actions"><button class="btn btn-sm" type="submit">Registrar consulta</button></div>
         </form>
         </details>
-        <p class="hint">Ao <strong>renovar</strong> o plano, o contador "x de y" recomeça do zero. As consultas antigas continuam no histórico. Só o admin vê.</p>
         <?php if ($consultations): ?>
             <div class="tbl-wrap"><table class="tbl u-minw-0">
                 <thead><tr><th>Data</th><th>Tipo</th><th>Observação</th><th>Plano</th><th class="r"></th></tr></thead>

@@ -14,7 +14,7 @@
 <div class="panel">
     <h3>Próximos passos</h3>
     <ul class="imp-rules">
-        <li>Os <?= $n ?> pacientes entram <strong>sem senha e sem acesso ao app</strong>. Quando o app começar, o acesso é liberado na aba <em>App do paciente</em> da ficha de cada um.</li>
+        <?php if (patient_app_on()): ?><li>Os <?= $n ?> pacientes entram <strong>sem senha e sem acesso ao app</strong>. Quando o app começar, o acesso é liberado na aba <em>App do paciente</em> da ficha de cada um.</li><?php endif; ?>
         <li>Pagamentos informados já estão em <a href="<?= e(url('/admin/financeiro')) ?>">Financeiro</a>. Confira o faturamento do mês.</li>
         <?php if ($r['dup'] + $r['err'] > 0): ?><li>Linhas duplicadas ou com erro não foram importadas. Corrija a planilha e envie só essas linhas.</li><?php endif; ?>
         <li>Apague a planilha do seu computador (e de qualquer conversa) para não deixar dados pessoais soltos.</li>

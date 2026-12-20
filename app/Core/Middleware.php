@@ -64,6 +64,15 @@ final class Middleware
                 }
                 break;
 
+            case 'appmod':
+                // Telas do App do paciente (ranking, loja, treinos, moderação...): fechadas enquanto o app estiver
+                // escondido em Configurações (Atualização 19). Quem digitar o endereço volta para o Painel.
+                if (!patient_app_on()) {
+                    flash('ok', 'O App do paciente está escondido do painel. Para mostrar, ligue em Configurações.');
+                    redirect('/admin');
+                }
+                break;
+
             case 'admin':
                 if (!Auth::isAdmin()) {
                     http_response_code(403);

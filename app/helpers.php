@@ -62,6 +62,32 @@ function app_name(): string
     return (string) config('app.name', 'No Days Off Club');
 }
 
+/**
+ * Atualização 19: o painel mostra o App do paciente (menu, aba da ficha, acesso, treinos, loja...)?
+ * Chave "show_patient_app" em Configurações. Desligada por padrão: sem a configuração salva, o app fica escondido.
+ * Esconder não apaga nada (as tabelas e o app do paciente continuam como estavam).
+ */
+function patient_app_on(): bool
+{
+    return \App\Services\Settings::get('show_patient_app', '0') === '1';
+}
+
+/**
+ * Atualização 19: o "?" que abre uma explicação curta, no lugar do texto de apoio embaixo das caixinhas.
+ * help_tip() recebe texto puro (escapa sozinho). help_tip_html() recebe HTML pronto e confiável (link, negrito):
+ * quem chama usa e() em tudo que vem do banco. Abre e fecha pelo JavaScript (assets/js/app.js, data-help).
+ */
+function help_tip(string $text, string $label = 'O que é isto?'): string
+{
+    return help_tip_html(e($text), $label);
+}
+
+function help_tip_html(string $html, string $label = 'O que é isto?'): string
+{
+    return '<span class="help"><button type="button" class="help-btn" data-help aria-expanded="false" aria-label="' . e($label) . '">?</button>'
+        . '<span class="help-tip" role="note" hidden>' . $html . '</span></span>';
+}
+
 // ---------- Segurança (CSRF) ----------
 function csrf_token(): string
 {

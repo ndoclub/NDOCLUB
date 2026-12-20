@@ -246,8 +246,10 @@ final class LeadConversionController
         Audit::log($by, 'lead_convert', 'lead', $id, $lead['name'] . ' -> paciente #' . $uid . ' · ' . $detail);
         if ($c['mode'] === 'new') {
             Audit::log($by, 'patient_create', 'user', $uid, $c['name'] . ' · via CRM · ' . $detail);
-            $_SESSION['_creds'] = ['name' => $c['name'], 'email' => $c['email'], 'password' => $c['password']];
-            flash('ok', 'Lead convertido em paciente. A venda e as parcelas já estão no Financeiro. Envie o acesso pelo WhatsApp (mensagem pronta abaixo).');
+            if (patient_app_on()) {
+                $_SESSION['_creds'] = ['name' => $c['name'], 'email' => $c['email'], 'password' => $c['password']];
+            }
+            flash('ok', 'Lead convertido em paciente. A venda e as parcelas já estão no Financeiro.' . (patient_app_on() ? ' Envie o acesso pelo WhatsApp (mensagem pronta abaixo).' : ''));
         } else {
             Audit::log($by, 'renewal', 'user', $uid, '+' . (int) $plan['duration_days'] . ' dias, até ' . $c['new_renewal'] . ', ' . money($c['amount'], 2, $c['currency']) . ' · via CRM');
             flash('ok', 'Lead vinculado ao paciente que já existia: plano renovado até ' . fmt_date($c['new_renewal']) . ' e venda lançada no Financeiro.');

@@ -46,11 +46,11 @@ final class LeadConversion
 
             if ($c['mode'] === 'new') {
                 $uid = DB::insert(
-                    "INSERT INTO users (role, name, email, password_hash, phone, goal, status, renewal_date, joined_on, birth_date, msg_optin, msg_optin_at, plan_id, responsible_id, must_change_password, lead_id, created_at)
-                     VALUES ('patient', ?, ?, ?, ?, ?, 'active', ?, ?, ?, 0, NULL, ?, ?, 1, ?, ?)",
+                    "INSERT INTO users (role, name, email, password_hash, phone, goal, status, renewal_date, joined_on, birth_date, msg_optin, msg_optin_at, plan_id, responsible_id, must_change_password, app_access, lead_id, created_at)
+                     VALUES ('patient', ?, ?, ?, ?, ?, 'active', ?, ?, ?, 0, NULL, ?, ?, 1, ?, ?, ?)",
                     [
                         $c['name'], $c['email'], password_hash($c['password'], PASSWORD_DEFAULT), $c['phone'] ?: null, $c['goal'] ?: null,
-                        $c['renewal_date'], $c['joined_on'], $c['birth'] ?: null, $planId, $resp, $id, now(),
+                        $c['renewal_date'], $c['joined_on'], $c['birth'] ?: null, $planId, $resp, patient_app_on() ? 1 : 0, $id, now(),
                     ]
                 );
                 DB::run('UPDATE users SET ' . implode(' = ?, ', PersonalData::COLUMNS) . ' = ? WHERE id = ?', array_merge(PersonalData::dbValues($c['pd']), [$uid]));

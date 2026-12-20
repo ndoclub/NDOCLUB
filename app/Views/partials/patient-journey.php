@@ -19,15 +19,41 @@ $kindLabel = ['tarefa' => 'Tarefa', 'resposta' => 'Resposta', 'consulta' => 'Con
 $en = $j['entry'];
 $team = $j['team'];
 $next = $j['nextConsult'] ?? null;
+// Atualização 19: tarefas pendentes sempre à vista; as já resolvidas ficam recolhidas ("Concluídas (n)").
+$taskBlock = function (array $tasks, string $backTo, string $label = 'Concluídas') use ($p, $team) {
+    $open = [];
+    $closed = [];
+    foreach ($tasks as $t0) {
+        if ((string) ($t0['status'] ?? '') === 'pending') { $open[] = $t0; } else { $closed[] = $t0; }
+    }
+    if ($open) {
+        echo '<div class="jr-list u-mt-8">';
+        foreach ($open as $t) { $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => $backTo, 'showPatient' => false, 'team' => $team]); }
+        echo '</div>';
+    } elseif ($closed) {
+        echo '<p class="small muted u-m-8-0-0">Nenhuma pendente.</p>';
+    }
+    if ($closed) {
+        echo '<details class="fold-mini"><summary>' . e($label) . ' (' . count($closed) . ')</summary><div class="jr-list">';
+        foreach ($closed as $t) { $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => $backTo, 'showPatient' => false, 'team' => $team]); }
+        echo '</div></details>';
+    }
+};
+$enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica recolhido
 ?>
-<p class="muted small u-m-0-0-12">Entrada, renovação e saída deste paciente: as tarefas nascem sozinhas a partir do plano, do vencimento e das consultas. O sistema só lembra e registra; as mensagens você manda pelo WhatsApp. Só o admin vê esta aba.</p>
 
 <div class="cols">
 <div>
+    <?php if ($enFold): ?>
+    <details class="panel fold" id="entrada">
+        <summary><h3>Entrada <span class="tag ok">concluída</span></h3><span class="small muted"><?= (int) $en['done'] ?> de <?= (int) $en['total'] ?> etapas · aberta em <?= e(fmt_date((string) $en['on'])) ?></span><span class="fold-more">ver</span></summary>
+        <div class="fold-body">
+    <?php else: ?>
     <div class="panel" id="entrada">
         <h3>Entrada</h3>
+    <?php endif; ?>
         <?php if (!$en['open']): ?>
-            <p class="muted small u-m-0-0-10">Este paciente não tem a Entrada aberta. A Entrada é o checklist do paciente <strong>novo</strong> (ou que voltou): grupo no WhatsApp, Welts, 1ª consulta, plano, liberação e confirmação de acesso. Para quem já estava na carteira não precisa.</p>
+            <p class="small u-m-0-0-10">Este paciente não tem a Entrada aberta. <?= help_tip_html('A Entrada é o checklist do paciente <strong>novo</strong> (ou que voltou): grupo no WhatsApp, Welts, 1ª consulta, plano, liberação e confirmação de acesso. Para quem já estava na carteira não precisa.') ?></p>
             <?php if ($active): ?>
             <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/entrada')) ?>" data-confirm="Abrir a Entrada deste paciente? As tarefas de grupo, Welts e 1ª consulta serão criadas agora.">
                 <?= csrf_field() ?>
@@ -39,15 +65,17 @@ $next = $j['nextConsult'] ?? null;
             <?php endif; ?>
         <?php else: ?>
             <p class="u-m-0-0-10">
-                <?php if ($en['finished']): ?><span class="tag ok">Entrada concluída</span><?php else: ?><span class="tag warn">Em andamento</span><?php endif; ?>
+                <?php if (!$en['finished']): ?><span class="tag warn">Em andamento</span><?php endif; ?>
                 <span class="small muted">aberta em <?= e(fmt_date((string) $en['on'])) ?><?= isset(Journey::ENTRY_KINDS[$en['kind']]) ? ' (' . e(Journey::ENTRY_KINDS[$en['kind']]) . ')' : '' ?></span>
                 <?php if ($en['total'] > 0): ?> · <span class="small"><?= (int) $en['done'] ?> de <?= (int) $en['total'] ?> etapas</span> <progress class="jr-prog" max="<?= (int) $en['total'] ?>" value="<?= (int) $en['done'] ?>"></progress><?php endif; ?>
             </p>
             <p class="small u-m-0-0-10">
-                <?php if ($en['resp']): ?>Quem cuida: <strong><?= e($en['resp']) ?></strong> (Responsável da ficha). A confirmação D+1 vai para ele.
-                <?php elseif ($cfg['duty'] !== ''): ?>Sem Responsável na ficha: a confirmação D+1 vai para o plantão (<strong><?= e($cfg['duty']) ?></strong>). Defina o Responsável na aba Resumo.
-                <?php else: ?>Sem Responsável na ficha e sem plantão: a confirmação D+1 fica <strong>sem responsável</strong> (aparece para todos). Defina o Responsável na aba Resumo.
+                Quem cuida:
+                <?php if ($en['resp']): ?><strong><?= e($en['resp']) ?></strong> <span class="muted">(Responsável da ficha)</span>
+                <?php elseif ($cfg['duty'] !== ''): ?><strong><?= e($cfg['duty']) ?></strong> <span class="muted">(plantão)</span>
+                <?php else: ?><span class="tag warn">sem responsável</span>
                 <?php endif; ?>
+                <?= help_tip('A confirmação D+1 vai para o Responsável da ficha. Sem Responsável, vai para o plantão da semana; sem plantão, fica sem dono e aparece para todos. Defina o Responsável na aba Resumo.') ?>
                 <?php if ($en['respOff']): ?> <span class="tag warn"><?= e($en['respOff']) ?> está desativado(a)</span><?php endif; ?>
             </p>
             <?php if ($active): ?>
@@ -61,18 +89,19 @@ $next = $j['nextConsult'] ?? null;
                     <div class="field"><label for="en-on">Dia da 1ª consulta</label><input class="input" type="date" id="en-on" name="on" value="<?= e((string) ($en['first_consult_on'] ?? '')) ?>"></div>
                 <?php endif; ?>
                 <button class="btn btn-sm" type="submit">Salvar</button>
+                <?= help_tip($en['escalavel']
+                    ? 'Escalável: a equipe monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
+                    : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.') ?>
             </form>
-            <p class="hint u-mt-4"><?= $en['escalavel']
-                ? 'Escalável: a equipe monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
-                : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.' ?></p>
             <?php endif; ?>
-            <?php if ($en['tasks']): ?>
-            <div class="jr-list u-mt-8">
-                <?php foreach ($en['tasks'] as $t): $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => PatientController::ficha($id, 'jornada', 'entrada'), 'showPatient' => false, 'team' => $team]); endforeach; ?>
-            </div>
-            <?php endif; ?>
+            <?php if ($en['tasks']) { $taskBlock($en['tasks'], PatientController::ficha($id, 'jornada', 'entrada'), 'Etapas concluídas'); } ?>
         <?php endif; ?>
+    <?php if ($enFold): ?>
+        </div>
+    </details>
+    <?php else: ?>
     </div>
+    <?php endif; ?>
 
     <?php $ca = $j['care'] ?? null; if ($ca && $active): $bb = $ca['baba']; $ck = $ca['checkin']; $sl = $ca['silence']; $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad']; ?>
     <div class="panel" id="acompanhamento">
@@ -87,14 +116,12 @@ $next = $j['nextConsult'] ?? null;
                 <?php else: ?><span class="muted">Não se aplica</span><?php endif; ?>
                 <?php if (!empty($cfg['care']['baba']) && $bb['why'] !== ''): ?><br><span class="small muted"><?= e($bb['why']) ?></span><?php endif; ?>
                 <?php if (!empty($cfg['care']['baba']) && !empty($bb['contacts'])): partial('care-baba-calendar', ['contacts' => $bb['contacts']]); ?>
-                    <span class="small muted">Em Tarefas, cada contato aparece 7 dias antes ("Em breve" aqui).</span>
                 <?php endif; ?>
             </dd></div>
-            <div><dt>Check-in quinzenal<?= !empty($ck['escalavel']) ? ' e reavaliação' : '' ?></dt><dd>
+            <div><dt>Check-in quinzenal<?= !empty($ck['escalavel']) ? ' e reavaliação' : '' ?><?php if (!empty($ck['escalavel'])): ?> <?= help_tip('Escalável: um sábado é check-in e o seguinte (30 dias) é a reavaliação com fotos.') ?><?php endif; ?></dt><dd>
                 <?php if (empty($cfg['care']['routine'])): ?><span class="muted">Desligado nos Ajustes</span>
                 <?php elseif ($ck['next']): ?><?= $ck['reav'] ? '<strong>Reavaliação com fotos</strong> ' : '' ?><?= e(fmt_date($ck['next'])) ?> <span class="small muted">(sábado, 9h)</span>
                 <?php else: ?><span class="muted">-</span><?php endif; ?>
-                <?php if (!empty($ck['escalavel'])): ?><br><span class="small muted">Escalável: um sábado é check-in e o seguinte (30 dias) é a reavaliação com fotos.</span><?php endif; ?>
                 <?php if ($ck['last']): ?><br><span class="small muted">último: <?= e(fmt_date($ck['last'])) ?></span><?php endif; ?>
             </dd></div>
             <?php if ($ck['kind'] === 'bi'): ?>
@@ -139,17 +166,16 @@ $next = $j['nextConsult'] ?? null;
                 <div><dt>Vence em</dt><dd><?= e(fmt_date($R)) ?> <span class="small muted">(<?= e($renew['label']) ?>)</span></dd></div>
                 <?php if ($j['cota'] !== null): ?><div><dt>Consultas</dt><dd><?= (int) $j['heldCount'] ?> de <?= (int) $j['cota'] ?> feitas<?= $j['withConsults'] && $j['interval'] ? ' · uma a cada ~' . (int) $j['interval'] . ' dias' : '' ?></dd></div><?php endif; ?>
                 <?php if ($next): ?><div><dt>Próxima consulta</dt><dd><?= e($next['label']) ?>: <strong><?= $next['date'] ? e(fmt_date($next['date'])) : '-' ?></strong> <span class="tag"><?= e($next['source']) ?></span><?= $next['late'] ? ' <span class="tag bad">atrasada há ' . (int) $next['days'] . ' ' . ($next['days'] === 1 ? 'dia' : 'dias') . '</span>' : '' ?></dd></div><?php endif; ?>
-                <div><dt>Tarefas deste plano</dt><dd><?= $j['total'] > 0 ? (int) $j['done'] . ' de ' . (int) $j['total'] . ' concluídas' : 'nenhuma ainda' ?></dd></div>
             </dl>
             <?php if (in_array($j['type'], ['premium', 'smart'], true) && $j['cota'] === null): ?>
-                <p class="hint">O plano ainda não tem as consultas incluídas, então a Jornada usa só o contato de renovação <?= (int) $cfg['d_contato'] ?> dias antes do fim. <a href="<?= e(url('/admin/planos/' . (int) $p['plan_id'])) ?>">Defina em Planos</a> para ter o dossiê e a última consulta.</p>
+                <p class="small u-m-8-0-0"><span class="tag warn">Plano sem consultas incluídas</span> <?= help_tip_html('O plano ainda não tem as consultas incluídas, então a Jornada usa só o contato de renovação ' . (int) $cfg['d_contato'] . ' dias antes do fim. <a href="' . e(url('/admin/planos/' . (int) $p['plan_id'])) . '">Defina em Planos</a> para ter o dossiê e a última consulta.') ?></p>
             <?php endif; ?>
         <?php endif; ?>
     </div>
 
     <?php if ($j['withConsults'] && $R): ?>
     <div class="panel" id="ultima-consulta">
-        <h3>Última consulta do plano</h3>
+        <h3>Última consulta do plano <?= help_tip('A equipe agenda e marca aqui o dia combinado. Em branco, o sistema estima: começo do plano + (consultas − 1) × intervalo. O dossiê é pedido ' . (int) $cfg['d_dossie'] . ' dias antes desse dia. O retorno foi esticado (recesso, viagem)? É só marcar o dia novo: a data é uma sugestão, não uma regra. Depois da consulta, o contato de renovação nasce ' . (int) $cfg['d_contato'] . ' dias antes do fim do plano.') ?></h3>
         <p class="u-m-0-0-10"><strong class="num"><?= e(fmt_date($j['last']['date'])) ?></strong>
             <span class="tag"><?= ['marcada' => 'marcada', 'feita' => 'já feita', 'estimada' => 'estimada'][$j['last']['source']] ?? '' ?></span></p>
         <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/ultima-consulta')) ?>">
@@ -157,19 +183,17 @@ $next = $j['nextConsult'] ?? null;
             <div class="field"><label for="lc">Marcar o dia da última consulta</label><input class="input" type="date" id="lc" name="last_consult_on" value="<?= e((string) ($cyc['last_consult_on'] ?? '')) ?>"></div>
             <button class="btn btn-sm" type="submit">Salvar</button>
         </form>
-        <p class="hint">A equipe agenda e marca aqui o dia combinado. Em branco, o sistema estima: começo do plano + (consultas − 1) × intervalo. O dossiê é pedido <?= (int) $cfg['d_dossie'] ?> dias antes desse dia. O Gabriel esticou o retorno (recesso, viagem)? É só marcar o dia novo: a data é uma sugestão, não uma regra. Depois da consulta, o contato de renovação nasce <?= (int) $cfg['d_contato'] ?> dias antes do fim do plano.</p>
     </div>
     <?php endif; ?>
 
     <?php if ($j['reajuste']): $rj = $j['reajuste']; ?>
     <div class="panel" id="valor-renovacao">
-        <h3>Valor na renovação</h3>
+        <h3>Valor na renovação<?php if ($rj['diff'] > 0): ?> <?= help_tip('Quem paga abaixo da tabela sobe de ' . (int) $cfg['raise_min'] . '% a ' . (int) $cfg['raise_max'] . '% na renovação (referência do Gabriel): de ' . money($rj['min']) . ' a ' . money($rj['max']) . '. Quem decide o valor é você, no campo "Valor combinado" do Resumo ou no Renovar.') ?><?php endif; ?></h3>
         <dl class="jr-dl">
             <div><dt>Valor atual</dt><dd class="num"><?= e(money($rj['now'])) ?></dd></div>
             <div><dt>Valor da tabela</dt><dd class="num"><?= e(money($rj['table'])) ?></dd></div>
             <div><dt>Diferença</dt><dd class="num"><?= $rj['diff'] > 0 ? '<span class="tag warn">' . e(money($rj['diff'])) . ' abaixo da tabela</span>' : ($rj['diff'] < 0 ? e(money(abs($rj['diff']))) . ' acima da tabela' : 'Na tabela') ?></dd></div>
         </dl>
-        <?php if ($rj['diff'] > 0): ?><p class="hint">Quem paga abaixo da tabela sobe de <?= (int) $cfg['raise_min'] ?>% a <?= (int) $cfg['raise_max'] ?>% na renovação (referência do Gabriel): de <?= e(money($rj['min'])) ?> a <?= e(money($rj['max'])) ?>. Quem decide o valor é você, no campo "Valor combinado" do Resumo ou no Renovar.</p><?php endif; ?>
 
         <?php $vv = $j['value']; if ($vv['enabled'] && $active): ?>
         <?php ob_start(); ?>
@@ -182,13 +206,13 @@ $next = $j['nextConsult'] ?? null;
             </form>
         <?php $valueForm = ob_get_clean(); ?>
         <div class="jr-value u-mt-14 u-pt-12 u-bt-1-solid-line">
-            <h4 class="u-m-0-0-8 u-fs-p95rem">Aprovação do <?= e($cfg['who']['aprovar']) ?></h4>
+            <h4 class="u-m-0-0-8 u-fs-p95rem">Aprovação do <?= e($cfg['who']['aprovar']) ?><?php if (!in_array($vv['state'], ['waiting', 'adjust', 'approved'], true)): ?> <?= help_tip('Vai mudar o valor na renovação? Envie o valor proposto para o ' . $cfg['who']['aprovar'] . ' aprovar antes de falar com o paciente. Se continuar o mesmo, não precisa.') ?><?php endif; ?></h4>
             <?php if (!$vv['ready']): ?>
                 <p class="hint">Para enviar o valor para aprovação, importe o arquivo <code>database/atualizacao_12_2_aprovacoes.sql</code> no phpMyAdmin.</p>
             <?php elseif ($vv['state'] === 'waiting'): ?>
                 <p class="u-m-0-0-8"><span class="tag warn">Esperando aprovação</span> Valor proposto: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
                     <span class="small muted">enviado em <?= e(fmt_date(substr((string) $vv['asked_on'], 0, 10))) ?><?= $vv['by'] ? ' por ' . e($vv['by']) : '' ?></span></p>
-                <p class="hint u-m-0-0-8">Não ofereça o valor ao paciente antes da aprovação. Está na aba Aprovação da Jornada.</p>
+                <p class="small muted u-m-0-0-8">Não ofereça o valor ao paciente antes da aprovação.</p>
                 <details class="jr-pass"><summary class="small">Enviar outro valor…</summary><?= $valueForm ?></details>
                 <form class="u-mt-6" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/valor/retirar')) ?>" data-confirm="Retirar a proposta de valor?">
                     <?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Retirar a proposta</button>
@@ -200,10 +224,9 @@ $next = $j['nextConsult'] ?? null;
             <?php elseif ($vv['state'] === 'approved'): ?>
                 <p class="u-m-0-0-8"><span class="tag ok">Aprovado</span> Valor da renovação: <strong class="num"><?= e(money((float) $vv['proposed'])) ?></strong>
                     <span class="small muted">aprovado em <?= e(fmt_date(substr((string) $vv['decided_on'], 0, 10))) ?></span></p>
-                <p class="hint u-m-0-0-8">Já aparece como sugestão no botão Renovar (aba Plano e financeiro). Pode oferecer ao paciente.</p>
+                <p class="small muted u-m-0-0-8">Já é a sugestão do botão Renovar. Pode oferecer ao paciente.</p>
                 <details class="jr-pass"><summary class="small">Propor outro valor…</summary><?= $valueForm ?></details>
             <?php else: ?>
-                <p class="hint u-m-0-0-8">Vai mudar o valor na renovação? Envie o valor proposto para o <?= e($cfg['who']['aprovar']) ?> aprovar antes de falar com o paciente. Se continuar o mesmo, não precisa.</p>
                 <?= $valueForm ?>
             <?php endif; ?>
         </div>
@@ -214,18 +237,21 @@ $next = $j['nextConsult'] ?? null;
 
 <div>
     <div class="panel" id="tarefas">
-        <h3>Tarefas deste plano</h3>
+        <h3>Tarefas deste plano <?= help_tip('As tarefas nascem sozinhas a partir do plano, do vencimento e das consultas, perto do prazo (até ' . (int) \App\Services\Journey::HORIZON_DAYS . ' dias antes) ou quando você marca o dia de uma consulta. O sistema só lembra e registra; as mensagens você manda pelo WhatsApp.') ?></h3>
         <?php if (!$j['tasks']): ?>
-            <p class="muted small">Ainda não há tarefas. Elas nascem perto do prazo (até <?= (int) \App\Services\Journey::HORIZON_DAYS ?> dias antes) ou quando você marca o dia de uma consulta.</p>
+            <p class="muted small u-m-0">Nenhuma tarefa por enquanto.</p>
         <?php else: ?>
-            <div class="jr-list">
-                <?php foreach ($j['tasks'] as $t): $t['patient'] = $p['name']; partial('journey-task-row', ['t' => $t, 'back' => $back, 'showPatient' => false, 'team' => $team]); endforeach; ?>
-            </div>
+            <?php $taskBlock($j['tasks'], $back); ?>
         <?php endif; ?>
     </div>
 
+    <?php
+    $saidaHelp = $exited
+        ? 'Se ele renovar pelo botão Renovar, volta sozinho para os ativos e a Entrada abre de novo (grupo novo e Modo Babá). Voltando por aqui, sem renovar, o plano é o mesmo e a Entrada não reabre.'
+        : 'Use quando o time decidiu que o paciente saiu (venceu sem renovar, cancelou ou pediu pausa). ' . (patient_app_on() ? 'A conta fica sem acesso ao app e ele vai para a base de reativação.' : 'Ele sai da carteira e vai para a base de reativação.') . ' Pausa marca o recontato para daqui a ' . (int) $cfg['d_pausa'] . ' dias.';
+    ?>
     <div class="panel" id="saida">
-        <h3>Saída</h3>
+        <h3>Saída <?= help_tip($saidaHelp) ?></h3>
         <?php if ($exited): ?>
             <p class="u-m-0-0-8"><span class="tag">Inativo</span> <span class="small muted">desde <?= e(fmt_date((string) $p['exited_on'])) ?></span></p>
             <p class="small u-m-0-0-6">Motivo: <strong><?= e(Journey::EXIT_REASONS[$p['exit_reason']] ?? $p['exit_reason']) ?></strong><?= !empty($p['exit_note']) ? ' · ' . e($p['exit_note']) : '' ?></p>
@@ -234,13 +260,12 @@ $next = $j['nextConsult'] ?? null;
                 <?= csrf_field() ?>
                 <div class="form-actions u-mt-8"><button class="btn btn-sm" type="submit">Voltar para os ativos</button></div>
             </form>
-            <p class="hint">Se ele renovar pelo botão Renovar, volta sozinho para os ativos e a <strong>Entrada</strong> abre de novo (grupo novo e Modo Babá). Voltando por aqui, sem renovar, o plano é o mesmo e a Entrada não reabre.</p>
         <?php else: ?>
             <?php if ($R && $R < today() && $active): ?><p class="small u-m-0-0-10"><span class="tag bad">Vencido</span> O plano venceu e ninguém decidiu ainda: renove ou tire da carteira abaixo. Ele não vira inativo sozinho.</p><?php endif; ?>
             <?php if ($p['status'] === 'inactive'): ?><p class="small muted u-m-0-0-10">Conta desativada, sem motivo de saída registrado.</p><?php endif; ?>
             <details class="jr-exit">
                 <summary class="btn btn-ghost btn-danger btn-sm">Tirar da carteira (inativar)</summary>
-                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/inativar')) ?>" data-confirm="Inativar este paciente? Ele perde o acesso ao app e vai para a base de reativação.">
+                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/inativar')) ?>" data-confirm="<?= patient_app_on() ? 'Inativar este paciente? Ele perde o acesso ao app e vai para a base de reativação.' : 'Inativar este paciente? Ele sai da carteira e vai para a base de reativação.' ?>">
                     <?= csrf_field() ?>
                     <div class="form-grid u-mt-12">
                         <div class="field"><label for="reason">Motivo da saída</label>
@@ -253,26 +278,35 @@ $next = $j['nextConsult'] ?? null;
                     <div class="form-actions"><button class="btn btn-ghost btn-danger btn-sm" type="submit">Inativar com este motivo</button></div>
                 </form>
             </details>
-            <p class="hint">Use quando o time decidiu que o paciente saiu (venceu sem renovar, cancelou ou pediu pausa). A conta fica sem acesso ao app e ele vai para a base de reativação. <strong>Pausa</strong> marca o recontato para daqui a <?= (int) $cfg['d_pausa'] ?> dias.</p>
         <?php endif; ?>
     </div>
 
     <div class="panel" id="linha-do-tempo">
-        <h3>Linha do tempo</h3>
+        <h3>Linha do tempo <?= help_tip('A linha do tempo nunca é editada nem apagada: se errar, anote a correção. Pode ter dado de saúde; só o admin vê.') ?></h3>
         <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/nota')) ?>">
             <?= csrf_field() ?>
             <div class="field"><label for="jnote">Anotar uma observação</label><input class="input" id="jnote" name="text" maxlength="240" placeholder="Ex.: pediu para falar só depois do dia 10"></div>
             <button class="btn btn-ghost btn-sm" type="submit">Anotar</button>
         </form>
-        <p class="hint u-mt-4">A linha do tempo nunca é editada nem apagada: se errar, anote a correção. Pode ter dado de saúde; só o admin vê.</p>
         <?php if (!$j['events']): ?>
             <p class="muted small">Nada registrado ainda.</p>
         <?php else: ?>
+            <?php $evShown = array_slice($j['events'], 0, 5); $evRest = array_slice($j['events'], 5); ?>
             <ul class="jr-tl">
-                <?php foreach ($j['events'] as $ev): ?>
+                <?php foreach ($evShown as $ev): ?>
                     <li><span class="small muted"><?= e(fmt_datetime((string) $ev['happened_at'])) ?></span> <span class="tag"><?= e($kindLabel[$ev['kind']] ?? $ev['kind']) ?></span> <?= e($ev['summary']) ?></li>
                 <?php endforeach; ?>
             </ul>
+            <?php if ($evRest): ?>
+            <details class="fold-mini">
+                <summary>Ver mais antigas (<?= count($evRest) ?>)</summary>
+                <ul class="jr-tl">
+                    <?php foreach ($evRest as $ev): ?>
+                        <li><span class="small muted"><?= e(fmt_datetime((string) $ev['happened_at'])) ?></span> <span class="tag"><?= e($kindLabel[$ev['kind']] ?? $ev['kind']) ?></span> <?= e($ev['summary']) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>

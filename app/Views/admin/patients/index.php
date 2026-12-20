@@ -335,7 +335,7 @@ $monthName = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
                                 <div class="menu-pop">
                                     <a href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id, 'plano'))) ?>"><?= icon('cash', 18) ?> Plano e financeiro</a>
                                     <a href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id, 'acompanhamento'))) ?>"><?= icon('list', 18) ?> Acompanhamento</a>
-                                    <a href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id, 'app'))) ?>"><?= icon('trophy', 18) ?> App do paciente</a>
+                                    <?php if (patient_app_on()): ?><a href="<?= e(url(\App\Controllers\Admin\PatientController::ficha($id, 'app'))) ?>"><?= icon('trophy', 18) ?> App do paciente</a><?php endif; ?>
                                     <?php $wa = wa_phone_url($r['phone'] ?? '', ''); if ($wa): ?><hr><a href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= icon('chat', 18) ?> Abrir WhatsApp</a><?php endif; ?>
                                 </div>
                             </details>

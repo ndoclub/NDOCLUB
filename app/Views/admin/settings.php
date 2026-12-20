@@ -27,5 +27,9 @@
         <p class="hint u-mt-0">Mais que o amarelo = verde. O prazo amarelo também define quem entra em Risco de renovação no Painel.</p>
     </div>
 
+    <div class="panel">
+        <h3>App do paciente no painel <?= help_tip('Desligado: somem o grupo do menu (ranking, loja, treinos, moderação...), a aba da ficha e a senha do cadastro. Nada é apagado e o app dos pacientes continua como estava.') ?></h3>
+        <label class="checkbox"><input type="checkbox" name="show_patient_app" value="1"<?= ($v('show_patient_app') === '1') ? ' checked' : '' ?>><span>Mostrar o App do paciente no painel</span></label>
+    </div>
     <div class="form-actions"><button class="btn" type="submit">Salvar configurações</button></div>
 </form>

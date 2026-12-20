@@ -7,7 +7,8 @@ $jrBadge = (int) \App\Services\Journey::attention()['due']; // tarefas da Jornad
 $canBills = \App\Core\Auth::canPayables(); // Contas a pagar (Atualização 14): só quem tem permissão vê o item e o selo
 $billBadge = $canBills ? (int) \App\Services\Bills::attention()['badge'] : 0; // contas atrasadas ou que vencem hoje
 $athBadge = (int) \App\Services\AthleteWeeks::attention()['badge']; // envios dos atletas atrasados, de hoje ou esperando aprovação (Atualização 15)
-$appBadge = (int) \App\Services\AppModule::pending()['total']; // resgates pendentes + denúncias abertas (09.5)
+$appOn = patient_app_on(); // Atualização 19: o App do paciente só aparece no painel se estiver ligado em Configurações
+$appBadge = $appOn ? (int) \App\Services\AppModule::pending()['total'] : 0; // resgates pendentes + denúncias abertas (09.5)
 // Menu em grupos: o que a equipe usa todo dia, os cadastros, o que é do app do paciente e o sistema.
 // 09.5: o grupo "App do paciente" é uma barra com seta (recolhida); abre sozinha quando a página é do app.
 $navGroups = [
@@ -42,6 +43,9 @@ $navGroups = [
         ['/admin/auditoria',   'Auditoria',      'file',     $is('/admin/auditoria')],
     ],
 ];
+if (!$appOn) {
+    unset($navGroups['App do paciente']);
+}
 if (!$canBills) {
     $navGroups['Dia a dia'] = array_values(array_filter($navGroups['Dia a dia'], fn($i) => $i[0] !== '/admin/contas'));
 }

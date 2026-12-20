@@ -1768,3 +1768,22 @@ html[data-theme="dark"] body:not(.admin) .tag.bad { border-color: rgba(240, 122,
 .theme-pick button:hover { color: var(--ink); }
 .theme-pick button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
 .theme-pick + .hint { margin-bottom: 0; }
+
+/* ---------- Atualização 19: "?" de ajuda e blocos que se recolhem ---------- */
+.help { position: relative; display: inline-block; vertical-align: middle; margin-left: 6px; }
+.help-btn { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); color: var(--mute); font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
+.help-btn:hover, .help-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--ink); }
+.help-tip { position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 12px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; font-size: 14px; font-weight: 400; line-height: 1.45; text-transform: none; letter-spacing: 0; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); text-align: left; white-space: normal; }
+.help-tip[hidden] { display: none; }
+.fold { padding: 0; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 18px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h3 { margin: 0; }
+.fold > summary .fold-more { color: var(--mute); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.fold[open] > summary .fold-more { display: none; }
+.fold > .fold-body { padding: 0 18px 18px; }
+.fold-mini { margin-top: 10px; }
+.fold-mini > summary { cursor: pointer; color: var(--mute); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.fold-mini[open] > summary { margin-bottom: 8px; }
+.jr-subh { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 16px; }
+.jr-subh:first-of-type { margin-top: 4px; }
