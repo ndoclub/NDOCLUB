@@ -8,12 +8,14 @@ $kinds = [
     'created' => ['plus', 'Lead cadastrado'], 'contact' => ['chat', 'Contato'], 'stage' => ['flag', 'Mudou de etapa'],
     'temperature' => ['star', 'Temperatura'], 'data' => ['pencil', 'Dados atualizados'], 'consent' => ['check', 'Autorização (antiga)'], 'dnc' => ['x', 'Preferência de contato'],
     'assign' => ['users', 'Responsável'], 'schedule' => ['calendar', 'Follow-up agendado'],
-    'lost' => ['x', 'Perdeu'], 'recovery' => ['refresh', 'Follow-up'], 'reopen' => ['refresh', 'Lead reaberto'], 'converted' => ['trophy', 'Ganhou: virou paciente'],
+    'lost' => ['x', 'Perdeu'], 'recovery' => ['refresh', 'Perdidos'], 'reopen' => ['refresh', 'Lead reaberto'], 'converted' => ['trophy', 'Ganhou: virou paciente'],
 ];
 $lost = $lead['status'] === 'lost';
 $won = $lead['status'] === 'won';
 $elig = Leads::recoveryEligible($lead);
-$canSchedule = $open || ($lost && $elig);
+$inBase = $lost && ($lead['recovery_status'] ?? '') === 'done'; // já passou por todos os contatos dos Perdidos (Atualização 18)
+$inLostBoard = $lost && $elig && !$inBase;
+$canSchedule = $open || $inLostBoard;
 $curNext = $lead['next_on'] ?: '';
 $nextAct = $lead['next_type'] && isset(Leads::ACTIONS[$lead['next_type']]) ? Leads::ACTIONS[$lead['next_type']] : '';
 $suggest = Leads::SUGGEST_DAYS[$lead['temperature']] ?? 3;
@@ -44,14 +46,14 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
 
 <?php if ($lost): ?>
 <div class="panel lost-banner" role="status">
-    <p class="u-m-0"><strong>Perdeu</strong> em <?= e(fmt_date($lead['lost_at'])) ?> (<?= e(Leads::agoText($lead['lost_at'])) ?>)<?= $lead['lost_reason_name'] ? ' · motivo: <strong>' . e($lead['lost_reason_name']) . '</strong>' : '' ?><?= $lead['lost_note'] ? ' · ' . e($lead['lost_note']) : '' ?><?= $lead['lost_note'] && preg_match('/[.!?…]\s*$/u', (string) $lead['lost_note']) ? '' : '.' ?> Ele não aparece mais nas oportunidades abertas, mas o follow-up continua: <?= e(implode(', ', $recDays)) ?> dias depois da perda e depois a cada <?= (int) $recRepeat ?> dias, sem parar.</p>
+    <p class="u-m-0"><strong>Perdeu</strong> em <?= e(fmt_date($lead['lost_at'])) ?> (<?= e(Leads::agoText($lead['lost_at'])) ?>)<?= $lead['lost_reason_name'] ? ' · motivo: <strong>' . e($lead['lost_reason_name']) . '</strong>' : '' ?><?= $lead['lost_note'] ? ' · ' . e($lead['lost_note']) : '' ?><?= $lead['lost_note'] && preg_match('/[.!?…]\s*$/u', (string) $lead['lost_note']) ? '' : '.' ?> Ele não aparece mais nas oportunidades abertas e segue no quadro Perdidos: contato aos <?= e(implode(', ', $recDays)) ?> dias; depois, vai para a Base de não convertidos.</p>
     <p class="small u-m-6-0-0"><?php
         $stt = $rec['key'];
-        if ($stt === 'ready') { echo '<strong>Pronto para contato:</strong> tentativa ' . (int) $rec['attempt'] . ', prevista para ' . e(fmt_date($lead['next_on'])) . '.'; }
-        elseif ($stt === 'waiting') { echo '<strong>Follow-up programado:</strong> tentativa ' . (int) $rec['attempt'] . ' em ' . e(fmt_date($lead['next_on'])) . '.'; }
-        elseif ($stt === 'unscheduled') { echo '<strong>Sem follow-up programado.</strong> Use "Retomar follow-up".'; }
-        elseif ($stt === 'done') { echo '<strong>Follow-up parado</strong> por decisão da equipe. Se quiser voltar a procurar, use "Retomar follow-up".'; }
-        else { echo '<strong>Não contatar:</strong> fora do follow-up.'; }
+        if ($stt === 'ready') { echo '<strong>Contato para hoje:</strong> contato dos ' . (int) $rec['days'] . ' dias, previsto para ' . e(fmt_date($lead['next_on'])) . '.'; }
+        elseif ($stt === 'waiting') { echo '<strong>Próximo contato:</strong> contato dos ' . (int) $rec['days'] . ' dias, em ' . e(fmt_date($lead['next_on'])) . '.'; }
+        elseif ($stt === 'unscheduled') { echo '<strong>Sem contato programado.</strong> Use "Voltar para o quadro Perdidos".'; }
+        elseif ($stt === 'done') { echo '<strong>Na Base de não convertidos.</strong> Já passou por todos os contatos dos Perdidos. Se quiser voltar a procurar, use "Voltar para o quadro Perdidos".'; }
+        else { echo '<strong>Não contatar:</strong> fora do quadro Perdidos e da Base.'; }
     ?></p>
 </div>
 <?php elseif ($won): ?>
@@ -63,10 +65,13 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
 
 <?php if (!$won): ?>
 <div class="lead-actions" role="group" aria-label="Ações do lead">
-    <a class="btn btn-sm" href="#contato"><?= icon('chat', 18) ?> <?= $lost ? 'Registrar tentativa' : 'Registrar interação' ?></a>
-    <?php if ($canSchedule): ?><a class="btn btn-ghost btn-sm" href="#retorno"><?= icon('calendar', 18) ?> <?= $lost ? 'Agendar tentativa' : 'Agendar follow-up' ?></a><?php endif; ?>
+    <a class="btn btn-sm" href="#contato"><?= icon('chat', 18) ?> <?= $lost ? 'Registrar contato' : 'Registrar interação' ?></a>
+    <?php if ($canSchedule): ?><a class="btn btn-ghost btn-sm" href="#retorno"><?= icon('calendar', 18) ?> <?= $lost ? 'Remarcar o próximo contato' : 'Agendar follow-up' ?></a><?php endif; ?>
     <?php if ($lost && $elig && in_array($rec['key'], ['unscheduled', 'done'], true)): ?>
-        <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reativar')) ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('refresh', 18) ?> Retomar follow-up</button></form>
+        <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reativar')) ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('refresh', 18) ?> Voltar para o quadro Perdidos</button></form>
+    <?php endif; ?>
+    <?php if ($inLostBoard): ?>
+        <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/para-base')) ?>" data-confirm="<?= e('Mandar ' . first_name($lead['name']) . ' para a Base de não convertidos? Ele sai do quadro Perdidos e não recebe mais lembretes de contato.') ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('users', 18) ?> Mandar para a Base</button></form>
     <?php endif; ?>
     <?php if ($lost): ?><a class="btn btn-ghost btn-sm" href="#reabrir"><?= icon('refresh', 18) ?> Reabrir lead</a><?php endif; ?>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/' . $id . '/converter')) ?>"><?= icon('trophy', 18) ?> Converter em paciente</a>
@@ -77,8 +82,29 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
     <div class="lead-main">
         <?php if (!$won): ?>
         <section class="panel" id="contato">
-            <h3><?= $lost ? 'Registrar tentativa de follow-up' : 'Registrar contato' ?></h3>
-            <?php if ($lost && !$elig): ?><p class="muted small u-mt-n6">Este lead está como "Não contatar": se ele mesmo escreveu, o contato fica registrado, sem nova tentativa.</p><?php endif; ?>
+            <h3><?= $inLostBoard ? 'Registrar contato (Perdidos)' : 'Registrar contato' ?></h3>
+            <?php if ($lost && !$elig): ?><p class="muted small u-mt-n6">Este lead está como "Não contatar": se ele mesmo escreveu, o contato fica registrado, sem novo lembrete.</p><?php endif; ?>
+            <?php if ($inBase): ?><p class="muted small u-mt-n6">Este lead está na Base de não convertidos: o contato fica registrado na linha do tempo, sem mudar nada. Para voltar a procurá-lo, use "Voltar para o quadro Perdidos".</p><?php endif; ?>
+            <?php if ($inLostBoard): ?>
+            <p class="muted small u-mt-n6">Contato dos <strong><?= (int) $rec['days'] ?> dias</strong>. Depois de salvar, o próximo contato fica marcado sozinho para <?= e(isset($recDays[$rec['attempt']]) ? ($recDays[$rec['attempt']] - $recDays[$rec['attempt'] - 1]) . ' dias depois de hoje' : 'nenhuma data: este é o último, e o lead vai para a Base') ?>.</p>
+            <form method="post" action="<?= e(url('/admin/crm/' . $id . '/perdido-contato')) ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="back" value="<?= e('/admin/crm/' . $id) ?>">
+                <fieldset class="dlg-field">
+                    <legend>Conseguiu falar com o lead?</legend>
+                    <label class="checkbox mb"><input type="radio" name="spoke" value="1" required><span>Consegui falar</span></label>
+                    <label class="checkbox mb"><input type="radio" name="spoke" value="0"><span>Não consegui</span></label>
+                </fieldset>
+                <div class="form-grid lc-grid">
+                    <div class="field full"><label for="p_note">Observação (opcional)</label>
+                        <textarea class="input u-minh-80" id="p_note" name="note" maxlength="300" placeholder="Ex.: pediu para falar de novo no mês que vem"></textarea></div>
+                    <div class="field"><label for="p_temp">Temperatura (opcional)</label>
+                        <select id="p_temp" name="temperature"><option value="">Manter como está (<?= e(mb_strtolower(Leads::TEMPS[$lead['temperature']] ?? '')) ?>)</option>
+                            <?php foreach (Leads::TEMPS as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                </div>
+                <div class="form-actions"><button class="btn" type="submit">Salvar contato</button></div>
+            </form>
+            <?php else: ?>
             <?php if ($chase): ?><p class="muted small u-mt-n6">Cada contato registrado aqui soma uma cobrança. Agora: <strong><?= e($chase['text']) ?></strong>.<?= $chase['due'] ? ' <span class="chase-warn">' . e($chase['hint']) . '</span>' : '' ?></p><?php endif; ?>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/contato')) ?>">
                 <?= csrf_field() ?>
@@ -93,12 +119,6 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                     <div class="field"><label for="c_stage">Etapa depois deste contato</label>
                         <select id="c_stage" name="stage_id">
                             <?php $sSel = old('stage_id', (string) $lead['stage_id']); foreach ($stages as $st): ?><option value="<?= (int) $st['id'] ?>"<?= $sSel === (string) $st['id'] ? ' selected' : '' ?>><?= e($st['name']) ?></option><?php endforeach; ?></select></div>
-                    <?php elseif ($lost && $elig): ?>
-                    <div class="field"><label for="c_after">Depois desta tentativa</label>
-                        <select id="c_after" name="after">
-                            <option value="cadence">Continuar o follow-up</option>
-                            <option value="stop">Parar o follow-up</option>
-                        </select></div>
                     <?php endif; ?>
                     <div class="field full"><label for="summary">Resumo do contato</label>
                         <textarea class="input u-minh-80" id="summary" name="summary" maxlength="600" placeholder="O que foi conversado ou combinado?" required><?= e(old('summary')) ?></textarea></div>
@@ -106,7 +126,7 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                 <?php if ($dnc): ?>
                     <p class="hint">Lead marcado como "Não contatar": não dá para agendar novo retorno.</p>
                 <?php elseif ($lost): ?>
-                    <p class="hint">A próxima tentativa é marcada sozinha: segue <?= e(implode(', ', $recDays)) ?> dias depois da perda e depois a cada <?= (int) $recRepeat ?> dias, sem parar.</p>
+                    <p class="hint">Lead perdido na Base: o contato só fica registrado na linha do tempo, sem novo lembrete.</p>
                 <?php else: ?>
                 <fieldset class="next-box">
                     <legend>Próximo retorno</legend>
@@ -121,14 +141,15 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                     </div>
                 </fieldset>
                 <?php endif; ?>
-                <div class="form-actions"><button class="btn" type="submit"><?= $lost ? 'Salvar tentativa' : 'Salvar contato' ?></button></div>
+                <div class="form-actions"><button class="btn" type="submit">Salvar contato</button></div>
             </form>
+            <?php endif; ?>
         </section>
         <?php endif; ?>
 
         <?php if ($canSchedule): ?>
         <section class="panel" id="retorno">
-            <h3><?= $lost ? 'Agendar tentativa de follow-up' : 'Agendar follow-up' ?></h3>
+            <h3><?= $lost ? 'Remarcar o próximo contato' : 'Agendar follow-up' ?></h3>
             <?php if ($dnc): ?>
                 <p class="hint">Lead marcado como "Não contatar": não dá para agendar retorno. Libere o contato em "Contato" para voltar a agendar.</p>
                 <?php if ($curNext): ?><p class="small muted">Retorno atual: <?= e(fmt_date($curNext)) ?>.</p><?php endif; ?>
@@ -191,14 +212,14 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
             <p class="lead-fu"><span class="st st-ok">Virou paciente</span></p>
             <p class="small muted u-m-0">Em <?= e(fmt_datetime($lead['converted_at'])) ?>. O acompanhamento agora é feito na ficha do paciente.</p>
             <?php else: ?>
-            <p class="lead-next-lbl"><?= $lost ? 'Follow-up dos perdidos' : 'Follow-up' ?></p>
+            <p class="lead-next-lbl"><?= $lost ? 'Quadro Perdidos' : 'Follow-up' ?></p>
             <?php $recCls = ['ready' => 'fu-today', 'waiting' => 'fu-scheduled', 'unscheduled' => 'fu-none', 'done' => 'fu-dnc', 'dnc' => 'fu-dnc']; ?>
             <p class="lead-fu"><?php if ($fu['state'] === 'dnc'): ?><span class="st st-off">Não contatar</span><?php elseif ($lost): ?><span class="fu fu-big <?= e($recCls[$rec['key']] ?? 'fu-none') ?>"><?= e($rec['label']) ?></span><?php else: ?><span class="fu fu-big fu-<?= e($fu['state']) ?>"><?= e($fu['label']) ?></span><?php endif; ?></p>
             <?php if ($lost && in_array($rec['key'], ['ready', 'waiting'], true) && $lead['next_on']): ?>
                 <p class="lead-fu-line"><strong class="nx nx-<?= e($rec['key'] === 'ready' ? 'today' : $fu['cls']) ?>"><?= e($rec['key'] === 'ready' && $fu['state'] !== 'today' ? 'pronto desde ' . substr(fmt_date($lead['next_on']), 0, 5) : $fu['text']) ?></strong> <span class="muted">· <?= e(fmt_date($lead['next_on'])) ?></span></p>
-                <p class="small muted u-m-0">Tentativa <?= (int) $rec['attempt'] ?></p>
+                <p class="small muted u-m-0">Contato dos <?= (int) $rec['days'] ?> dias</p>
             <?php elseif ($lost): ?>
-                <p class="muted small u-m-0"><?= $rec['key'] === 'done' ? 'O follow-up foi parado. Use "Retomar follow-up" se quiser voltar a procurar.' : ($rec['key'] === 'unscheduled' ? 'Ainda não há tentativa programada. Use "Retomar follow-up".' : 'Está como "Não contatar": fora do follow-up.') ?></p>
+                <p class="muted small u-m-0"><?= $rec['key'] === 'done' ? 'Este lead já passou por todos os contatos e está guardado na Base de não convertidos. Use "Voltar para o quadro Perdidos" se quiser voltar a procurar.' : ($rec['key'] === 'unscheduled' ? 'Ainda não há contato programado. Use "Voltar para o quadro Perdidos".' : 'Está como "Não contatar": fora do quadro Perdidos e da Base.') ?></p>
             <?php elseif (in_array($fu['state'], ['late', 'today', 'scheduled'], true)): ?>
                 <p class="lead-fu-line"><strong class="nx nx-<?= e($fu['cls']) ?>"><?= e($fu['text']) ?></strong> <span class="muted">· <?= e(fmt_date($lead['next_on'])) ?></span></p>
                 <p class="small muted u-m-0">Ação: <?= $nextAct !== '' ? e($nextAct) : 'retomar contato' ?></p>
@@ -266,7 +287,7 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                 <summary>Registrar a perda deste lead</summary>
                 <form method="post" action="<?= e(url('/admin/crm/' . $id . '/perder')) ?>" class="side-form first u-pt-8">
                     <?= csrf_field() ?>
-                    <p class="muted small u-m-0-0-8">O lead sai das oportunidades abertas e fica na coluna Perdeu, com follow-up programado (<?= e(implode(', ', $recDays)) ?> dias e depois a cada <?= (int) $recRepeat ?> dias). Dá para reabrir depois.</p>
+                    <p class="muted small u-m-0-0-8">O lead sai das oportunidades abertas e vai para o quadro Perdidos: contato aos <?= e(implode(', ', $recDays)) ?> dias e, depois, a Base de não convertidos. Dá para reabrir depois.</p>
                     <label for="l_reason">Motivo da perda</label>
                     <select class="u-w-100pct u-mb-8" id="l_reason" name="reason_id" required>
                         <option value="">Escolha o motivo…</option>
@@ -274,7 +295,7 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
                     </select>
                     <label for="l_note">Observação (opcional)</label>
                     <input class="input u-mb-8" id="l_note" name="note" maxlength="300">
-                    <?php if ($dnc): ?><p class="small muted">Está como "Não contatar": não entra no follow-up.</p><?php endif; ?>
+                    <?php if ($dnc): ?><p class="small muted">Está como "Não contatar": não entra no quadro Perdidos.</p><?php endif; ?>
                     <button class="btn btn-ghost btn-sm" type="submit">Marcar como Perdeu</button>
                 </form>
             </details>

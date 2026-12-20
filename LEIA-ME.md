@@ -756,6 +756,7 @@ Só vale para paciente **ativo, com plano e pagando em reais**. Com o interrupto
 **Combinado para confirmar com o Gabriel:** quem tem o plano **vencido e ninguém decidiu** não entra em **Ativos** (que é "plano em dia") nem em **Inativos**: aparece em **Todos** e no cartão *Vencidos, sem decisão*. Se ele preferir que **Ativos já inclua os vencidos** (ficaria só Ativo e Inativo, como ele pensa), é uma troca pequena.
 
 ### Atualização 16 (CRM mais simples: Em Conversa → Proposta/Negociação → Ganhou ou Perdeu)
+> **Atualização 18 mudou o item 6:** o *follow-up infinito* de quem Perdeu **acabou**. Agora quem perde entra no quadro **Perdidos** (contatos aos 15, 30, 45, 60 e 75 dias) e, depois, vai para a **Base de não convertidos**. Leia a seção **Atualização 18** (abaixo).
 **Esta atualização TEM SQL.** Passo a passo, **nesta ordem**:
 1. Atualize os arquivos (`git pull`, ou o ZIP por cima; **cuidado**: o ZIP traz um `config/config.php` que pode sobrescrever o seu).
 2. **phpMyAdmin** → clique no banco `nodaysoffclub` (menu da esquerda) → aba **Importar** → **Escolher arquivo** → `database/atualizacao_16_crm_simples.sql` → **Executar**. Faça isso **antes** de abrir o sistema.
@@ -809,6 +810,34 @@ As etapas *Qualificação* e *Engajamento* saíram. **Nada é apagado:** as etap
 1. As cores do modo escuro estão boas para o Gabriel? (Os valores ficam no começo do bloco do modo escuro; dá para ajustar.)
 2. Quer o modo escuro também no **painel da equipe**? (Deixei de fora de propósito: o painel usa as cores da logo em vinho e creme e pede um desenho próprio.)
 3. Aviso honesto da auditoria: as **bordas dos campos no tema claro** (`#CFCBC0` sobre branco) têm contraste de 1,6:1, abaixo dos 3:1 que o WCAG 2.2 pede para identificar um campo. Isso já era assim e **não foi mexido** (mudaria o visual claro). Entra na auditoria de acessibilidade do passo 7 do plano.
+
+### Atualização 18 (CRM: quadro Perdidos e Base de não convertidos)
+**Esta atualização TEM SQL.** Passo a passo, **nesta ordem**:
+1. Atualize os arquivos (`git pull`, ou o ZIP por cima; **cuidado**: o ZIP traz um `config/config.php` que pode sobrescrever o seu).
+2. **phpMyAdmin** → clique no banco `nodaysoffclub` (menu da esquerda) → aba **Importar** → **Escolher arquivo** → `database/atualizacao_18_perdidos.sql` → **Executar**. Faça isso **antes** de abrir o sistema. Pode importar mais de uma vez sem problema.
+3. Abra o sistema e dê **Ctrl + F5** (o app passa para a versão `ndo-v35`, porque as telas do CRM mudaram).
+Ordem dos SQL do banco, para quem ainda não fez todos: 05 → 06 → 07 → 08 → 08.1 → 09 → 09.2 → 11 → 12 → 12.1 → 12.2 → 14 → 15 → 16 → **18**. (As 13, 13.1, 13.2, 14.1, 15.1, 15.2 e 17 não têm SQL.)
+
+**Pedido da equipe (20/12):** ao mover um lead para *Perdeu* não abrir uma tela nova pedindo datas; e criar um quadro só dos perdidos, com contatos aos 15, 30, 45, 60 e 75 dias, que termina numa base de quem não converteu, para campanhas futuras.
+
+**1) Perder ficou em 1 clique.** No **Funil**, soltar o cartão em **Perdeu** (ou escolher *Mover para… Perdeu*) abre uma **janelinha só com o motivo da perda**. Escolheu o motivo, clicou *Marcar como Perdeu*: pronto. Sem página nova e sem datas. *Cancelar* ou **Esc** fecha e o lead continua onde estava. (A ficha do lead ainda tem o formulário *Marcar como Perdeu*, com observação.)
+
+**2) Aba nova "Perdidos" (no lugar da antiga "Reativação").** Um quadro com **uma coluna para cada prazo: 15, 30, 45, 60 e 75 dias**. O lead entra na coluna de **15 dias** (o 1º contato é 15 dias depois da perda).
+- **Registrar contato:** no cartão, **Registrar contato** (ou arraste para a **coluna seguinte**) abre uma janelinha: **"Consegui falar" ou "Não consegui"** (obrigatório), uma **observação** (opcional, até 300 letras) e a **temperatura** (opcional). Ao salvar, o cartão passa **sozinho** para a coluna seguinte e o próximo contato fica marcado para **15 dias depois do contato que você acabou de fazer** (não depois da data que estava prevista).
+- O cartão só anda registrando o contato: arrastar para uma coluna que não é a seguinte **não faz nada** e o sistema explica por quê.
+- **Voltou a conversar:** o botão reabre o lead no **Funil**, na etapa **Em Conversa**, com retorno para hoje.
+- Aparecem **Contato atrasado** e **Contato para hoje** (atalhos com contagem), busca e filtros por temperatura e motivo. O número vermelho na aba **Perdidos**, no menu **CRM** e a faixa do Painel contam os contatos de perdidos que estão atrasados ou para hoje.
+
+**3) Aba nova "Base" (a base de não convertidos).** Quem fez o **contato dos 75 dias** (o último) vai para a Base, e dá para **mandar para a Base** antes, pela ficha (*Mandar para a Base*). É **só uma lista com filtros** (busca, temperatura, motivo, ordem e paginação) com o último contato (consegui ou não falar + observação). Por enquanto **não tem botão de baixar planilha**: ele entra quando vocês forem fazer a campanha. Na Base cada lead tem: abrir a ficha, **Voltou a conversar** e **Voltar para o quadro Perdidos** (a contagem recomeça nos 15 dias). Quem está como **Não contatar** **fica de fora**: aparece só no atalho *Não contatar*, nunca na base de campanha.
+
+**4) O que saiu.** O **follow-up infinito** (a cada 45 dias, sem parar) acabou: depois do último contato o lead vai para a Base e para de aparecer nos lembretes. A aba **Follow-up** passou a ter **só leads em aberto** (os perdidos têm o quadro deles). Saiu a configuração *depois, a cada N dias*; em *CRM > Configurar* o bloco agora é **Perdidos: prazos dos contatos** (de 1 a 5 prazos, de 15 a 365 dias; o padrão é 15, 30, 45, 60, 75).
+
+**5) O que o SQL faz (não apaga nenhum lead nem histórico):** troca o prazo padrão de *15, 30, 45* para *15, 30, 45, 60, 75* (só se você nunca tinha mudado), apaga a configuração *repetir a cada N dias* e manda para a Base quem já tinha feito 5 contatos ou mais, ou já estava com o follow-up parado à mão. Quem estava no meio do caminho continua na coluna correspondente, com a data que já tinha.
+
+**Combinados para confirmar com a equipe:**
+1. Os 5 contatos (15 a 75 dias) e o "15 dias depois do último contato feito" são o que vocês querem?
+2. **Campanha para a Base:** quando for a hora, vamos definir o formato da exportação. **LGPD:** vale **conferir com um advogado** a base legal para contatar, e para usar em campanha, quem já disse não (quem pedir para parar fica como **Não contatar**, e a exclusão continua disponível).
+3. O botão **Voltou a conversar** reabre sempre em **Em Conversa**. Está bom?
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -1098,7 +1127,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Privacidade:** entrar como paciente e abrir `/admin/crm/quadro` → bloqueado.
 
 ### E9.4. CRM: Follow-up
-> **Atenção (Atualização 16):** os perdidos agora **todos** entram no follow-up (etiqueta **Perdeu · tentativa N**), a mensagem de WhatsApp e o filtro *Retorno de* saíram (veja o roteiro **E16**). Este roteiro fica como histórico.
+> **Atenção (Atualizações 16 e 18):** os perdidos **saíram do Follow-up** (agora têm o quadro **Perdidos**; veja o roteiro **E18**), a mensagem de WhatsApp e o filtro *Retorno de* também saíram. Este roteiro fica como histórico.
 > Antes: deu Ctrl + F5 (versão `ndo-v20`). Não tem SQL nesta atualização. Use a janela anônima, entrando como administrador, com alguns leads com retornos em datas diferentes (o `demo_crm.sql` serve).
 - [ ] **Abas:** **Funil | Follow-up | Lista | Reativação | Configurar**. A antiga aba "Quadro" agora é **Funil** e funciona igual (arrastar muda a etapa).
 - [ ] **Colunas por prazo:** o Follow-up tem **Atrasados, Hoje, Amanhã, Próximos 7 dias, Depois e Sem retorno programado**. Cada lead está na coluna certa para a data do retorno dele (confira na ficha).
@@ -1297,6 +1326,7 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Celular:** a barra fica em duas linhas, as abas têm o mesmo tamanho, a busca mostra "Buscar paciente" e o botão **Filtros** é fácil de tocar. Sem rolagem lateral.
 
 ### E16. CRM mais simples
+> **Atualização 18:** os itens *Perdeu*, *Follow-up infinito*, *Não contatar* (no Follow-up) e *Configurar* mudaram; use o roteiro **E18** para o jeito atual.
 > Antes: deu `git pull` (ou ZIP), importou `database/atualizacao_16_crm_simples.sql` no phpMyAdmin e deu Ctrl + F5 (versão `ndo-v33`). Ajuda ter alguns leads (o `demo_crm.sql` serve) e um lead perdido.
 - [ ] **Cadastro:** *Novo lead* tem só **Nome, WhatsApp e Origem** na frente e *Mais dados* fechado. **Não** existem Canal, Modalidade, Plano de interesse, Responsável nem Etapa.
 - [ ] **Registrar contato:** na ficha, o formulário não tem Canal, Observações, *Quem faz o retorno* nem botão de WhatsApp com mensagem pronta. **Nenhuma tela do CRM** tem botão de WhatsApp.
@@ -1327,6 +1357,25 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Barras:** a barra de dias do plano (Início/Perfil), a de nível (Perfil), a de renovação do mês e a do plano na tela Pacientes mostram o tamanho certo.
 - [ ] **Segurança (desenvolvedor):** no Chrome, `F12 > Console`, abra várias telas: **nenhum** aviso "Applying inline style violates the following Content Security Policy".
 
+### E18. Perdidos e Base de não convertidos
+> Antes: deu `git pull` (ou ZIP), importou `database/atualizacao_18_perdidos.sql` no phpMyAdmin e deu Ctrl + F5 (versão `ndo-v35`). Crie uns 4 leads de teste (um deles marque como **Não contatar** na ficha).
+- [ ] **Perder em 1 clique:** no **Funil**, arraste um cartão para **Perdeu**: abre uma **janelinha só com o motivo** (sem datas e sem trocar de página). **Cancelar** (ou Esc) fecha e o lead segue no Funil. Escolha um motivo e confirme: o aviso diz **"foi para o quadro Perdidos. 1º contato (15 dias) em dd/mm"** e o cartão aparece na coluna **Perdeu**, com **"Contato dos 15 dias"**.
+- [ ] **Pelo seletor:** em outro cartão, *Mover para… > Perdeu: marcar como perdido…* abre a mesma janelinha (no celular também).
+- [ ] **Não contatar:** perca o lead marcado como *Não contatar*: ele fica perdido, mas **não** entra no quadro Perdidos nem na Base (só no atalho *Não contatar* da Base).
+- [ ] **Quadro Perdidos:** abas **Funil | Follow-up | Lista | Perdidos | Base | Configurar** (não existe mais *Reativação*; o endereço antigo leva para *Perdidos*). Colunas **15, 30, 45, 60 e 75 dias** e a coluna **Base** no fim. Os leads perdidos hoje estão em **15 dias**.
+- [ ] **Registrar contato:** no cartão, **Registrar contato**. A janelinha pede **Consegui falar / Não consegui** (sem escolher, **não salva**), observação e temperatura (opcional). Salve: o cartão vai para **30 dias**, mostra **"Último contato: consegui falar"** (ou *não consegui*) e a temperatura muda se você escolheu outra.
+- [ ] **Prazo:** abra a ficha: o **próximo contato** é **15 dias depois de hoje** (a data do contato que você acabou de fazer), e a linha do tempo tem o contato.
+- [ ] **Arrastar:** arraste um cartão para a **coluna seguinte**: abre a janelinha de contato. Arraste para uma coluna **mais longe**: aparece o aviso "para mudar o cartão de coluna, registre o contato" e **nada muda**.
+- [ ] **Hoje e atrasado:** na ficha de um perdido use *Remarcar o próximo contato* com **0 dias**. O cartão passa a mostrar **Contato hoje** e entra no atalho **Contato para hoje**; o **número vermelho** na aba Perdidos, no menu CRM e a faixa do Painel contam esse contato. Quando o prazo passa sem contato, o cartão vira **Contato atrasado** (e entra no atalho com esse nome).
+- [ ] **Até a Base:** registre contatos até o dos **75 dias**: o lead vai para a **Base** e o aviso diz isso. Ele sai do quadro e **não** aparece mais no Follow-up.
+- [ ] **Base:** lista os leads com **motivo, perdeu em, temperatura e último contato**. Teste a busca, o filtro de temperatura e o de motivo. **Não tem botão de baixar planilha.** O atalho **Não contatar** mostra quem perdeu e pediu para não ser procurado.
+- [ ] **Voltou a conversar:** na Base (ou no quadro), clique em **Voltou a conversar** e confirme: o lead volta para o **Funil, em Em Conversa**, com retorno para hoje, e conta em **Recuperados**.
+- [ ] **Voltar para o quadro:** na Base, **Voltar para o quadro Perdidos**: o lead recomeça em **15 dias**. Na ficha, **Mandar para a Base** faz o caminho contrário.
+- [ ] **Follow-up (aba):** só leads **em aberto**; nenhum perdido, nenhuma etiqueta "Perdeu · tentativa".
+- [ ] **Configurar:** o bloco **Perdidos: prazos dos contatos** mostra *15, 30, 45, 60, 75*, aceita de 1 a 5 prazos (mínimo 15 dias) e **não tem** "depois, a cada N dias".
+- [ ] **Celular:** o quadro Perdidos rola de lado, a janelinha cabe na tela e a página **não** tem rolagem horizontal.
+- [ ] **Segurança (desenvolvedor):** `F12 > Console`: nenhum aviso de estilo bloqueado (CSP). Como **paciente**, abra `/admin/crm/perdidos` e `/admin/crm/base` → bloqueado.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1346,6 +1395,7 @@ Ideal: faça no celular e depois no computador.
 > ser executado nesse ambiente** — por isso o passo 4/5 da instalação (e, para quem já tinha o banco, os
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
+> **Atualização 18 (Perdidos e Base):** testada no **Chrome de verdade** (arrastar e soltar, janelinhas, teclado Esc e celular de 390 px) sobre uma cópia do banco em SQLite: **120 verificações, 0 falhas**: perder pela janelinha (cancelar, sem motivo, pelo seletor, lead "Não contatar"), o prazo de **15 dias depois do último contato feito** nos 5 passos até a Base, "Consegui falar / Não consegui" com observação e temperatura gravadas na linha do tempo, arrastar só para a coluna seguinte, atrasado e hoje com os selos conferidos contra o banco, Base (filtros, "Não contatar" de fora), **Voltou a conversar** (Em Conversa, hoje, Recuperados), mandar para a Base e voltar, Follow-up só com leads em aberto, dados do modelo antigo, prazos da Configuração, proteções (CSRF, contato fora de hora, perder duas vezes) e console sem avisos de CSP; mais a abertura de **43 telas do painel** sem erro de PHP. O SQL 18 foi rodado **duas vezes** numa cópia (SQLite, para confirmar que pode importar de novo sem estragar nada). **O import real no MySQL/MariaDB do XAMPP não pôde ser feito aqui**: se o phpMyAdmin mostrar algum erro ao importar o `atualizacao_18_perdidos.sql`, mande um print.
 > **Atualização 17 (estilos e modo escuro):** além da bateria, uma conferência no Chrome tirou **79 prints de todas as telas antes e depois** de tirar os `style=""` (só mudaram pixels por causa do relógio e de 1 px na barra de planos), testou a chave Automático/Claro/Escuro (memória, troca ao vivo, painel claro com celular escuro) e mediu o contraste de **todo texto** do app do paciente nos dois temas (0 abaixo do mínimo). O navegador **barra** de verdade um `style=""` injetado, e o aviso (toast) feito por JavaScript continua funcionando.
 > **Atualização 16 (CRM mais simples):** o SQL novo foi **executado de verdade numa cópia do banco com as etapas antigas** (SQLite, com o texto do arquivo traduzido; o import real no MariaDB não roda aqui): renomeia as etapas, move os leads, registra cada mudança na linha do tempo, programa o follow-up de quem já tinha perdido, não mexe em cadência personalizada e **rodar duas vezes não muda nada**. Mesmo assim, **se o phpMyAdmin acusar erro ao importar `atualizacao_16_crm_simples.sql`, me mande um print da mensagem**.
 > **Atualização 15 (Atletas):** a tabela nova (`athlete_weeks`) também foi conferida contra a lista de palavras reservadas do MySQL/MariaDB, e as contas de datas (segunda-feira da semana, prazo da quinta, virada de ano) têm **25 conferências próprias**. Como o import real no MariaDB do XAMPP não roda aqui, **se o phpMyAdmin acusar erro ao importar `atualizacao_15_atletas.sql`, me mande um print da mensagem**.
@@ -1402,6 +1452,8 @@ Ideal: faça no celular e depois no computador.
 | **Pacientes: indicadores modernos (Atualização 15.1)**: 4 cartões (carteira por plano, entraram no mês, renovação próxima em 30 dias com 3 faixas clicáveis, taxa de renovação do mês); o faturamento fica só no Financeiro | ✅ **Neste MVP** (atualização 15.1; sem SQL) |
 | **Jornada com 5 abas e barra limpa em Pacientes (Atualização 15.2)**: saíram as abas Renovações e Vencidos; Pacientes ganhou abas Todos/Ativos/Inativos, busca e um botão Filtros fechado, com etiquetas dos filtros ligados; cartão "Saíram no mês" | ✅ **Neste MVP** (atualização 15.2; sem SQL) |
 | **Estilos organizados e modo escuro (Atualização 17)**: nenhum `style=""` no HTML (CSP sem `'unsafe-inline'`), classes de medida `u-...` no `app.css` e **modo escuro no app do paciente** (Perfil > Aparência: Automático, Claro ou Escuro; painel da equipe segue claro) | ✅ **Neste MVP** (atualização 17; sem SQL). Primeiro passo da Fase 1 do plano de reformulação; falta o modo escuro no painel, o login por pessoa (Atualização 10), 2FA e a auditoria WCAG |
+| **Perdidos e Base de não convertidos (Atualização 18)**: perder com 1 clique (janelinha só com o motivo), aba **Perdidos** (contatos aos 15, 30, 45, 60 e 75 dias, cada um com "consegui falar?", observação e temperatura), aba **Base** (lista de quem não converteu, com filtros, para campanhas futuras), **Voltou a conversar** e fim do follow-up infinito; **tem SQL** | ✅ **Neste MVP** (atualização 18) |
+| **Exportar a Base para campanha** (planilha, com cuidado de LGPD) | ⏭️ Quando for fazer a primeira campanha |
 | **CRM mais simples (Atualização 16)**: cadastro só com nome, WhatsApp e origem; sem canal, modalidade, plano, responsável e WhatsApp pronto; cores da temperatura (azul, verde, vermelho); funil **Novo lead → Em Conversa → Proposta enviada/Negociação (contador de cobranças) → Ganhou ou Perdeu**; follow-up infinito de quem Perdeu (15, 30, 45 e depois a cada 45 dias) | ✅ **Neste MVP** (atualização 16; precisa importar o SQL) |
 | **Consultas mais claras na ficha (Atualização 14.1)**: "x de y" passa a dizer "feitas", cartão "É hoje" com **Registrar como realizada** e formulário geral recolhido | ✅ **Neste MVP** (atualização 14.1; sem SQL) |
 | Jornada, **13.3**: **Modo Babá excepcional** (paciente que precisa de mais atenção, com contatos extras escolhidos pela equipe) | ⏭️ Próxima rodada (Atualização 13.3) |

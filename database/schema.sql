@@ -775,7 +775,7 @@ INSERT INTO settings (skey, svalue) VALUES
 ('warn_red_days', '7'),
 ('birthday_message', 'Feliz aniversário, {nome}! 🎉 Que este novo ciclo venha com muita saúde, energia e conquistas. Conte comigo e com a equipe do No Days Off Club. Um abraço!'),
 ('consent_version', '1.0'),
-('lead_recovery_days', '15,30,45'),
+('lead_recovery_days', '15,30,45,60,75'),
 ('theme_1', 'Segunda de foco'),    ('theme_1_q', 'Qual é a sua meta para esta semana?'),
 ('theme_2', 'Terça do prato'),     ('theme_2_q', 'Mostre uma refeição sua de hoje.'),
 ('theme_3', 'Quarta de treino'),   ('theme_3_q', 'Conte como foi o seu treino de hoje.'),

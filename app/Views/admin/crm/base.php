@@ -1,0 +1,137 @@
+<?php
+use App\Services\Leads;
+
+/**
+ * Base de não convertidos (Atualização 18): leads que Perderam e já terminaram os contatos do quadro Perdidos (ou foram mandados para lá).
+ * É uma lista guardada para campanhas futuras. "Não contatar" fica numa aba à parte e fora da base de campanha.
+ */
+$cur = $f + ['pp' => $perPage];
+$defaults = ['ord' => 'lostnew', 'pp' => 25];
+$link = function (array $over = []) use ($cur, $defaults) {
+    $m = array_filter(array_merge($cur, $over), fn($v, $k) => $v !== '' && $v !== 0 && $v !== null && !(isset($defaults[$k]) && $defaults[$k] === $v), ARRAY_FILTER_USE_BOTH);
+    return url('/admin/crm/base') . ($m ? '?' . http_build_query($m) : '');
+};
+$dnc = $f['f'] === 'dnc';
+$hasFilters = $f['q'] !== '' || $f['reason'] !== '' || $f['temp'] !== '';
+$from = $total > 0 ? $offset + 1 : 0;
+$to = min($total, $offset + $perPage);
+$pageLink = fn(int $n) => $link(['pg' => $n]);
+$nums = array_values(array_unique(array_filter([1, $page - 1, $page, $page + 1, $pages], fn($n) => $n >= 1 && $n <= $pages)));
+sort($nums);
+$backHere = current_path();
+?>
+<div class="page-head ppage-head">
+    <div>
+        <h2>CRM</h2>
+        <p class="muted small u-m-4-0-0">Quem Perdeu e já passou por todos os contatos do quadro Perdidos fica guardado aqui, para campanhas futuras. Quem pediu para não ser contatado (Não contatar) fica fora da base de campanha.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/perdidos')) ?>"><?= icon('refresh', 18) ?> Voltar ao quadro Perdidos</a>
+</div>
+<?php partial('crm-tabs', ['active' => 'base']); ?>
+
+<div class="pcards lcards" role="list" aria-label="Indicadores da base">
+    <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/base')) ?>">
+        <span class="pic"><?= icon('users', 22) ?></span>
+        <span class="pbig num"><?= (int) $counts['base'] ?></span>
+        <span class="plbl">Na Base de não convertidos</span>
+        <span class="trend flat">prontos para uma campanha futura</span>
+    </a>
+    <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/perdidos')) ?>">
+        <span class="pic"><?= icon('clock', 22) ?></span>
+        <span class="pbig num"><?= (int) $counts['board'] ?></span>
+        <span class="plbl">Ainda no quadro Perdidos</span>
+        <span class="trend flat">com contato a fazer</span>
+    </a>
+    <div class="pcard" role="listitem" title="Leads que já foram perdidos e hoje estão em aberto ou viraram paciente">
+        <span class="pic"><?= icon('trophy', 22) ?></span>
+        <span class="pbig num"><?= (int) $counts['recovered'] ?></span>
+        <span class="plbl">Recuperados</span>
+        <span class="trend flat">voltaram ao funil ou viraram paciente</span>
+    </div>
+</div>
+
+<form class="pfilters pf-wide" method="get" action="<?= e(url('/admin/crm/base')) ?>">
+    <input type="hidden" name="f" value="<?= e($f['f']) ?>">
+    <input type="hidden" name="pp" value="<?= (int) $perPage ?>">
+    <div class="pf-row">
+        <div class="pf-search">
+            <span class="pf-ico"><?= icon('search', 18) ?></span>
+            <label class="sr-only" for="q">Buscar</label>
+            <input class="input" type="search" id="q" name="q" value="<?= e($f['q']) ?>" placeholder="Nome, WhatsApp, e-mail ou Instagram">
+        </div>
+        <label class="sr-only" for="temp">Temperatura</label>
+        <select id="temp" name="temp" data-autosubmit>
+            <option value="">Temperatura</option>
+            <?php foreach (Leads::TEMPS as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['temp'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+        </select>
+        <label class="sr-only" for="reason">Motivo da perda</label>
+        <select id="reason" name="reason" data-autosubmit>
+            <option value="">Motivo da perda</option>
+            <?php foreach ($reasons as $rs): ?><option value="<?= (int) $rs['id'] ?>"<?= $f['reason'] === (string) $rs['id'] ? ' selected' : '' ?>><?= e($rs['name']) ?><?= $rs['active'] ? '' : ' (desativado)' ?></option><?php endforeach; ?>
+        </select>
+        <label class="sr-only" for="ord">Ordenar por</label>
+        <select id="ord" name="ord" data-autosubmit>
+            <?php foreach (Leads::lostSorts() as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['ord'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+        </select>
+        <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
+    </div>
+</form>
+
+<div class="chips quick" role="group" aria-label="Atalhos">
+    <a class="chip" href="<?= e($link(['f' => '', 'pg' => ''])) ?>"<?= !$dnc ? ' aria-current="true"' : '' ?>>Na Base <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => 'dnc', 'pg' => ''])) ?>"<?= $dnc ? ' aria-current="true"' : '' ?> title="Perderam e pediram para não ser contatados: ficam fora da base de campanha">Não contatar <span class="chip-n">(<?= (int) $counts['dnc'] ?>)</span></a>
+    <?php if ($hasFilters): ?><a class="chip chip-clear" href="<?= e(url('/admin/crm/base' . ($dnc ? '?f=dnc' : ''))) ?>">Limpar filtros</a><?php endif; ?>
+</div>
+
+<?php if (!$list): ?>
+    <div class="empty">
+        <?php if ($hasFilters): ?><strong>Nenhum lead encontrado</strong>Ajuste a busca ou os filtros.
+        <?php elseif ($dnc): ?><strong>Ninguém por aqui</strong>Nenhum lead perdido está como "Não contatar".
+        <?php else: ?><strong>A Base ainda está vazia</strong>Os leads chegam aqui depois do último contato do quadro Perdidos (<?= e(implode(', ', Leads::recoveryDays())) ?> dias) ou quando você os manda para a Base.<?php endif; ?>
+    </div>
+<?php else: ?>
+<div class="ptable ltable rtable">
+    <div class="tbl-wrap">
+        <table class="tbl tbl-patients tbl-leads tbl-recovery tbl-base">
+            <colgroup><col class="r-who"><col class="r-why"><col class="r-lost"><col class="r-state"><col class="r-next"><col class="l-act"></colgroup>
+            <thead><tr>
+                <th>Lead</th><th>Motivo da perda</th><th>Perdeu em</th><th>Temperatura</th><th>Último contato</th><th class="r">Ações</th>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($list as $r): $id = (int) $r['id'];
+                $contact = $r['phone'] ?: ($r['email'] ?: ($r['instagram'] ? '@' . $r['instagram'] : '')); ?>
+                <tr>
+                    <td class="c-who">
+                        <a class="who" href="<?= e(url('/admin/crm/' . $id)) ?>"><span class="ini" aria-hidden="true"><?= e(initials($r['name'])) ?></span>
+                            <span><span class="who-name"><?= e($r['name']) ?></span><br><span class="small muted who-mail" title="<?= e($contact) ?>"><?= e($contact) ?></span></span></a>
+                    </td>
+                    <td data-label="Motivo da perda"><?= $r['reason_name'] ? e($r['reason_name']) : '<span class="muted">-</span>' ?><?php if ($r['lost_note']): ?><br><span class="small muted" title="<?= e($r['lost_note']) ?>"><?= e(mb_strimwidth((string) $r['lost_note'], 0, 40, '…')) ?></span><?php endif; ?></td>
+                    <td data-label="Perdeu em"><?= e(fmt_date($r['lost_at'])) ?><br><span class="small muted"><?= e(Leads::agoText($r['lost_at'])) ?></span></td>
+                    <td data-label="Temperatura"><span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span></td>
+                    <td data-label="Último contato" class="c-fu"><?php if ($r['last_result']): ?>
+                            <span class="small<?= $r['last_result'] === 'talked' ? ' is-talked' : '' ?>"><strong><?= $r['last_result'] === 'talked' ? 'Consegui falar' : 'Não consegui falar' ?></strong></span><?php if ($r['last_contact_at']): ?><span class="small muted"> · <?= e(substr(fmt_date($r['last_contact_at']), 0, 5)) ?></span><?php endif; ?>
+                            <?php if ($r['last_note']): ?><br><span class="small muted" title="<?= e($r['last_note']) ?>"><?= e(mb_strimwidth((string) $r['last_note'], 0, 50, '…')) ?></span><?php endif; ?>
+                        <?php else: ?><span class="muted">Sem contato registrado</span><?php endif; ?></td>
+                    <td class="r c-act">
+                        <div class="row-actions">
+                            <a class="ra" href="<?= e(url('/admin/crm/' . $id)) ?>" title="Abrir o lead" aria-label="Abrir <?= e($r['name']) ?>"><?= icon('eye', 18) ?></a>
+                            <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reabrir')) ?>" data-confirm="<?= e(first_name($r['name']) . ' voltou a conversar? O lead sai da Base e volta para o funil, com retorno para hoje.') ?>">
+                                <?= csrf_field() ?><input type="hidden" name="talking" value="1"><input type="hidden" name="back" value="<?= e($backHere) ?>">
+                                <button class="ra" type="submit" title="Voltou a conversar: reabrir no funil" aria-label="Voltou a conversar: <?= e($r['name']) ?>"><?= icon('chat', 18) ?></button>
+                            </form>
+                            <?php if (!$dnc): ?>
+                            <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reativar')) ?>" data-confirm="<?= e('Colocar ' . first_name($r['name']) . ' de volta no quadro Perdidos? A contagem recomeça: 1º contato em ' . Leads::recoveryDays()[0] . ' dias.') ?>">
+                                <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($backHere) ?>">
+                                <button class="ra" type="submit" title="Voltar para o quadro Perdidos" aria-label="Voltar para o quadro Perdidos: <?= e($r['name']) ?>"><?= icon('refresh', 18) ?></button>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php partial('crm-pager', ['total' => $total, 'from' => $from, 'to' => $to, 'page' => $page, 'pages' => $pages, 'nums' => $nums, 'perPage' => $perPage, 'pageLink' => $pageLink, 'cur' => $cur, 'defaults' => $defaults, 'action' => url('/admin/crm/base'), 'one' => $dnc ? 'lead (Não contatar)' : 'lead na Base', 'many' => $dnc ? 'leads (Não contatar)' : 'leads na Base']); ?>
+</div>
+<?php endif; ?>

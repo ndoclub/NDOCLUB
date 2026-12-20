@@ -34,13 +34,14 @@ $nOld = (int) $stats['expired'];
     </div>
 </div>
 
-<?php if ($crm['late'] + $crm['today'] + $crm['none'] > 0): ?>
+<?php if ($crm['late'] + $crm['today'] + $crm['none'] + $crm['lost_due'] > 0): ?>
 <div class="ocrm<?= $crm['late'] > 0 ? ' is-alert' : '' ?>" aria-label="Follow-up do CRM">
     <span class="ocrm-t"><?= icon('filter', 18) ?> Follow-up de leads</span>
     <?php if ($crm['late'] > 0): ?><a class="bad" href="<?= e(url('/admin/crm/follow-up')) ?>"><?= e($plural((int) $crm['late'], 'retorno atrasado', 'retornos atrasados')) ?></a><?php endif; ?>
     <?php if ($crm['today'] > 0): ?><a href="<?= e(url('/admin/crm/follow-up')) ?>"><?= e($plural((int) $crm['today'], 'retorno para hoje', 'retornos para hoje')) ?></a><?php endif; ?>
     <?php if ($crm['none'] > 0): ?><a href="<?= e(url('/admin/crm?f=none')) ?>"><?= e($plural((int) $crm['none'], 'lead sem retorno programado', 'leads sem retorno programado')) ?></a><?php endif; ?>
-    <a class="ocrm-go" href="<?= e(url('/admin/crm/follow-up')) ?>">Abrir o Follow-up →</a>
+    <?php if ($crm['lost_due'] > 0): ?><a href="<?= e(url('/admin/crm/perdidos?f=' . ($crm['lost_late'] > 0 ? 'late' : 'today'))) ?>"><?= e($plural((int) $crm['lost_due'], 'contato de perdido', 'contatos de perdidos')) ?></a><?php endif; ?>
+    <a class="ocrm-go" href="<?= e(url($crm['late'] + $crm['today'] + $crm['none'] > 0 ? '/admin/crm/follow-up' : '/admin/crm/perdidos')) ?>"><?= $crm['late'] + $crm['today'] + $crm['none'] > 0 ? 'Abrir o Follow-up →' : 'Abrir os Perdidos →' ?></a>
 </div>
 <?php endif; ?>
 

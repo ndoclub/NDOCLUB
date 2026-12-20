@@ -51,12 +51,11 @@ final class Leads
     public const SUGGEST_DAYS = ['hot' => 1, 'warm' => 3, 'cold' => 7];
 
     /**
-     * Follow-up dos PERDIDOS, que não termina (Atualização 16): cadência padrão (dias depois da perda) e o mínimo permitido.
-     * Depois do último prazo da lista o sistema repete a cada RECOVERY_REPEAT_DEFAULT dias, sem parar (só "Não contatar" ou parar à mão encerra).
+     * Perdidos (Atualização 18): cadência padrão (dias; o 1º é depois da perda, os seguintes depois do contato anterior) e o mínimo permitido.
+     * Depois do último prazo o lead vai para a Base de não convertidos e o follow-up termina.
      */
-    public const RECOVERY_DEFAULT = '15,30,45';
+    public const RECOVERY_DEFAULT = '15,30,45,60,75';
     public const MIN_RECOVERY_DAYS = 15;
-    public const RECOVERY_REPEAT_DEFAULT = 45;
     /** Proposta/Negociação: quantas cobranças de retorno até a equipe decidir (padrão 3; editável em Configurar). */
     public const CHASE_MAX_DEFAULT = 3;
     /** Quadro (Kanban): quantos cartões aparecem por coluna (o resto fica na Lista, com o filtro da etapa). */
@@ -74,8 +73,8 @@ final class Leads
     /** Prazos do seletor "Reagendar para…" do cartão (dias a partir de hoje). "Outra data" abre a ficha. */
     public const RESCHEDULE = [0 => 'Hoje', 1 => 'Amanhã', 3 => 'Em 3 dias', 7 => 'Em 7 dias', 15 => 'Em 15 dias', 30 => 'Em 30 dias'];
 
-    /** Quem entra no Follow-up: leads em aberto + perdidos com tentativa marcada (follow-up infinito, enquanto não for parado à mão). "Não contatar" nunca entra. */
-    private const FU_BASE = "l.do_not_contact = 0 AND (l.status = 'open' OR (l.status = 'lost' AND (l.recovery_status IS NULL OR l.recovery_status <> 'done') AND l.next_on IS NOT NULL))";
+    /** Quem entra no Follow-up: só leads em aberto. Os perdidos têm o quadro próprio (aba Perdidos, Atualização 18). "Não contatar" nunca entra. */
+    private const FU_BASE = "l.do_not_contact = 0 AND l.status = 'open'";
 
     /**
      * Cobranças na etapa atual (Proposta enviada/Negociação, Atualização 16): quantos contatos foram registrados DEPOIS da última mudança de etapa
@@ -395,13 +394,17 @@ final class Leads
         });
     }
 
-    // ------------------------------------------------------------------ perdidos: follow-up infinito (09.2, mudado na Atualização 16)
+    // ------------------------------------------------------------------ perdidos: quadro Perdidos e Base de não convertidos (Atualização 18)
     //
-    // Lead perdido (status = 'lost', "Perdeu") sai da lista de oportunidades abertas, mas NÃO sai do acompanhamento: o sistema marca
-    // sozinho o próximo contato (Follow-up e aba Reativação). Quem já falou "não" é lembrado 15, 30 e 45 dias depois da perda (Configurar)
-    // e, depois disso, a cada 45 dias, sem parar. Só "Não contatar" ou parar o follow-up à mão (recovery_status = 'done') encerra.
-    // Não existe mais a caixinha de autorização: todo lead perdido entra (decisão de 13/12/2026).
-    // recovery_status: 'pending' (em andamento), 'done' (parado à mão), 'recovered' (voltou ao funil ou virou paciente).
+    // Lead perdido (status = 'lost', "Perdeu") sai das oportunidades abertas e vai para o quadro PERDIDOS: colunas de 15, 30, 45, 60 e 75 dias
+    // (Configurar). O 1º contato é marcado para 15 dias depois da perda; cada contato registrado marca o seguinte para 15 dias depois DELE
+    // (o intervalo é a diferença entre dois prazos da lista). Depois do último contato (75 dias) o lead vai para a BASE DE NÃO CONVERTIDOS
+    // (recovery_status = 'done'): uma lista guardada para campanhas futuras, e o follow-up termina. "Não contatar" fica fora de tudo.
+    // Não existe mais a caixinha de autorização nem o follow-up que nunca termina (decisões de 20/12/2026).
+    // recovery_status: 'pending' (no quadro), 'done' (na Base: terminou a cadência ou foi mandado para lá), 'recovered' (voltou ao funil ou virou paciente).
+
+    /** Perdido no quadro: perdeu, pode ser contatado e ainda não foi para a Base. */
+    private const LOST_ACTIVE = "l.status = 'lost' AND l.do_not_contact = 0 AND (l.recovery_status IS NULL OR l.recovery_status <> 'done')";
 
     /** Dias da cadência (Configurar). Valores inválidos ou abaixo do mínimo são ignorados. */
     public static function recoveryDays(): array
@@ -415,68 +418,69 @@ final class Leads
         }
         $days = array_values(array_unique($days));
         sort($days);
-        return $days ?: array_map('intval', explode(',', self::RECOVERY_DEFAULT));
+        return array_slice($days ?: array_map('intval', explode(',', self::RECOVERY_DEFAULT)), 0, 5);
     }
 
-    /** Depois do último prazo da cadência: repete a cada N dias, sem parar (Configurar). */
-    public static function recoveryRepeat(): int
+    /** Colunas do quadro Perdidos: uma por prazo da cadência (step = 0 para o 1º contato). */
+    public static function recoveryColumns(): array
     {
-        $v = (string) Settings::get('lead_recovery_repeat', (string) self::RECOVERY_REPEAT_DEFAULT);
-        return ctype_digit($v) && (int) $v >= self::MIN_RECOVERY_DAYS && (int) $v <= 365 ? (int) $v : self::RECOVERY_REPEAT_DEFAULT;
+        $cols = [];
+        foreach (self::recoveryDays() as $i => $d) {
+            $cols[] = ['step' => $i, 'days' => $d, 'label' => $d . ' dias', 'title' => ($i + 1) . 'º contato'];
+        }
+        return $cols;
     }
 
-    /** Perdido e não está como "Não contatar" (não existe mais a autorização). */
+    /** Perdido e não está como "Não contatar". */
     public static function recoveryEligible(array $lead): bool
     {
         return ($lead['status'] ?? '') === 'lost' && (int) ($lead['do_not_contact'] ?? 0) === 0;
     }
 
     /**
-     * Data (AAAA-MM-DD) da tentativa de número $step (0 = a primeira). Dentro da lista, a primeira é "dias da cadência" depois da perda e
-     * as seguintes respeitam o intervalo entre os dias da cadência a partir da tentativa anterior ($lastAttempt). Passou do fim da lista:
-     * tentativa anterior + recoveryRepeat() dias, sem fim. Nunca devolve uma data passada.
+     * Data (AAAA-MM-DD) do contato de número $step (0 = o primeiro). O primeiro é "dias da cadência" depois da perda; os seguintes são
+     * a diferença entre dois prazos da lista (15 dias) depois do contato anterior ($lastAttempt). Passou do fim da lista: null (vai para a Base).
+     * Nunca devolve uma data passada.
      */
     public static function recoveryDue(array $lead, int $step, ?string $lastAttempt = null): ?string
     {
         $days = self::recoveryDays();
-        if ($step < 0) {
+        if ($step < 0 || $step >= count($days)) {
             return null;
         }
         if ($step === 0 || $lastAttempt === null) {
             $from = substr((string) ($lead['lost_at'] ?: now()), 0, 10);
-            $n = $step < count($days) ? $days[$step] : $days[count($days) - 1] + ($step - count($days) + 1) * self::recoveryRepeat();
-            $due = date('Y-m-d', strtotime($from . ' +' . $n . ' days'));
-        } elseif ($step < count($days)) {
-            $due = date('Y-m-d', strtotime(substr($lastAttempt, 0, 10) . ' +' . ($days[$step] - $days[$step - 1]) . ' days'));
+            $due = date('Y-m-d', strtotime($from . ' +' . $days[$step] . ' days'));
         } else {
-            $due = date('Y-m-d', strtotime(substr($lastAttempt, 0, 10) . ' +' . self::recoveryRepeat() . ' days'));
+            $due = date('Y-m-d', strtotime(substr($lastAttempt, 0, 10) . ' +' . ($days[$step] - $days[$step - 1]) . ' days'));
         }
         return max($due, today());
     }
 
     /**
-     * Situação de um lead perdido no follow-up infinito. key: dnc, done (parado à mão), ready (pronto para contato), waiting (aguardando a data)
-     * ou unscheduled (sem tentativa programada). Devolve também label e attempt (número da próxima tentativa, 1 = a primeira).
+     * Situação de um lead perdido. key: dnc (não contatar), done (na Base), ready (contato para hoje ou atrasado), waiting (aguardando a data)
+     * ou unscheduled (sem contato programado). Devolve também label, attempt (número do próximo contato, 1 = o primeiro) e days (prazo dele).
      */
     public static function recoveryState(array $lead): array
     {
-        $step = (int) ($lead['recovery_step'] ?? 0);
-        $base = ['attempt' => $step + 1];
+        $days = self::recoveryDays();
+        $step = max(0, min((int) ($lead['recovery_step'] ?? 0), count($days) - 1));
+        $base = ['attempt' => $step + 1, 'days' => $days[$step]];
         if ((int) ($lead['do_not_contact'] ?? 0) === 1) {
             return ['key' => 'dnc', 'label' => 'Não contatar'] + $base;
         }
         if (($lead['recovery_status'] ?? '') === 'done') {
-            return ['key' => 'done', 'label' => 'Follow-up parado'] + $base;
+            return ['key' => 'done', 'label' => 'Na Base de não convertidos'] + $base;
         }
         if (!empty($lead['next_on'])) {
             return ($lead['next_on'] <= today()
-                ? ['key' => 'ready', 'label' => 'Pronto para contato']
+                ? ['key' => 'ready', 'label' => 'Contato para hoje']
                 : ['key' => 'waiting', 'label' => 'Aguardando a data']) + $base;
         }
-        return ['key' => 'unscheduled', 'label' => 'Sem follow-up programado'] + $base;
+        return ['key' => 'unscheduled', 'label' => 'Sem contato programado'] + $base;
     }
 
-    /** Marca o lead como perdido (motivo obrigatório) e já programa a 1ª tentativa do follow-up infinito (a menos que esteja como "Não contatar"). */
+    /** Marca o lead como perdido (motivo obrigatório) e já programa o 1º contato (15 dias), a menos que esteja como "Não contatar". */
     public static function markLost(array $lead, int $reasonId, ?string $note, int $by): void
     {
         DB::tx(function () use ($lead, $reasonId, $note, $by) {
@@ -499,7 +503,7 @@ final class Leads
         });
     }
 
-    /** Programa o follow-up dos perdidos (1ª tentativa). $restart = recomeça do zero depois de parado à mão. */
+    /** Programa o 1º contato do quadro Perdidos. $restart = recomeça do zero (por exemplo, a partir da Base), contando os dias a partir de hoje. */
     public static function startRecovery(array $lead, int $by, bool $restart): ?string
     {
         if (!self::recoveryEligible($lead)) {
@@ -507,7 +511,6 @@ final class Leads
         }
         $id = (int) $lead['id'];
         if ($restart) {
-            // recomeçar conta os dias a partir de hoje (a perda já ficou para trás)
             $lead['lost_at'] = now();
         }
         $due = self::recoveryDue($lead, 0);
@@ -516,46 +519,102 @@ final class Leads
             [$due, $by, now(), $id]
         );
         self::addEvent($id, 'recovery', [
-            'summary' => ($restart ? 'Follow-up retomado' : 'Follow-up programado') . ': 1ª tentativa em ' . fmt_date($due),
+            'summary' => ($restart ? 'Voltou para o quadro Perdidos' : 'Entrou no quadro Perdidos') . ': 1º contato (' . self::recoveryDays()[0] . ' dias) em ' . fmt_date($due),
             'next_action' => 'Retomar contato em ' . fmt_date($due),
         ], $by);
         return $due;
     }
 
     /**
-     * Registra uma tentativa de follow-up (contato com um lead perdido).
-     * $decision: 'cadence' = segue o follow-up (agenda a próxima tentativa, sempre; não há fim) · 'stop' = para o follow-up deste lead.
-     * Lead "Não contatar" só ganha o registro do contato, sem nova tentativa.
+     * Registra um contato com um lead perdido.
+     * $decision: 'cadence' = segue a cadência (marca o próximo contato; se era o último, vai para a Base) · 'stop' = manda o lead para a Base.
+     * Lead "Não contatar" ou que já está na Base só ganha o registro do contato, sem mudar nada no calendário.
      * $c: happened_at, channel, result, summary, notes
      */
     public static function logRecoveryAttempt(array $lead, array $c, string $decision, int $by): void
     {
         DB::tx(function () use ($lead, $c, $decision, $by) {
             $id = (int) $lead['id'];
-            $elig = self::recoveryEligible($lead);
             $status = $lead['recovery_status'];
             $step = (int) $lead['recovery_step'];
-            $nextOn = null;
+            $nextOn = (int) $lead['do_not_contact'] === 1 || $status === 'done' ? ($lead['next_on'] ?? null) : null;
             $summaryNext = null;
-            if ($elig && $decision === 'stop') {
-                $status = 'done';
-                $summaryNext = 'Follow-up parado por decisão da equipe';
-            } elseif ($elig) {
-                $step++;
-                $status = 'pending';
-                $nextOn = self::recoveryDue($lead, $step, $c['happened_at']);
-                $summaryNext = 'Próxima tentativa em ' . fmt_date($nextOn) . ' (tentativa ' . ($step + 1) . ')';
+            $days = self::recoveryDays();
+            if (self::recoveryEligible($lead) && $status !== 'done') {
+                if ($decision === 'stop') {
+                    $status = 'done';
+                    $summaryNext = 'Foi para a Base de não convertidos (decisão da equipe)';
+                } else {
+                    $step++;
+                    if ($step >= count($days)) {
+                        $status = 'done';
+                        $summaryNext = 'Último contato da cadência: o lead foi para a Base de não convertidos';
+                    } else {
+                        $status = 'pending';
+                        $nextOn = self::recoveryDue($lead, $step, $c['happened_at']);
+                        $summaryNext = 'Próximo contato (' . $days[$step] . ' dias) em ' . fmt_date($nextOn);
+                    }
+                }
             }
             self::addEvent($id, 'contact', [
                 'happened_at' => $c['happened_at'], 'channel' => $c['channel'] ?? null, 'summary' => $c['summary'], 'result' => $c['result'],
                 'notes' => $c['notes'] ?? null, 'next_action' => $summaryNext,
             ], $by);
             $last = $lead['last_contact_at'] && $lead['last_contact_at'] > $c['happened_at'] ? $lead['last_contact_at'] : $c['happened_at'];
+            if ($status === 'done' && !($lead['recovery_status'] === 'done')) {
+                $nextOn = null;
+            }
             DB::run(
                 'UPDATE leads SET last_contact_at = ?, recovery_status = ?, recovery_step = ?, next_on = ?, next_type = ?, next_responsible_id = NULL, updated_by = ?, updated_at = ? WHERE id = ?',
                 [$last, $status, $step, $nextOn, $nextOn ? 'followup' : null, $by, now(), $id]
             );
         });
+    }
+
+    /**
+     * Contato do quadro Perdidos: "Consegui falar" ou "Não consegui", observação opcional e temperatura opcional.
+     * Devolve o que aconteceu: next_on (próximo contato, ou null), to_base (foi para a Base) e days (prazo do contato que acabou de ser feito).
+     */
+    public static function logLostContact(array $lead, bool $spoke, ?string $note, ?string $temp, int $by): array
+    {
+        $days = self::recoveryDays();
+        $idx = max(0, min((int) $lead['recovery_step'], count($days) - 1));
+        self::logRecoveryAttempt($lead, [
+            'happened_at' => now(), 'result' => $spoke ? 'talked' : 'no_answer',
+            'summary' => ($spoke ? 'Consegui falar' : 'Não consegui falar') . ' · contato dos ' . $days[$idx] . ' dias',
+            'notes' => $note,
+        ], 'cadence', $by);
+        if ($temp !== null && $temp !== '') {
+            self::setTemperature($lead, $temp, $by);
+        }
+        $fresh = self::find((int) $lead['id']) ?: $lead;
+        return ['next_on' => $fresh['next_on'], 'to_base' => ($fresh['recovery_status'] ?? '') === 'done', 'days' => $days[$idx], 'next_days' => $days[(int) $fresh['recovery_step']] ?? null];
+    }
+
+    /** Manda o lead perdido para a Base de não convertidos sem registrar contato (para de aparecer no quadro). */
+    public static function sendToBase(array $lead, int $by): bool
+    {
+        if (!self::recoveryEligible($lead) || ($lead['recovery_status'] ?? '') === 'done') {
+            return false;
+        }
+        DB::tx(function () use ($lead, $by) {
+            $id = (int) $lead['id'];
+            DB::run("UPDATE leads SET recovery_status = 'done', next_on = NULL, next_type = NULL, next_responsible_id = NULL, updated_by = ?, updated_at = ? WHERE id = ?", [$by, now(), $id]);
+            self::addEvent($id, 'recovery', ['summary' => 'Foi para a Base de não convertidos (decisão da equipe)'], $by);
+        });
+        return true;
+    }
+
+    /** Etapa em que o lead volta quando a equipe clica em "Voltou a conversar": "Em Conversa" (ou a 2ª etapa ativa, se o nome mudou). */
+    public static function reopenStageId(): int
+    {
+        $rows = DB::all("SELECT id, name FROM lead_stages WHERE kind = 'open' AND active = 1 ORDER BY sort_order ASC, id ASC");
+        foreach ($rows as $r) {
+            if (mb_strtolower(trim((string) $r['name'])) === 'em conversa') {
+                return (int) $r['id'];
+            }
+        }
+        return (int) (($rows[1] ?? $rows[0] ?? ['id' => 0])['id']);
     }
 
     /** O lead perdido voltou a se interessar: volta para as oportunidades abertas, na etapa escolhida, com retorno para hoje. */
@@ -581,10 +640,10 @@ final class Leads
         return true;
     }
 
-    /** Filtros e WHERE da tela Reativação (só leads perdidos). */
-    private static function lostWhere(array $f, array &$p): string
+    /** Filtros comuns do quadro Perdidos e da Base: busca, motivo e temperatura. */
+    private static function lostFilters(array $f, array &$p): array
     {
-        $w = ["l.status = 'lost'"];
+        $w = [];
         if (($f['q'] ?? '') !== '') {
             $w[] = self::searchClause($f['q'], $p);
         }
@@ -592,49 +651,85 @@ final class Leads
             $w[] = 'l.lost_reason_id = ?';
             $p[] = (int) $f['reason'];
         }
-        $elig = 'l.do_not_contact = 0';
-        $t = today();
-        switch ($f['f'] ?? '') {
-            case 'ready':
-                $w[] = "$elig AND (l.recovery_status IS NULL OR l.recovery_status <> 'done') AND l.next_on IS NOT NULL AND l.next_on <= ?";
-                $p[] = $t;
-                break;
-            case 'waiting':
-                $w[] = "$elig AND (l.recovery_status IS NULL OR l.recovery_status <> 'done') AND l.next_on > ?";
-                $p[] = $t;
-                break;
-            case 'unscheduled':
-                $w[] = "$elig AND (l.recovery_status IS NULL OR l.recovery_status <> 'done') AND l.next_on IS NULL";
-                break;
-            case 'done':
-                $w[] = "$elig AND l.recovery_status = 'done'";
-                break;
-            case 'dnc':
-                $w[] = 'l.do_not_contact = 1';
-                break;
+        if (isset(self::TEMPS[$f['temp'] ?? ''])) {
+            $w[] = 'l.temperature = ?';
+            $p[] = $f['temp'];
         }
-        return implode(' AND ', $w);
+        return $w;
+    }
+
+    /** Último contato registrado do lead (para o cartão): resultado, observação e data. */
+    private const LOST_LAST = "(SELECT e.result FROM lead_events e WHERE e.lead_id = l.id AND e.kind = 'contact' ORDER BY e.happened_at DESC, e.id DESC LIMIT 1) AS last_result,
+                    (SELECT e.notes FROM lead_events e WHERE e.lead_id = l.id AND e.kind = 'contact' ORDER BY e.happened_at DESC, e.id DESC LIMIT 1) AS last_note";
+
+    /**
+     * Quadro Perdidos: uma coluna por prazo (15, 30, 45, 60, 75 dias), com os leads perdidos que ainda não foram para a Base.
+     * Filtros: q (busca), reason, temp e f (late = contato atrasado, today = contato para hoje). Dentro da coluna: o contato mais urgente primeiro.
+     * 'base' = quantos já estão na Base (com os mesmos filtros de busca, motivo e temperatura).
+     */
+    public static function lostBoard(array $f): array
+    {
+        $cols = self::recoveryColumns();
+        $n = count($cols);
+        $p = [];
+        $w = array_merge([self::LOST_ACTIVE], self::lostFilters($f, $p));
+        $t = today();
+        if (($f['f'] ?? '') === 'late') {
+            $w[] = 'l.next_on IS NOT NULL AND l.next_on < ?';
+            $p[] = $t;
+        } elseif (($f['f'] ?? '') === 'today') {
+            $w[] = 'l.next_on = ?';
+            $p[] = $t;
+        }
+        $where = implode(' AND ', $w);
+        // lead com passo além da lista (ex.: depois de encurtar a cadência) aparece na última coluna
+        $stepExpr = 'CASE WHEN l.recovery_step >= ' . $n . ' THEN ' . ($n - 1) . ' WHEN l.recovery_step < 0 THEN 0 ELSE l.recovery_step END';
+        $count = [];
+        foreach (DB::all("SELECT $stepExpr AS step, COUNT(*) AS n FROM leads l WHERE $where GROUP BY 1", $p) as $r) {
+            $count[(int) $r['step']] = (int) $r['n'];
+        }
+        $out = [];
+        $all = 0;
+        foreach ($cols as $c) {
+            $step = (int) $c['step']; // número direto no SQL: comparar CASE com parâmetro de texto não casa em todos os bancos
+            $cards = DB::all(
+                'SELECT l.*, s.name AS source_name, lr.name AS reason_name, ' . self::LOST_LAST . "
+                   FROM leads l
+                   LEFT JOIN lead_sources s ON s.id = l.source_id
+                   LEFT JOIN lead_lost_reasons lr ON lr.id = l.lost_reason_id
+                  WHERE $where AND ($stepExpr) = $step
+                  ORDER BY (l.next_on IS NULL) ASC, l.next_on ASC, l.id ASC LIMIT " . self::BOARD_LIMIT,
+                $p
+            );
+            $total = $count[$c['step']] ?? 0;
+            $all += $total;
+            $out[] = $c + ['total' => $total, 'cards' => $cards, 'more' => max(0, $total - count($cards))];
+        }
+        $pb = [];
+        $wb = array_merge(["l.status = 'lost' AND l.do_not_contact = 0 AND l.recovery_status = 'done'"], self::lostFilters($f, $pb));
+        $base = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . implode(' AND ', $wb), $pb);
+        return ['columns' => $out, 'total' => $all, 'base' => $base];
     }
 
     public static function lostSorts(): array
     {
-        return ['next' => 'Mais urgentes', 'lost' => 'Perdidos há mais tempo', 'lostnew' => 'Perdidos há menos tempo', 'name' => 'Nome (A a Z)'];
+        return ['lostnew' => 'Perdidos há menos tempo', 'lost' => 'Perdidos há mais tempo', 'name' => 'Nome (A a Z)'];
     }
 
-    /** Uma página dos leads perdidos + o total. */
-    public static function lostListing(array $f, int $limit, int $offset): array
+    /** Uma página da Base de não convertidos (f = '' ) ou dos leads "Não contatar" que perderam (f = 'dnc'), com o total. */
+    public static function baseListing(array $f, int $limit, int $offset): array
     {
         $p = [];
-        $where = self::lostWhere($f, $p);
-        $order = match ($f['ord'] ?? 'next') {
+        $base = ($f['f'] ?? '') === 'dnc' ? "l.status = 'lost' AND l.do_not_contact = 1" : "l.status = 'lost' AND l.do_not_contact = 0 AND l.recovery_status = 'done'";
+        $where = implode(' AND ', array_merge([$base], self::lostFilters($f, $p)));
+        $order = match ($f['ord'] ?? 'lostnew') {
             'lost' => 'l.lost_at ASC, l.id ASC',
-            'lostnew' => 'l.lost_at DESC, l.id DESC',
             'name' => 'l.name ASC, l.id DESC',
-            default => '(l.next_on IS NULL) ASC, l.next_on ASC, l.lost_at ASC, l.id ASC',
+            default => 'l.lost_at DESC, l.id DESC',
         };
         $total = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . $where, $p);
         $rows = DB::all(
-            'SELECT l.*, lr.name AS reason_name, s.name AS source_name
+            'SELECT l.*, lr.name AS reason_name, s.name AS source_name, ' . self::LOST_LAST . '
                FROM leads l
                LEFT JOIN lead_lost_reasons lr ON lr.id = l.lost_reason_id
                LEFT JOIN lead_sources s ON s.id = l.source_id
@@ -644,18 +739,21 @@ final class Leads
         return ['rows' => $rows, 'total' => $total];
     }
 
-    /** Números da tela Reativação (cada lead perdido cai em UMA situação: ready, waiting, unscheduled, done ou dnc). */
+    /** Números das telas Perdidos e Base: no quadro (board), atrasados, para hoje, na Base, "Não contatar" que perderam e quantos já voltaram ao funil. */
     public static function lostCounts(): array
     {
-        $c = [];
-        foreach (['all' => '', 'ready' => 'ready', 'waiting' => 'waiting', 'unscheduled' => 'unscheduled', 'done' => 'done', 'dnc' => 'dnc'] as $k => $f) {
-            $p = [];
-            $where = self::lostWhere(['f' => $f], $p);
-            $c[$k] = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . $where, $p);
-        }
-        $c['eligible'] = $c['ready'] + $c['waiting'] + $c['unscheduled'];
-        $c['recovered'] = (int) DB::val("SELECT COUNT(*) FROM leads WHERE status <> 'lost' AND recovery_status = 'recovered'");
-        return $c;
+        $t = today();
+        $r = DB::one(
+            'SELECT COUNT(*) AS board, SUM(CASE WHEN l.next_on < ? THEN 1 ELSE 0 END) AS late, SUM(CASE WHEN l.next_on = ? THEN 1 ELSE 0 END) AS today
+               FROM leads l WHERE ' . self::LOST_ACTIVE,
+            [$t, $t]
+        ) ?: [];
+        return [
+            'board' => (int) ($r['board'] ?? 0), 'late' => (int) ($r['late'] ?? 0), 'today' => (int) ($r['today'] ?? 0),
+            'base' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 0 AND recovery_status = 'done'"),
+            'dnc' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 1"),
+            'recovered' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status <> 'lost' AND recovery_status = 'recovered'"),
+        ];
     }
 
     // ------------------------------------------------------------------ lista
@@ -856,7 +954,7 @@ final class Leads
 
     /** Atalhos (chips) do Follow-up. */
     public const FOLLOW_CHIPS = [
-        '' => 'Todos', 'open' => 'Em aberto', 'recovery' => 'Perdeu', 'hot' => 'Quentes', 'noanswer' => 'Sem resposta', 'never' => 'Nunca contatados',
+        '' => 'Todos', 'hot' => 'Quentes', 'noanswer' => 'Sem resposta', 'never' => 'Nunca contatados',
     ];
 
     /** Faixa de prazo de uma data de retorno: late, today, tomorrow, week (2 a 7 dias), later (8 dias ou mais) ou none. */
@@ -910,12 +1008,6 @@ final class Leads
             $w[] = self::searchClause($f['q'], $p);
         }
         switch ($f['c'] ?? '') {
-            case 'open':
-                $w[] = "l.status = 'open'";
-                break;
-            case 'recovery':
-                $w[] = "l.status = 'lost'";
-                break;
             case 'hot':
                 $w[] = "l.status = 'open' AND l.temperature = 'hot'";
                 break;
@@ -953,35 +1045,25 @@ final class Leads
         $n = [];
         foreach (DB::all(
             "SELECT CASE WHEN l.next_on IS NULL THEN 'none' WHEN l.next_on < ? THEN 'late' WHEN l.next_on = ? THEN 'today' WHEN l.next_on = ? THEN 'tomorrow' WHEN l.next_on <= ? THEN 'week' ELSE 'later' END AS bucket,
-                    l.status AS st, COUNT(*) AS n
-               FROM leads l WHERE $where GROUP BY 1, 2",
+                    COUNT(*) AS n
+               FROM leads l WHERE $where GROUP BY 1",
             array_merge([$t, $t, $tm, $w7], $p)
         ) as $r) {
-            $n[$r['bucket']][$r['st']] = (int) $r['n'];
+            $n[$r['bucket']] = (int) $r['n'];
         }
         $order = "(l.next_on IS NULL) ASC, l.next_on ASC, CASE l.temperature WHEN 'hot' THEN 0 WHEN 'warm' THEN 1 ELSE 2 END ASC, l.id DESC";
         $cols = [];
         $all = 0;
         foreach (self::FOLLOW_BUCKETS as $key => $label) {
-            $open = $n[$key]['open'] ?? 0;
-            $lost = $n[$key]['lost'] ?? 0;
+            $total = $n[$key] ?? 0;
             $cards = [];
-            if ($open + $lost > 0) {
+            if ($total > 0) {
                 $pp = $p;
                 $due = self::dueSql($key, $pp);
-                if ($open > 0) {
-                    $cards = DB::all(self::FU_SELECT . " WHERE $where AND $due AND l.status = 'open' ORDER BY $order LIMIT " . self::FOLLOW_LIMIT, $pp);
-                }
-                if ($lost > 0) {
-                    $cards = array_merge($cards, DB::all(self::FU_SELECT . " WHERE $where AND $due AND l.status = 'lost' ORDER BY $order", $pp));
-                    usort($cards, fn($a, $b) => [$a['next_on'] === null, (string) $a['next_on']] <=> [$b['next_on'] === null, (string) $b['next_on']]);
-                }
+                $cards = DB::all(self::FU_SELECT . " WHERE $where AND $due ORDER BY $order LIMIT " . self::FOLLOW_LIMIT, $pp);
             }
-            $all += $open + $lost;
-            $cols[] = [
-                'key' => $key, 'label' => $label, 'total' => $open + $lost, 'cards' => $cards,
-                'more' => max(0, $open - count(array_filter($cards, fn($c) => $c['status'] === 'open'))),
-            ];
+            $all += $total;
+            $cols[] = ['key' => $key, 'label' => $label, 'total' => $total, 'cards' => $cards, 'more' => max(0, $total - count($cards))];
         }
         return ['columns' => $cols, 'total' => $all];
     }
@@ -994,22 +1076,21 @@ final class Leads
         $where = self::followWhere($f, $p);
         $r = DB::one(
             "SELECT COUNT(*) AS n,
-                    SUM(CASE WHEN l.status = 'open' THEN 1 ELSE 0 END) AS open_n,
-                    SUM(CASE WHEN l.status = 'lost' THEN 1 ELSE 0 END) AS lost_n,
-                    SUM(CASE WHEN l.status = 'open' AND l.temperature = 'hot' THEN 1 ELSE 0 END) AS hot_n,
+                    SUM(CASE WHEN l.temperature = 'hot' THEN 1 ELSE 0 END) AS hot_n,
                     SUM(CASE WHEN (" . self::LAST_RESULT . ") = 'no_answer' THEN 1 ELSE 0 END) AS noanswer_n,
                     SUM(CASE WHEN l.status = 'open' AND l.last_contact_at IS NULL THEN 1 ELSE 0 END) AS never_n
                FROM leads l WHERE $where",
             $p
         ) ?: [];
         return [
-            '' => (int) ($r['n'] ?? 0), 'open' => (int) ($r['open_n'] ?? 0), 'recovery' => (int) ($r['lost_n'] ?? 0),
+            '' => (int) ($r['n'] ?? 0),
             'hot' => (int) ($r['hot_n'] ?? 0), 'noanswer' => (int) ($r['noanswer_n'] ?? 0), 'never' => (int) ($r['never_n'] ?? 0),
         ];
     }
 
     /**
-     * Alertas do Painel e do selo do menu (09.4): retornos atrasados e de hoje (leads em aberto + reativação) e leads em aberto sem retorno programado.
+     * Alertas do Painel e do selo do menu (09.4): retornos atrasados e de hoje dos leads em aberto (late, today, due), contatos atrasados e de hoje
+     * do quadro Perdidos (lost_late, lost_today, lost_due), a soma dos dois (badge) e leads em aberto sem retorno programado (none).
      * Nunca derruba a tela: se a tabela de leads ainda não existe (SQL do CRM não importado), devolve zeros.
      */
     public static function attention(): array
@@ -1018,7 +1099,7 @@ final class Leads
         if ($cache !== null) {
             return $cache;
         }
-        $cache = ['late' => 0, 'today' => 0, 'none' => 0, 'due' => 0];
+        $cache = ['late' => 0, 'today' => 0, 'none' => 0, 'due' => 0, 'lost_late' => 0, 'lost_today' => 0, 'lost_due' => 0, 'badge' => 0];
         try {
             $t = today();
             $r = DB::one(
@@ -1030,6 +1111,11 @@ final class Leads
             $cache['today'] = (int) ($r['today'] ?? 0);
             $cache['none'] = (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'open' AND next_on IS NULL AND do_not_contact = 0");
             $cache['due'] = $cache['late'] + $cache['today'];
+            $lc = self::lostCounts();
+            $cache['lost_late'] = $lc['late'];
+            $cache['lost_today'] = $lc['today'];
+            $cache['lost_due'] = $lc['late'] + $lc['today'];
+            $cache['badge'] = $cache['due'] + $cache['lost_due'];
         } catch (\Throwable $e) {
             // sem a tabela de leads: o CRM simplesmente não mostra alerta
         }

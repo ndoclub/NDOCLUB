@@ -75,18 +75,16 @@
 </section>
 
 <section class="panel">
-    <h3>Follow-up de quem Perdeu (infinito)</h3>
-    <p class="muted small u-mt-n6">Quem já falou "não" continua sendo lembrado: o sistema marca sozinho a próxima tentativa. Escreva os dias depois da perda (de 1 a 5 prazos, separados por vírgula; o primeiro só a partir de <?= (int) $minDays ?> dias) e, depois do último prazo, de quanto em quanto tempo repetir, sem parar. Só "Não contatar" ou "Parar o follow-up" na ficha encerram.</p>
+    <h3>Perdidos: prazos dos contatos</h3>
+    <p class="muted small u-mt-n6">Quem Perdeu entra no quadro Perdidos, com uma coluna para cada prazo. Escreva os dias (de 1 a 5 prazos, separados por vírgula; o primeiro só a partir de <?= (int) $minDays ?> dias). O 1º contato é esses dias depois da perda; cada contato registrado marca o seguinte, contando do dia em que ele foi feito. Depois do último prazo, o lead vai para a Base de não convertidos. "Não contatar" na ficha tira o lead do quadro.</p>
     <form class="cfg-row cfg-add" method="post" action="<?= e(url('/admin/crm/reativacao/cadencia')) ?>">
         <?= csrf_field() ?>
         <label class="sr-only" for="cad_days">Dias depois da perda</label>
-        <input class="input" id="cad_days" name="days" maxlength="40" value="<?= e(implode(', ', $recDays)) ?>" inputmode="numeric" placeholder="15, 30, 45" required>
-        <label for="cad_rep" class="small muted u-ws-nowrap">depois, a cada</label>
-        <input class="input cfg-ord" id="cad_rep" name="repeat" type="number" min="<?= (int) $minDays ?>" max="365" value="<?= (int) $recRepeat ?>" required>
+        <input class="input" id="cad_days" name="days" maxlength="40" value="<?= e(implode(', ', $recDays)) ?>" inputmode="numeric" placeholder="15, 30, 45, 60, 75" required>
         <span class="small muted">dias</span>
-        <button class="btn btn-sm" type="submit">Salvar follow-up</button>
+        <button class="btn btn-sm" type="submit">Salvar prazos</button>
     </form>
-    <p class="hint">Hoje: <?= e(implode(', ', $recDays)) ?> dias depois da perda e depois a cada <?= (int) $recRepeat ?> dias, sem parar. A mudança vale para as próximas tentativas; as já agendadas continuam nas datas marcadas.</p>
+    <p class="hint">Hoje: contatos aos <?= e(implode(', ', $recDays)) ?> dias; depois, a Base de não convertidos. A mudança vale para os próximos contatos; os já agendados continuam nas datas marcadas.</p>
 </section>
 
 <section class="panel">

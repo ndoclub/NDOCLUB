@@ -3,7 +3,7 @@ use App\Services\Leads;
 
 /**
  * Follow-up (09.4): os MESMOS leads do Funil e da Lista, em colunas por PRAZO do próximo retorno.
- * Arrastar para "Hoje" ou "Amanhã" reagenda; outras datas pelo seletor do cartão ou pela ficha. Tentativas dos perdidos aparecem com a etiqueta "Perdeu".
+ * Arrastar para "Hoje" ou "Amanhã" reagenda; outras datas pelo seletor do cartão ou pela ficha. Só leads em aberto: quem Perdeu fica no quadro Perdidos (Atualização 18).
  */
 $link = function (array $over = []) use ($f) {
     $m = array_filter(array_merge($f, $over), fn($v) => $v !== '' && $v !== null);
@@ -80,17 +80,15 @@ $hint = [
         <p class="kcol-sum kcol-hint small"><?= e($hint[$key]) ?></p>
         <div class="kcol-body">
             <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r);
-                $lost = $r['status'] === 'lost';
                 $act = $r['next_on'] ? (Leads::ACTIONS[(string) $r['next_type']] ?? '') : '';
-                $ch = !$lost && !empty($r['stage_chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
-            <article class="kcard<?= $lost ? ' kcard-rec' : '' ?>" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
+                $ch = !empty($r['stage_chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
+            <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
                     <span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span>
                 </div>
                 <p class="kc-meta small muted">
-                    <?php if ($lost): ?><span class="kc-tag kc-tag-rec" title="Lead que Perdeu: tentativa do follow-up infinito">Perdeu · tentativa <?= (int) $r['recovery_step'] + 1 ?></span> <?php endif; ?>
-                    <?= e(implode(' · ', array_filter([$lost ? ($r['lost_reason_name'] ? 'motivo: ' . $r['lost_reason_name'] : '') : $r['stage_name'], $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?>
+                    <?= e(implode(' · ', array_filter([$r['stage_name'], $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?>
                 </p>
                 <?php if ($ch): ?><p class="kc-chase"><span class="chase<?= $ch['due'] ? ' chase-due' : '' ?>" title="<?= e($ch['hint'] !== '' ? $ch['hint'] : 'Quantas vezes você já cobrou o retorno desta proposta.') ?>"><?= e($ch['text']) ?></span></p><?php endif; ?>
                 <p class="kc-fu">
@@ -118,7 +116,7 @@ $hint = [
             <p class="kcol-empty small muted"<?= $col['cards'] ? ' hidden' : '' ?> data-empty><?= e($hasFilters && $key !== 'late' && $key !== 'none' ? 'Nenhum lead nesta faixa com estes filtros.' : $empty[$key]) ?></p>
             <?php if ($col['more'] > 0):
                 $label = '+ ' . (int) $col['more'] . ' ' . ($col['more'] === 1 ? 'lead' : 'leads') . ' na Lista';
-                $listable = !in_array($f['c'], ['noanswer', 'never', 'recovery'], true);
+                $listable = !in_array($f['c'], ['noanswer', 'never'], true);
                 $qs = array_filter([
                     'f' => $key, 'q' => $f['q'], 'temp' => $f['c'] === 'hot' ? 'hot' : '',
                 ], fn($v) => $v !== '');

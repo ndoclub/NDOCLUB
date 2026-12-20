@@ -164,7 +164,9 @@ $router->get('/admin/crm/configurar', 'Admin\LeadController@config', $CRM);
 $router->post('/admin/crm/tela-inicial', 'Admin\LeadController@saveView', $CRM);
 $router->post('/admin/crm/origens', 'Admin\LeadController@addSource', $CRM);
 $router->post('/admin/crm/origens/{id}', 'Admin\LeadController@saveSource', $CRM);
-$router->get('/admin/crm/reativacao', 'Admin\LeadRecoveryController@index', $CRM);
+$router->get('/admin/crm/perdidos', 'Admin\LeadRecoveryController@board', $CRM);
+$router->get('/admin/crm/base', 'Admin\LeadRecoveryController@base', $CRM);
+$router->get('/admin/crm/reativacao', 'Admin\LeadRecoveryController@index', $CRM); // endereço antigo: leva para o quadro Perdidos
 $router->post('/admin/crm/reativacao/cadencia', 'Admin\LeadController@saveCadence', $CRM);
 $router->post('/admin/crm/cobrancas', 'Admin\LeadController@saveChase', $CRM);
 $router->post('/admin/crm/motivos', 'Admin\LeadController@addReason', $CRM);
@@ -182,6 +184,8 @@ $router->post('/admin/crm/{id}/converter', 'Admin\LeadConversionController@submi
 $router->post('/admin/crm/{id}/perder', 'Admin\LeadRecoveryController@lose', $CRM);
 $router->post('/admin/crm/{id}/reabrir', 'Admin\LeadRecoveryController@reopen', $CRM);
 $router->post('/admin/crm/{id}/reativar', 'Admin\LeadRecoveryController@start', $CRM);
+$router->post('/admin/crm/{id}/perdido-contato', 'Admin\LeadRecoveryController@attempt', $CRM);
+$router->post('/admin/crm/{id}/para-base', 'Admin\LeadRecoveryController@toBase', $CRM);
 $router->post('/admin/crm/{id}/etapa', 'Admin\LeadController@stage', $CRM);
 $router->post('/admin/crm/{id}/temperatura', 'Admin\LeadController@temperature', $CRM);
 $router->post('/admin/crm/{id}/nao-contatar', 'Admin\LeadController@doNotContact', $CRM);

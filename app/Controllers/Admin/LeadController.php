@@ -70,6 +70,7 @@ final class LeadController
             'chaseMax' => Leads::chaseMax(),
             'sources' => DB::all('SELECT id, name, active FROM lead_sources ORDER BY active DESC, sort_order ASC, name ASC'),
             'moveStages' => Leads::stages(true),
+            'reasons' => Leads::lostReasons(),
         ], 'admin');
     }
 
@@ -341,7 +342,6 @@ final class LeadController
             'openStages' => Leads::stages(true),
             'rec' => $lead['status'] === 'lost' ? Leads::recoveryState($lead) : null,
             'recDays' => Leads::recoveryDays(),
-            'recRepeat' => Leads::recoveryRepeat(),
             'chase' => Leads::chaseOf($lead),
             'conv' => $lead['status'] === 'won' ? LeadConversion::forLead($id) : null,
             'fu' => Leads::followUp($lead),
@@ -396,16 +396,17 @@ final class LeadController
             redirect($back);
         }
         if ($lead['status'] === 'lost') {
-            // lead perdido: o contato é uma tentativa do follow-up infinito (segue para a próxima ou para o follow-up)
+            // lead perdido: quem está no quadro Perdidos usa o formulário "Consegui falar?" (perdido-contato). Este formulário livre serve a quem
+            // está na Base ou como "Não contatar" (e a quem chegou aqui por um endereço antigo): o contato fica na linha do tempo e nada mais muda.
             if ($err) {
                 $this->fail($err, $back);
             }
             Leads::logRecoveryAttempt($lead, [
                 'happened_at' => $at, 'result' => $result, 'summary' => $summary,
-            ], input('after') === 'stop' ? 'stop' : 'cadence', (int) Auth::id());
-            Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (follow-up dos perdidos)');
+            ], 'cadence', (int) Auth::id());
+            Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (perdido)');
             $fresh = Leads::find($id);
-            flash('ok', 'Tentativa registrada' . ($fresh && $fresh['next_on'] ? '. Próxima tentativa em ' . fmt_date($fresh['next_on']) . '.' : '. O follow-up deste lead foi parado.'));
+            flash('ok', 'Contato registrado' . ($fresh && $fresh['status'] === 'lost' && !empty($fresh['next_on']) && ($fresh['recovery_status'] ?? '') !== 'done' ? '. Próximo contato em ' . fmt_date($fresh['next_on']) . '.' : '.'));
             redirect($back);
         }
 
@@ -572,7 +573,7 @@ final class LeadController
     {
         View::render('admin/crm/config', [
             'title' => 'CRM · Configurar', 'sources' => Leads::allSources(), 'stages' => Leads::allStages(),
-            'reasons' => Leads::allLostReasons(), 'recDays' => Leads::recoveryDays(), 'recRepeat' => Leads::recoveryRepeat(),
+            'reasons' => Leads::allLostReasons(), 'recDays' => Leads::recoveryDays(),
             'minDays' => Leads::MIN_RECOVERY_DAYS, 'chaseMax' => Leads::chaseMax(),
             'homeView' => Leads::homeView(),
         ], 'admin');
@@ -726,8 +727,8 @@ final class LeadController
     }
 
     /**
-     * Follow-up dos perdidos (Perdeu): de 1 a 5 prazos em dias (de 15 a 365) depois da perda, e depois repete a cada N dias, sem parar.
-     * Também grava o limite de cobranças da etapa com contador (Proposta enviada/Negociação).
+     * Quadro Perdidos (Atualização 18): de 1 a 5 prazos em dias (de 15 a 365). Cada prazo é uma coluna; o contato seguinte vence na diferença
+     * entre este prazo e o anterior, contada do último contato feito. Depois do último, o lead vai para a Base de não convertidos.
      */
     public function saveCadence(): void
     {
@@ -737,23 +738,18 @@ final class LeadController
         $days = [];
         foreach ($parts as $p) {
             if (!ctype_digit($p) || (int) $p < $min || (int) $p > 365) {
-                $this->fail(['Follow-up: use números de ' . $min . ' a 365, separados por vírgula (ex.: 15, 30, 45). O primeiro contato só pode acontecer a partir de ' . $min . ' dias.'], '/admin/crm/configurar');
+                $this->fail(['Perdidos: use números de ' . $min . ' a 365, separados por vírgula (ex.: 15, 30, 45, 60, 75). O primeiro contato só pode acontecer a partir de ' . $min . ' dias.'], '/admin/crm/configurar');
             }
             $days[] = (int) $p;
         }
         $days = array_values(array_unique($days));
         sort($days);
         if (!$days || count($days) > 5) {
-            $this->fail(['Follow-up: informe de 1 a 5 prazos (ex.: 15, 30, 45).'], '/admin/crm/configurar');
-        }
-        $repeat = trim(input('repeat'));
-        if (!ctype_digit($repeat) || (int) $repeat < $min || (int) $repeat > 365) {
-            $this->fail(['Depois do último prazo, repetir a cada quantos dias? Use um número de ' . $min . ' a 365 (ex.: 45).'], '/admin/crm/configurar');
+            $this->fail(['Perdidos: informe de 1 a 5 prazos (ex.: 15, 30, 45, 60, 75).'], '/admin/crm/configurar');
         }
         Settings::set('lead_recovery_days', implode(',', $days));
-        Settings::set('lead_recovery_repeat', (string) (int) $repeat);
-        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois a cada ' . (int) $repeat);
-        flash('ok', 'Follow-up salvo: ' . implode(', ', $days) . ' dias depois da perda e depois a cada ' . (int) $repeat . ' dias, sem parar. Vale para as próximas tentativas.');
+        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois a Base');
+        flash('ok', 'Perdidos salvo: contatos aos ' . implode(', ', $days) . ' dias; depois disso o lead vai para a Base de não convertidos. Vale para os próximos contatos; os já agendados continuam nas datas marcadas.');
         redirect('/admin/crm/configurar');
     }
 

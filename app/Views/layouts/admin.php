@@ -2,7 +2,7 @@
 $path = strtok(current_path(), '?');
 $is = fn(string $prefix) => $path === $prefix || str_starts_with($path, $prefix . '/');
 $finBadge = \App\Services\Payments::attentionStats()['count'];
-$crmBadge = (int) \App\Services\Leads::attention()['due']; // retornos de leads atrasados ou para hoje (09.4)
+$crmBadge = (int) \App\Services\Leads::attention()['badge']; // retornos de leads em aberto + contatos dos Perdidos, atrasados ou para hoje (09.4, 18)
 $jrBadge = (int) \App\Services\Journey::attention()['due']; // tarefas da Jornada atrasadas ou para hoje (Atualização 11)
 $canBills = \App\Core\Auth::canPayables(); // Contas a pagar (Atualização 14): só quem tem permissão vê o item e o selo
 $billBadge = $canBills ? (int) \App\Services\Bills::attention()['badge'] : 0; // contas atrasadas ou que vencem hoje

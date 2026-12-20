@@ -277,8 +277,10 @@
         board.classList.add('is-js');
         var csrf = board.getAttribute('data-csrf') || '';
         var follow = board.hasAttribute('data-follow');
+        var lostBoard = board.hasAttribute('data-lostboard'); // quadro Perdidos (Atualização 18)
         var dragged = null;
         var busy = false;
+        var pending = null; // cartão que está esperando a janelinha (motivo da perda ou contato)
 
         function columns() { return Array.prototype.slice.call(board.querySelectorAll('.kcol')); }
         // colunas por etapa (sem as finais Ganhou e Perdeu): são as que entram no seletor "Mover para…"
@@ -454,6 +456,86 @@
             return !follow || (z.classList.contains('kcol') && z.hasAttribute('data-drop'));
         }
 
+        // ---- Janelinhas (Atualização 18): motivo da perda no Funil e contato no quadro Perdidos ----
+        function dlgOk(d) { return !!d && typeof d.showModal === 'function'; }
+        function wireDialog(dlg) {
+            var form = dlg.querySelector('form');
+            var err = dlg.querySelector('[data-dlg-error]');
+            var btn = form.querySelector('button[type="submit"]');
+            function fail(msg) {
+                busy = false;
+                if (btn) { btn.disabled = false; }
+                if (err) { err.textContent = msg; err.hidden = false; }
+            }
+            dlg.addEventListener('click', function (ev) {
+                // fundo escuro ou botão Cancelar fecham (o padding fica no formulário, então clicar dentro da janelinha não fecha)
+                if (ev.target === dlg || (ev.target.closest && ev.target.closest('[data-dlg-close]'))) { dlg.close(); }
+            });
+            dlg.addEventListener('close', function () {
+                if (pending) { resetSelect(pending); }
+                pending = null;
+            });
+            form.addEventListener('submit', function (ev) {
+                ev.preventDefault();
+                if (busy) { return; }
+                busy = true;
+                if (btn) { btn.disabled = true; }
+                if (err) { err.hidden = true; }
+                fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (d && d.ok) { window.location.reload(); return; } // o aviso vem da própria página (flash)
+                        fail((d && d.error) || 'Não foi possível salvar. Atualize a página e tente de novo.');
+                    })
+                    .catch(function () { fail('Sem conexão com o servidor. Tente de novo.'); });
+            });
+        }
+        function openDlg(dlg, card, action, hint) {
+            var form = dlg.querySelector('form');
+            form.reset();
+            form.action = action;
+            Array.prototype.forEach.call(dlg.querySelectorAll('[data-dlg-name]'), function (el) { el.textContent = card.getAttribute('data-name') || ''; });
+            var h = dlg.querySelector('[data-dlg-hint]');
+            if (h) { h.textContent = hint || ''; }
+            var err = dlg.querySelector('[data-dlg-error]');
+            if (err) { err.hidden = true; }
+            var btn = form.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = false; }
+            pending = card;
+            dlg.showModal();
+            var first = form.querySelector('select, input[type="radio"], textarea');
+            if (first) { first.focus(); }
+        }
+        var lostDlg = document.getElementById('lost-dialog');
+        var attDlg = document.getElementById('attempt-dialog');
+        if (dlgOk(lostDlg)) { wireDialog(lostDlg); }
+        if (dlgOk(attDlg)) { wireDialog(attDlg); }
+        // Funil: soltar em Perdeu (ou "Mover para… Perdeu") abre só o motivo; sem suporte à janelinha, cai na ficha como antes
+        function askLost(card) {
+            if (!dlgOk(lostDlg) || !card.getAttribute('data-lose')) { return false; }
+            openDlg(lostDlg, card, card.getAttribute('data-lose'), '');
+            return true;
+        }
+        // Perdidos: o cartão só anda registrando o contato; soltar na coluna seguinte (ou na Base, se for o último) abre a janelinha
+        function nextCol(card) {
+            var cols = columns();
+            var i = cols.indexOf(card.closest('.kcol'));
+            return i >= 0 ? (cols[i + 1] || null) : null;
+        }
+        function askAttempt(card) {
+            if (!dlgOk(attDlg) || !card.getAttribute('data-attempt')) { return false; }
+            openDlg(attDlg, card, card.getAttribute('data-attempt'), card.getAttribute('data-hint') || '');
+            return true;
+        }
+        if (lostBoard) {
+            board.addEventListener('click', function (ev) {
+                var a = ev.target && ev.target.closest ? ev.target.closest('[data-attempt-open]') : null;
+                if (!a) { return; }
+                var card = a.closest('.kcard');
+                if (card && askAttempt(card)) { ev.preventDefault(); }
+            });
+        }
+
         board.addEventListener('dragstart', function (ev) {
             var card = ev.target && ev.target.closest ? ev.target.closest('.kcard') : null;
             if (!card) { return; }
@@ -478,6 +560,7 @@
             if (!z || !canDrop(z)) { clearOver(); return; }
             ev.preventDefault();
             ev.dataTransfer.dropEffect = 'move';
+            if (lostBoard && z !== nextCol(dragged)) { clearOver(); return; } // só a coluna seguinte acende; as outras explicam ao soltar
             if (!z.classList.contains('is-over')) { clearOver(); z.classList.add('is-over'); }
         });
         document.addEventListener('drop', function (ev) {
@@ -488,6 +571,12 @@
             var card = dragged;
             clearOver();
             if (follow) { reschedule(card, z.getAttribute('data-drop'), z); return; }
+            if (lostBoard) {
+                if (z === card.closest('.kcol')) { return; }
+                if (z === nextCol(card)) { askAttempt(card); } else { toast('Para mudar o cartão de coluna, registre o contato: ele passa sozinho para o prazo seguinte.', true); }
+                return;
+            }
+            if (z.getAttribute('data-final-to') === 'lost' && askLost(card)) { return; }
             if (z.hasAttribute('data-final-to')) { move(card, z.getAttribute('data-final-to'), null); } else { move(card, z.getAttribute('data-stage'), z); }
         });
         // "Mover para…" no cartão (celular, teclado): mesma ação do arrastar
@@ -501,6 +590,7 @@
                 reschedule(card, sel.value, null);
                 return;
             }
+            if (sel.value === 'lost' && askLost(card)) { return; }
             var col = openColumns().filter(function (c) { return c.getAttribute('data-stage') === sel.value; })[0] || null;
             move(card, sel.value, col);
         });

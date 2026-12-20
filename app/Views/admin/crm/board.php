@@ -3,7 +3,8 @@ use App\Services\Leads;
 
 /**
  * Funil (Kanban) do CRM: os mesmos leads em aberto da Lista, em colunas por etapa (Novo lead → Em Conversa → Proposta enviada/Negociação),
- * e no fim as duas colunas finais, só de consulta: Ganhou (virou paciente) e Perdeu (follow-up infinito). Atualização 16.
+ * e no fim as duas colunas finais, só de consulta: Ganhou (virou paciente) e Perdeu (segue no quadro Perdidos). Atualização 16.
+ * Soltar um cartão em Perdeu abre uma janelinha só com o motivo e marca como perdido na hora (Atualização 18).
  */
 $link = function (array $over = []) use ($f) {
     $m = array_filter(array_merge($f, $over), fn($v) => $v !== '' && $v !== null);
@@ -19,7 +20,7 @@ $backHere = current_path();
 <div class="page-head ppage-head">
     <div>
         <h2>CRM</h2>
-        <p class="muted small u-m-4-0-0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou Perdeu (o follow-up continua). Para ver por prazo de retorno, use a aba Follow-up.</p>
+        <p class="muted small u-m-4-0-0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou em Perdeu (escolha o motivo e pronto: ele vai para o quadro Perdidos). Para ver por prazo de retorno, use a aba Follow-up.</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>
@@ -80,7 +81,7 @@ $backHere = current_path();
         <div class="kcol-body">
             <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r);
                 $ch = !empty($col['chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
-            <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
+            <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>" data-lose="<?= e(url('/admin/crm/' . $id . '/perder')) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
                     <span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span>
@@ -147,7 +148,7 @@ $backHere = current_path();
             <h3 id="khlost"><?= icon('flag', 16) ?> Perdeu</h3>
             <span class="kcol-n" data-count-wrap><span data-count><?= (int) $lost['total'] ?></span> <span data-unit><?= (int) $lost['total'] === 1 ? 'lead' : 'leads' ?></span></span>
         </header>
-        <p class="kcol-sum small">Follow-up infinito: <?= e(implode(', ', Leads::recoveryDays())) ?> dias depois da perda e depois a cada <?= (int) Leads::recoveryRepeat() ?> dias.</p>
+        <p class="kcol-sum small">Segue no quadro Perdidos: contato aos <?= e(implode(', ', Leads::recoveryDays())) ?> dias e, depois, a Base de não convertidos.</p>
         <div class="kcol-body">
             <?php foreach ($lost['cards'] as $r): $id = (int) $r['id']; $rs = Leads::recoveryState($r); ?>
             <article class="kcard kcard-final" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
@@ -158,15 +159,34 @@ $backHere = current_path();
                 <p class="kc-meta small muted"><?= e(implode(' · ', array_filter([$r['reason_name'] ? 'motivo: ' . $r['reason_name'] : '', $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?></p>
                 <p class="kc-fu">
                     <?php if ($rs['key'] === 'dnc'): ?><span class="fu fu-dnc">Não contatar</span>
-                    <?php elseif ($rs['key'] === 'done'): ?><span class="fu fu-dnc">Follow-up parado</span>
-                    <?php elseif ($r['next_on']): ?><span class="fu fu-<?= $rs['key'] === 'ready' ? 'today' : 'scheduled' ?>">Tentativa <?= (int) $rs['attempt'] ?> · <?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span>
-                    <?php else: ?><span class="fu fu-none">Sem follow-up</span><?php endif; ?>
+                    <?php elseif ($rs['key'] === 'done'): ?><span class="fu fu-dnc">Na Base</span>
+                    <?php elseif ($r['next_on']): ?><span class="fu fu-<?= $rs['key'] === 'ready' ? 'today' : 'scheduled' ?>">Contato dos <?= (int) $rs['days'] ?> dias · <?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span>
+                    <?php else: ?><span class="fu fu-none">Sem contato programado</span><?php endif; ?>
                 </p>
             </article>
             <?php endforeach; ?>
             <p class="kcol-empty small muted"<?= $lost['cards'] ? ' hidden' : '' ?> data-empty>Nenhum lead perdido.</p>
-            <a class="kcol-more small" href="<?= e(url('/admin/crm/reativacao')) ?>"><?= $lost['more'] > 0 ? '+ ' . (int) $lost['more'] . ' ' . ($lost['more'] === 1 ? 'lead' : 'leads') . ' na Reativação' : 'Abrir a Reativação' ?></a>
+            <a class="kcol-more small" href="<?= e(url('/admin/crm/perdidos')) ?>"><?= $lost['more'] > 0 ? '+ ' . (int) $lost['more'] . ' ' . ($lost['more'] === 1 ? 'lead' : 'leads') . ' nos Perdidos' : 'Abrir os Perdidos' ?></a>
         </div>
     </section>
 </div>
 <?php endif; ?>
+
+<dialog class="dlg" id="lost-dialog" aria-labelledby="lost-title">
+    <form method="post" action="">
+        <?= csrf_field() ?>
+        <input type="hidden" name="back" value="<?= e($backHere) ?>">
+        <h3 id="lost-title">Marcar <span data-dlg-name></span> como Perdeu</h3>
+        <p class="muted small">O lead sai do funil e vai para o quadro Perdidos, com o 1º contato daqui a <?= (int) Leads::recoveryDays()[0] ?> dias. Dá para reabrir depois.</p>
+        <label for="lost_reason">Motivo da perda</label>
+        <select class="u-w-100pct u-mb-8" id="lost_reason" name="reason_id" required>
+            <option value="">Escolha o motivo…</option>
+            <?php foreach ($reasons as $rs): ?><option value="<?= (int) $rs['id'] ?>"><?= e($rs['name']) ?></option><?php endforeach; ?>
+        </select>
+        <p class="dlg-err small" data-dlg-error role="alert" hidden></p>
+        <div class="dlg-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-dlg-close>Cancelar</button>
+            <button class="btn btn-sm" type="submit">Marcar como Perdeu</button>
+        </div>
+    </form>
+</dialog>
