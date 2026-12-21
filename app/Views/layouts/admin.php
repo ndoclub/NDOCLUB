@@ -2,53 +2,73 @@
 $path = strtok(current_path(), '?');
 $is = fn(string $prefix) => $path === $prefix || str_starts_with($path, $prefix . '/');
 $finBadge = \App\Services\Payments::attentionStats()['count'];
-$crmBadge = (int) \App\Services\Leads::attention()['badge']; // retornos de leads em aberto + contatos dos Perdidos, atrasados ou para hoje (09.4, 18)
 $jrBadge = (int) \App\Services\Journey::attention()['due']; // tarefas da Jornada atrasadas ou para hoje (Atualização 11)
 $canBills = \App\Core\Auth::canPayables(); // Contas a pagar (Atualização 14): só quem tem permissão vê o item e o selo
 $billBadge = $canBills ? (int) \App\Services\Bills::attention()['badge'] : 0; // contas atrasadas ou que vencem hoje
 $athBadge = (int) \App\Services\AthleteWeeks::attention()['badge']; // envios dos atletas atrasados, de hoje ou esperando aprovação (Atualização 15)
 $appOn = patient_app_on(); // Atualização 19: o App do paciente só aparece no painel se estiver ligado em Configurações
 $appBadge = $appOn ? (int) \App\Services\AppModule::pending()['total'] : 0; // resgates pendentes + denúncias abertas (09.5)
-// Menu em grupos: o que a equipe usa todo dia, os cadastros, o que é do app do paciente e o sistema.
-// 09.5: o grupo "App do paciente" é uma barra com seta (recolhida); abre sozinha quando a página é do app.
-$navGroups = [
-    'Dia a dia' => [
-        ['/admin',             'Painel',         'grid',     $path === '/admin'],
-        ['/admin/pacientes',   'Pacientes',      'users',    $is('/admin/pacientes') || $is('/admin/importar')],
-        ['/admin/jornada',     'Jornada',        'flag',     $is('/admin/jornada')],
-        ['/admin/atletas',     'Atletas',        'dumbbell', $is('/admin/atletas')],
-        [\App\Services\Leads::homeUrl(), 'CRM',        'filter',   $is('/admin/crm')],
-        ['/admin/aniversarios', 'Aniversários',  'gift',     $is('/admin/aniversarios')],
-        ['/admin/financeiro',  'Financeiro',     'cash',     $is('/admin/financeiro')],
-        ['/admin/contas',      'Contas a pagar', 'card',     $is('/admin/contas')],
-    ],
-    'Cadastros' => [
-        ['/admin/planos',      'Planos',         'card',     $is('/admin/planos')],
-        ['/admin/responsaveis', 'Responsáveis',  'users',    $is('/admin/responsaveis')],
-        ['/admin/modalidades', 'Modalidades',    'tag',      $is('/admin/modalidades')],
-    ],
-    'App do paciente' => [
-        ['/admin/app',         'Visão geral',    'grid',     $path === '/admin/app'],
-        ['/admin/treinos',     'Treinos',        'dumbbell', $is('/admin/treinos')],
-        ['/admin/ranking',     'Ranking',        'trophy',   $is('/admin/ranking')],
-        ['/admin/loja',        'Loja',           'bag',      $is('/admin/loja')],
-        ['/admin/resgates',    'Resgates',       'check',    $is('/admin/resgates')],
-        ['/admin/pontos',      'Regras de pontos', 'star',   $is('/admin/pontos')],
-        ['/admin/moderacao',   'Moderação',      'shield',   $is('/admin/moderacao')],
-        ['/admin/app/ajustes', 'Ajustes do app', 'gear',     $is('/admin/app/ajustes')],
-        ['/feed',              'Ver o feed',     'chat',     $is('/feed') || $is('/post')],
-    ],
-    'Sistema' => [
-        ['/admin/config',      'Configurações',  'gear',     $is('/admin/config')],
-        ['/admin/auditoria',   'Auditoria',      'file',     $is('/admin/auditoria')],
-    ],
+// Menu em módulos (Atualização 20): 7 itens, no estilo de um ERP. Cada módulo abre e mostra as suas telas; só o módulo da página atual fica aberto.
+// Cada módulo: [nome, ícone, [telas]]. Cada tela: [endereço, nome, está ativa?, selo (número de pendências)].
+$crmAtt = \App\Services\Leads::attention();
+$navModules = [
+    ['Painel', 'grid', [
+        ['/admin', 'Painel', $path === '/admin', 0],
+    ]],
+    ['Comercial', 'filter', [
+        [\App\Services\Leads::homeUrl(), 'Funil', $is('/admin/crm') && !$is('/admin/crm/perdidos') && !$is('/admin/crm/base'), (int) $crmAtt['due']],
+        ['/admin/crm/perdidos', 'Perdidos', $is('/admin/crm/perdidos'), (int) $crmAtt['lost_due']],
+        ['/admin/crm/base', 'Base', $is('/admin/crm/base'), 0],
+    ]],
+    ['Pacientes', 'users', [
+        ['/admin/pacientes', 'Lista de pacientes', $is('/admin/pacientes') || $is('/admin/importar'), 0],
+        ['/admin/aniversarios', 'Aniversários', $is('/admin/aniversarios'), 0],
+    ]],
+    ['Acompanhamento', 'flag', [
+        ['/admin/jornada', 'Jornada', $is('/admin/jornada'), $jrBadge],
+        ['/admin/atletas', 'Atletas', $is('/admin/atletas'), $athBadge],
+    ]],
+    ['Financeiro', 'cash', [
+        ['/admin/financeiro', 'Recebimentos', $is('/admin/financeiro'), (int) $finBadge],
+        ['/admin/contas', 'Contas a pagar', $is('/admin/contas'), $billBadge],
+    ]],
+    ['Cadastros', 'tag', [
+        ['/admin/planos', 'Planos', $is('/admin/planos'), 0],
+        ['/admin/responsaveis', 'Responsáveis', $is('/admin/responsaveis'), 0],
+        ['/admin/modalidades', 'Modalidades', $is('/admin/modalidades'), 0],
+    ]],
+    ['Sistema', 'gear', [
+        ['/admin/config', 'Configurações', $is('/admin/config'), 0],
+        ['/admin/auditoria', 'Auditoria', $is('/admin/auditoria'), 0],
+    ]],
 ];
-if (!$appOn) {
-    unset($navGroups['App do paciente']);
+if (!$canBills) { // Contas a pagar só para quem tem permissão (Atualização 14)
+    foreach ($navModules as &$nm) {
+        $nm[2] = array_values(array_filter($nm[2], fn($i) => $i[0] !== '/admin/contas'));
+    }
+    unset($nm);
 }
-if (!$canBills) {
-    $navGroups['Dia a dia'] = array_values(array_filter($navGroups['Dia a dia'], fn($i) => $i[0] !== '/admin/contas'));
-}
+$navTips = [
+    'Funil' => 'Retornos de leads atrasados ou para hoje',
+    'Perdidos' => 'Contatos dos Perdidos atrasados ou para hoje',
+    'Jornada' => 'Tarefas da Jornada atrasadas ou para hoje',
+    'Atletas' => 'Envios dos atletas atrasados, de hoje ou esperando aprovação',
+    'Recebimentos' => 'Pix para cobrar ou conferir',
+    'Contas a pagar' => 'Contas atrasadas ou que vencem hoje',
+    'Financeiro' => 'Pix para cobrar ou conferir',
+];
+// App do paciente (09.5, 19): só aparece se estiver ligado em Configurações; abre sozinho quando a página é do app.
+$appItems = [
+    ['/admin/app',         'Visão geral',    $path === '/admin/app'],
+    ['/admin/treinos',     'Treinos',        $is('/admin/treinos')],
+    ['/admin/ranking',     'Ranking',        $is('/admin/ranking')],
+    ['/admin/loja',        'Loja',           $is('/admin/loja')],
+    ['/admin/resgates',    'Resgates',       $is('/admin/resgates')],
+    ['/admin/pontos',      'Regras de pontos', $is('/admin/pontos')],
+    ['/admin/moderacao',   'Moderação',      $is('/admin/moderacao')],
+    ['/admin/app/ajustes', 'Ajustes do app', $is('/admin/app/ajustes')],
+    ['/feed',              'Ver o feed',     $is('/feed') || $is('/post')],
+];
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -66,22 +86,36 @@ if (!$canBills) {
 <aside class="admin-nav" aria-label="Menu do painel">
     <a class="admin-logo" href="<?= e(url('/admin')) ?>"><img src="<?= e(asset('img/logo-circular-claro.png')) ?>" alt="<?= e(app_name()) ?>" width="150" height="156"></a>
     <nav>
-        <?php $gi = 0; foreach ($navGroups as $gLabel => $gItems): $gi++; ?>
-        <?php if ($gLabel === 'App do paciente'): $appOpen = false; foreach ($gItems as $gi2) { if ($gi2[3]) { $appOpen = true; } } ?>
-        <details class="nav-sec nav-fold"<?= $appOpen ? ' open' : '' ?>>
-            <summary><?= icon('trophy', 20) ?><span><?= e($gLabel) ?></span><?php if ($appBadge > 0): ?><b class="nav-badge" title="Resgates e denúncias esperando por você"><?= $appBadge ?></b><?php endif; ?><i class="nav-caret" aria-hidden="true"></i></summary>
-            <?php foreach ($gItems as [$href, $label, $ico, $active]): ?>
+        <div class="nav-sec" role="group" aria-label="Módulos do painel">
+        <?php foreach ($navModules as [$mLabel, $mIco, $mItems]): ?>
+            <?php
+            $mBadge = 0;
+            $mOpen = false;
+            foreach ($mItems as $mi) {
+                $mBadge += $mi[3];
+                $mOpen = $mOpen || $mi[2];
+            }
+            ?>
+            <?php if (count($mItems) === 1): [$href, , $active, $n] = $mItems[0]; ?>
+            <a href="<?= e(url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= icon($mIco, 20) ?><span><?= e($mLabel) ?></span><?php if ($n > 0): ?><b class="nav-badge" title="<?= e($navTips[$mItems[0][1]] ?? '') ?>"><?= $n ?></b><?php endif; ?></a>
+            <?php else: ?>
+            <details class="nav-fold" name="nav-mod"<?= $mOpen ? ' open' : '' ?>>
+                <summary><?= icon($mIco, 20) ?><span><?= e($mLabel) ?></span><?php if ($mBadge > 0): ?><b class="nav-badge nav-badge-sum" title="Tem coisa esperando você aqui dentro"><?= $mBadge ?></b><?php endif; ?><i class="nav-caret" aria-hidden="true"></i></summary>
+                <?php foreach ($mItems as [$href, $label, $active, $n]): ?>
+                    <a class="nav-sub" href="<?= e(url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><span><?= e($label) ?></span><?php if ($n > 0): ?><b class="nav-badge" title="<?= e($navTips[$label] ?? '') ?>"><?= $n ?></b><?php endif; ?></a>
+                <?php endforeach; ?>
+            </details>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        </div>
+        <?php if ($appOn): $appOpen = false; foreach ($appItems as $ai) { $appOpen = $appOpen || $ai[2]; } ?>
+        <details class="nav-sec nav-fold" name="nav-mod"<?= $appOpen ? ' open' : '' ?>>
+            <summary><?= icon('trophy', 20) ?><span>App do paciente</span><?php if ($appBadge > 0): ?><b class="nav-badge nav-badge-sum" title="Resgates e denúncias esperando por você"><?= $appBadge ?></b><?php endif; ?><i class="nav-caret" aria-hidden="true"></i></summary>
+            <?php foreach ($appItems as [$href, $label, $active]): ?>
                 <a class="nav-sub" href="<?= e(url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><span><?= e($label) ?></span><?php if ($appBadge > 0 && ($href === '/admin/resgates' || $href === '/admin/moderacao')): $nb = $href === '/admin/resgates' ? \App\Services\AppModule::pending()['redemptions'] : \App\Services\AppModule::pending()['reports']; if ($nb > 0): ?><b class="nav-badge"><?= (int) $nb ?></b><?php endif; endif; ?></a>
             <?php endforeach; ?>
         </details>
-        <?php continue; endif; ?>
-        <div class="nav-sec" role="group" aria-labelledby="nav-g<?= $gi ?>">
-            <p class="nav-label" id="nav-g<?= $gi ?>"><?= e($gLabel) ?></p>
-            <?php foreach ($gItems as [$href, $label, $ico, $active]): ?>
-                <a href="<?= e(url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= icon($ico, 20) ?><span><?= e($label) ?></span><?php if ($href === '/admin/financeiro' && $finBadge > 0): ?><b class="nav-badge" title="Pix para cobrar ou conferir"><?= (int) $finBadge ?></b><?php endif; ?><?php if ($href === '/admin/contas' && $billBadge > 0): ?><b class="nav-badge" title="Contas atrasadas ou que vencem hoje"><?= (int) $billBadge ?></b><?php endif; ?><?php if ($href === '/admin/atletas' && $athBadge > 0): ?><b class="nav-badge" title="Envios dos atletas atrasados, de hoje ou esperando aprovação"><?= $athBadge ?></b><?php endif; ?><?php if ($href === '/admin/jornada' && $jrBadge > 0): ?><b class="nav-badge" title="Tarefas da Jornada atrasadas ou para hoje"><?= $jrBadge ?></b><?php endif; ?><?php if ($label === 'CRM' && $crmBadge > 0): ?><b class="nav-badge" title="Retornos de leads atrasados ou para hoje"><?= $crmBadge ?></b><?php endif; ?></a>
-            <?php endforeach; ?>
-        </div>
-        <?php endforeach; ?>
+        <?php endif; ?>
     </nav>
     <p class="admin-motto">Constância vence a perfeição porque todo dia conta.</p>
     <div class="admin-user">

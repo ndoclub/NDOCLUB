@@ -917,11 +917,17 @@ body.admin .admin-nav nav a[aria-current="page"] .nav-badge { background: var(--
 .nav-caret { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; flex: none; }
 .nav-badge + .nav-caret { margin-left: 8px; }
 .nav-fold > summary > span { white-space: nowrap; }
-@media (max-width: 959px) { .nav-fold > summary { gap: 10px; padding-right: 10px; } .nav-fold > summary > span { font-size: 16px; } }
+@media (max-width: 959px) { .admin-nav { width: min(288px, 88vw); } .nav-fold > summary > span { font-size: 16px; } }
 .nav-fold[open] > summary .nav-caret { transform: rotate(-135deg); }
 body.admin .nav-fold > summary { color: rgba(246, 243, 227, .86); }
 body.admin .nav-fold > summary:hover { color: var(--cream); background: rgba(246, 243, 227, .10); }
 body.admin .admin-nav nav a.nav-sub { padding: 7px 12px 7px 44px; font-size: 14.5px; font-weight: 500; }
+/* Atualização 20: com o módulo aberto, o número já aparece em cada tela; o da barra some. */
+.nav-fold > summary .nav-badge + .nav-caret { margin-left: 0; } /* o espaço já vem do gap: assim a seta fica alinhada com e sem número */
+.nav-fold > summary { padding-right: 6px; }
+.nav-badge-sum { min-width: 20px; padding: 1px 6px; }
+.nav-fold[open] > summary .nav-badge-sum { display: none; }
+.nav-fold[open] > summary .nav-badge-sum + .nav-caret { margin-left: auto; }
 .admin-motto { margin: 16px 0 0; padding: 14px 12px 0; border-top: 1px solid rgba(246, 243, 227, .20); font-size: 11px; line-height: 1.7; letter-spacing: .16em; text-transform: uppercase; color: rgba(246, 243, 227, .74); }
 body.admin .admin-user { border-top: 0; padding-top: 10px; color: var(--cream); }
 body.admin .admin-user .link-btn { color: var(--cream); }
@@ -1186,7 +1192,7 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
     body.admin .admin-logo img { width: 104px; }
     body.admin .admin-logo { padding-bottom: 8px; }
     body.admin .admin-nav nav a { padding: 6px 12px; font-size: 14.5px; }
-    body.admin .nav-fold > summary { padding: 6px 12px; font-size: 14.5px; }
+    body.admin .nav-fold > summary { padding: 6px 6px 6px 12px; font-size: 14.5px; }
     body.admin .admin-nav nav a.nav-sub { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
     body.admin .nav-sec + .nav-sec { margin-top: 8px; }
     body.admin .nav-label { margin-bottom: 2px; font-size: 11px; }

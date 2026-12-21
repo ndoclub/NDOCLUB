@@ -289,6 +289,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Cada botão volta para a aba onde você estava** (por exemplo, ao registrar um pagamento você continua em Plano e financeiro; ao lançar pontos, em App do paciente). A mensagem de boas-vindas (senha provisória) continua aparecendo no alto da ficha, em qualquer aba, e só uma vez.
 - **Etiqueta "Sem acesso ao app"** (paciente importado) agora é um link que leva direto à aba App do paciente, onde fica o botão de liberar.
 - **Menu lateral em grupos:** **Dia a dia** (Painel, Pacientes, Aniversários, Financeiro) · **Cadastros** (Planos, Responsáveis, Modalidades) · **App do paciente** (Treinos, Ranking, Loja, Resgates, Regras de pontos, Moderação, Ver o feed) · **Sistema** (Configurações, Auditoria). O item da tela em que você está continua destacado, também no celular (☰).
+> **Atualização 20:** o menu agora é em **7 módulos** (Painel, Comercial, Pacientes, Acompanhamento, Financeiro, Cadastros e Sistema); veja a tabela na seção *Atualização 20*.
 - **Celular:** as abas da ficha rolam para o lado quando não cabem; as abas Plano e Acompanhamento não ficam mais largas que a tela; o menu ficou mais compacto para caber sem rolar.
 - **Privacidade e regras:** nada mudou. Só o admin vê a ficha; o paciente continua sem ver valores, CPF, endereço, sexo, nascimento nem nada do financeiro.
 - **Próximo passo:** a Atualização 09 (**CRM**) entra no grupo **Dia a dia** do menu.
@@ -866,6 +867,32 @@ Nada no banco muda. Voltar para a versão anterior é só trocar os arquivos (o 
 
 **Combinados para confirmar com o Gabriel:** (a) escondido o app, ele aprova que o paciente novo nasça **sem acesso ao app**? (b) a aba única *Pacientes novos* resolve, ou ele prefere outra divisão? (c) quais telas ainda estão com texto demais (mande o print)?
 
+### Atualização 20 (Menu em módulos: de 13 itens para 7)
+**Esta atualização NÃO tem SQL.** Passo a passo:
+1. Atualize os arquivos (`git pull`, ou o ZIP por cima; o ZIP **não** traz o `config/config.php`, então não sobrescreve o seu).
+2. Abra o sistema e dê **Ctrl + F5** (o app passa para a versão `ndo-v37`, porque o menu e o CSS mudaram).
+Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
+
+**Decidido em 20/12 (Josiane):** (a) o paciente novo **nasce sem acesso ao app** (já era assim desde a Atualização 19); (b) **Pacientes novos fica como uma aba só** (Opção A da Atualização 19); (c) seguir com o **menu em módulos** do *Mapa das telas* (planilha *Mapa das telas – NDOCLUB*, no Projeto: `claude/mapa_das_telas.md`).
+
+**O menu agora tem 7 itens** (estilo ERP). Cada módulo abre e mostra as suas telas; **só o módulo da página em que você está fica aberto** (abrir um fecha o outro):
+| Módulo | Telas dentro | Antes |
+|---|---|---|
+| **Painel** | Painel | Dia a dia > Painel |
+| **Comercial** | **Funil** (abre na visão que você escolheu em *CRM > Configurar*) · **Perdidos** · **Base** | Dia a dia > CRM (Lista, Follow-up e Configurar continuam como **abas dentro do CRM**) |
+| **Pacientes** | **Lista de pacientes** (a ficha e o *Importar planilha* ficam aqui) · **Aniversários** | Dia a dia > Pacientes e Aniversários |
+| **Acompanhamento** | **Jornada** · **Atletas** | Dia a dia > Jornada e Atletas |
+| **Financeiro** | **Recebimentos** (a tela Financeiro de sempre, com as Taxas do cartão) · **Contas a pagar** (só para o administrador) | Dia a dia > Financeiro e Contas a pagar |
+| **Cadastros** | Planos · Responsáveis · Modalidades | igual |
+| **Sistema** | Configurações · Auditoria | igual |
+| *App do paciente* | só aparece com a chave ligada em Configurações (Atualização 19); fica **depois** do Sistema | igual |
+
+**Selos vermelhos (números):** continuam. Com o módulo **fechado**, o número da barra é a **soma** das telas dele (ex.: *Acompanhamento 3*); com o módulo **aberto**, cada tela mostra o seu próprio número (ex.: *Jornada 3*) e o da barra some. Funil conta os retornos atrasados ou de hoje; Perdidos, os contatos atrasados ou de hoje.
+
+**Os trechos mais antigos deste LEIA-ME** falam em *"menu Dia a dia > Jornada"*, *"Dia a dia > CRM"* etc.: use a tabela acima para achar o novo caminho.
+
+**Ainda não mudou (só proposta no mapa, esperando a decisão de vocês):** juntar as telas repetidas (Funil/Follow-up/Lista do CRM, as duas Aprovações, as abas Acompanhamento e Jornada da ficha), passar os Ajustes para Configurações e trocar os textos soltos por "?" nas outras telas.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1414,6 +1441,15 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Religar:** *Configurações > App do paciente no painel*: marque, salve. O grupo do menu, a aba da ficha e a senha do cadastro **voltam**. Desmarque e salve: somem de novo.
 - [ ] **Celular:** a explicação do **?** cabe inteira na tela (390 px) e a página não rola de lado. `F12 > Console`: nenhum aviso de estilo bloqueado (CSP).
 
+### E20. Menu em módulos
+> Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v37`). Não tem SQL.
+- [ ] **Sete itens:** o menu lateral tem **Painel, Comercial, Pacientes, Acompanhamento, Financeiro, Cadastros e Sistema** (nada de *Dia a dia* / *Cadastros* / *Sistema* como títulos). Com o App ligado, aparece **App do paciente** depois do Sistema.
+- [ ] **Só o módulo atual aberto:** entre em *Acompanhamento > Jornada*: só o Acompanhamento está aberto e *Jornada* está destacada. Clique em **Cadastros**: ele abre e o Acompanhamento fecha. Clique de novo: recolhe.
+- [ ] **Telas alcançáveis:** pelo menu você chega em Painel, Funil, Perdidos, Base, Lista de pacientes, Aniversários, Jornada, Atletas, Recebimentos, Contas a pagar, Planos, Responsáveis, Modalidades, Configurações e Auditoria. A ficha do paciente e o *Importar planilha* ficam em **Pacientes**; Lista, Follow-up e Configurar do CRM ficam em **Comercial > Funil**.
+- [ ] **Números:** deixe uma tarefa da Jornada atrasada e um retorno de lead atrasado. Com tudo fechado, *Acompanhamento* e *Comercial* mostram um número (soma). Abra um deles: o número passa para a tela (*Jornada*, *Funil*) e some da barra.
+- [ ] **Celular:** no ☰ o menu cabe na tela (setas e números alinhados), abre no módulo da página, e a página não rola de lado.
+- [ ] **App:** *Configurações > App do paciente no painel*: ligando, o grupo volta depois do Sistema (abre sozinho em `/admin/loja`); desligando, some.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1434,6 +1470,7 @@ Ideal: faça no celular e depois no computador.
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 > **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
+> **Atualização 20 (menu em módulos):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **160 verificações novas, 0 falhas** (7 módulos, 26 endereços abrindo o módulo e a tela certos, fichas de paciente em *Pacientes*, todas as 15 telas alcançáveis pelo menu, números somados com o módulo fechado e por tela com ele aberto, setas alinhadas, abrir um módulo fecha o outro, celular de 390 px, App ligado e desligado, console limpo), **mais a repetição dos testes das Atualizações 19 e 18** (menu antigo trocado no teste: 103 + 118 + 120 verificações, 0 falhas; a única falha esperada continua sendo `importar/problemas.csv` sem erros para baixar). Não tem SQL, então não há import no MariaDB para conferir.
 > **Atualização 18 (Perdidos e Base):** testada no **Chrome de verdade** (arrastar e soltar, janelinhas, teclado Esc e celular de 390 px) sobre uma cópia do banco em SQLite: **120 verificações, 0 falhas**: perder pela janelinha (cancelar, sem motivo, pelo seletor, lead "Não contatar"), o prazo de **15 dias depois do último contato feito** nos 5 passos até a Base, "Consegui falar / Não consegui" com observação e temperatura gravadas na linha do tempo, arrastar só para a coluna seguinte, atrasado e hoje com os selos conferidos contra o banco, Base (filtros, "Não contatar" de fora), **Voltou a conversar** (Em Conversa, hoje, Recuperados), mandar para a Base e voltar, Follow-up só com leads em aberto, dados do modelo antigo, prazos da Configuração, proteções (CSRF, contato fora de hora, perder duas vezes) e console sem avisos de CSP; mais a abertura de **43 telas do painel** sem erro de PHP. O SQL 18 foi rodado **duas vezes** numa cópia (SQLite, para confirmar que pode importar de novo sem estragar nada). **O import real no MySQL/MariaDB do XAMPP não pôde ser feito aqui**: se o phpMyAdmin mostrar algum erro ao importar o `atualizacao_18_perdidos.sql`, mande um print.
 > **Atualização 17 (estilos e modo escuro):** além da bateria, uma conferência no Chrome tirou **79 prints de todas as telas antes e depois** de tirar os `style=""` (só mudaram pixels por causa do relógio e de 1 px na barra de planos), testou a chave Automático/Claro/Escuro (memória, troca ao vivo, painel claro com celular escuro) e mediu o contraste de **todo texto** do app do paciente nos dois temas (0 abaixo do mínimo). O navegador **barra** de verdade um `style=""` injetado, e o aviso (toast) feito por JavaScript continua funcionando.
 > **Atualização 16 (CRM mais simples):** o SQL novo foi **executado de verdade numa cópia do banco com as etapas antigas** (SQLite, com o texto do arquivo traduzido; o import real no MariaDB não roda aqui): renomeia as etapas, move os leads, registra cada mudança na linha do tempo, programa o follow-up de quem já tinha perdido, não mexe em cadência personalizada e **rodar duas vezes não muda nada**. Mesmo assim, **se o phpMyAdmin acusar erro ao importar `atualizacao_16_crm_simples.sql`, me mande um print da mensagem**.
