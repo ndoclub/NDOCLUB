@@ -879,7 +879,7 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 | Módulo | Telas dentro | Antes |
 |---|---|---|
 | **Painel** | Painel | Dia a dia > Painel |
-| **Comercial** | **Funil** (abre na visão que você escolheu em *CRM > Configurar*) · **Perdidos** · **Base** | Dia a dia > CRM (Lista, Follow-up e Configurar continuam como **abas dentro do CRM**) |
+| **Comercial** | **Funil** (abre na visão que você escolheu em *Configurar*) · **Perdidos** · **Base para conversão** · **Configurar** *(na 20.1; na 20 eram Funil, Perdidos e Base)* | Dia a dia > CRM (Follow-up e Lista viraram botões *Ver como* dentro do Funil) |
 | **Pacientes** | **Lista de pacientes** (a ficha e o *Importar planilha* ficam aqui) · **Aniversários** | Dia a dia > Pacientes e Aniversários |
 | **Acompanhamento** | **Jornada** · **Atletas** | Dia a dia > Jornada e Atletas |
 | **Financeiro** | **Recebimentos** (a tela Financeiro de sempre, com as Taxas do cartão) · **Contas a pagar** (só para o administrador) | Dia a dia > Financeiro e Contas a pagar |
@@ -892,6 +892,23 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 **Os trechos mais antigos deste LEIA-ME** falam em *"menu Dia a dia > Jornada"*, *"Dia a dia > CRM"* etc.: use a tabela acima para achar o novo caminho.
 
 **Ainda não mudou (só proposta no mapa, esperando a decisão de vocês):** juntar as telas repetidas (Funil/Follow-up/Lista do CRM, as duas Aprovações, as abas Acompanhamento e Jornada da ficha), passar os Ajustes para Configurações e trocar os textos soltos por "?" nas outras telas.
+
+### Atualização 20.1 (Comercial sem menu repetido e "Base para conversão")
+**Esta atualização NÃO tem SQL.** Passo a passo: atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5** (versão `ndo-v38`). Nada no banco muda.
+
+**Pedido da Josiane (20/12):** no Comercial o menu lateral e a barra de abas do CRM mostravam as mesmas telas (Funil, Perdidos, Base), as telas se chamavam "CRM" e a "Base" precisava de um nome melhor.
+
+**O que mudou**
+- **Sem barra de abas repetida.** O CRM não tem mais a barra *Funil | Follow-up | Lista | Perdidos | Base | Configurar*. O caminho agora é o **menu lateral**: **Comercial > Funil · Perdidos · Base para conversão · Configurar**.
+- **"Ver como" no Funil.** Funil, Follow-up e Lista eram os **mesmos leads em aberto vistos de três jeitos**; agora são três botões no alto do Funil: **Por etapa** (o quadro) · **Follow-up** (por prazo do retorno, com o número de atrasados) · **Lista** (tabela). Perdidos, Base para conversão e Configurar não têm esses botões.
+- **Títulos iguais ao menu** (no alto da tela, no cabeçalho do celular e na aba do navegador): **Funil**, **Perdidos**, **Base para conversão**, **Configurar**. Nenhuma tela do Comercial se chama mais "CRM". A ficha do lead tem *← Voltar para o Funil* e fica em **Comercial > Funil**.
+- **"Base" virou "Base para conversão"**, em todas as telas e mensagens (antes: *Base de não convertidos*). A ideia: ser o lugar dos contatos que ainda podem converter. Hoje entram nela os leads que **Perderam** e já passaram por todos os contatos do quadro Perdidos; no futuro, também os **pacientes que ficaram inativos e não renovaram** (ainda **não** entram: falta decidir, veja abaixo). O endereço (`/admin/crm/base`) não mudou. Registros antigos da linha do tempo de um lead continuam com o nome antigo (são o histórico do que foi escrito na época).
+- **Selos:** o número de retornos atrasados do Funil e o dos contatos atrasados dos Perdidos aparecem no menu lateral (e o do Follow-up no botão "Ver como").
+- **Configurar > Tela inicial:** o texto passou a falar em *Funil*: escolhe qual visão (por etapa, Follow-up ou Lista) abre ao clicar em *Funil* no menu.
+
+**Para os trechos antigos do LEIA-ME** (que falam em *"aba Follow-up"*, *"aba Perdidos"*, *"aba Base"*...): leia *aba Follow-up/Lista* como o botão *Ver como*, e *aba Perdidos/Base/Configurar* como o item do menu **Comercial**.
+
+**Combinado em aberto:** (a) a **Base para conversão** deve receber também os **pacientes inativos que não renovaram**? Se sim, é uma atualização nova (com regra: há quantos dias vencido, quem entra e quem sai, e cuidado com a LGPD ao contatar).
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -1450,6 +1467,16 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Celular:** no ☰ o menu cabe na tela (setas e números alinhados), abre no módulo da página, e a página não rola de lado.
 - [ ] **App:** *Configurações > App do paciente no painel*: ligando, o grupo volta depois do Sistema (abre sozinho em `/admin/loja`); desligando, some.
 
+### E20.1. Comercial sem menu repetido e Base para conversão
+> Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v38`). Não tem SQL.
+- [ ] **Menu do Comercial:** ao abrir *Comercial* aparecem **Funil · Perdidos · Base para conversão · Configurar**. Clique em cada um: o título da tela é o mesmo nome (nenhuma diz "CRM"), e no celular o cabeçalho de cima também.
+- [ ] **Sem abas repetidas:** nenhuma tela do Comercial tem a barra *Funil | Follow-up | Lista | Perdidos | Base | Configurar*.
+- [ ] **Ver como:** no Funil há **Por etapa | Follow-up | Lista**; cada botão abre a visão, a atual fica escura, e o menu lateral continua em *Funil*. Em Perdidos, Base e Configurar esses botões não aparecem.
+- [ ] **Selos:** deixe um lead com retorno atrasado: o número aparece no *Funil* (menu lateral) e no botão *Follow-up*.
+- [ ] **Base para conversão:** o nome aparece no menu, no título, no quadro Perdidos (última coluna), na ficha do lead e nos avisos (mande um lead para a Base e leia a mensagem). Em nenhum lugar sobrou "Base de não convertidos".
+- [ ] **Ficha do lead:** *← Voltar para o Funil*, e o menu fica em *Comercial > Funil*.
+- [ ] **Celular:** os três botões *Ver como* cabem na tela e a página não rola de lado.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1470,6 +1497,7 @@ Ideal: faça no celular e depois no computador.
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 > **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
+> **Atualização 20.1 (Comercial sem menu repetido):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **199 verificações no teste do menu (0 falhas)**, entre elas as novas (menu do Comercial com 4 itens, título de cada tela igual ao do menu, nenhuma barra de abas, botões *Ver como* só no Funil e cada um marcando a visão certa, ficha do lead em *Comercial > Funil*, cabeçalho do celular, 390 px sem rolagem lateral, sem o texto "Base de não convertidos" nas telas), **mais a repetição dos testes anteriores** (Atualização 18: 99 + 13 + 7; Atualização 19: 103 + 118; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Dois testes antigos foram atualizados porque o selo e as abas do CRM mudaram para o menu lateral. Não tem SQL.
 > **Atualização 20 (menu em módulos):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **160 verificações novas, 0 falhas** (7 módulos, 26 endereços abrindo o módulo e a tela certos, fichas de paciente em *Pacientes*, todas as 15 telas alcançáveis pelo menu, números somados com o módulo fechado e por tela com ele aberto, setas alinhadas, abrir um módulo fecha o outro, celular de 390 px, App ligado e desligado, console limpo), **mais a repetição dos testes das Atualizações 19 e 18** (menu antigo trocado no teste: 103 + 118 + 120 verificações, 0 falhas; a única falha esperada continua sendo `importar/problemas.csv` sem erros para baixar). Não tem SQL, então não há import no MariaDB para conferir.
 > **Atualização 18 (Perdidos e Base):** testada no **Chrome de verdade** (arrastar e soltar, janelinhas, teclado Esc e celular de 390 px) sobre uma cópia do banco em SQLite: **120 verificações, 0 falhas**: perder pela janelinha (cancelar, sem motivo, pelo seletor, lead "Não contatar"), o prazo de **15 dias depois do último contato feito** nos 5 passos até a Base, "Consegui falar / Não consegui" com observação e temperatura gravadas na linha do tempo, arrastar só para a coluna seguinte, atrasado e hoje com os selos conferidos contra o banco, Base (filtros, "Não contatar" de fora), **Voltou a conversar** (Em Conversa, hoje, Recuperados), mandar para a Base e voltar, Follow-up só com leads em aberto, dados do modelo antigo, prazos da Configuração, proteções (CSRF, contato fora de hora, perder duas vezes) e console sem avisos de CSP; mais a abertura de **43 telas do painel** sem erro de PHP. O SQL 18 foi rodado **duas vezes** numa cópia (SQLite, para confirmar que pode importar de novo sem estragar nada). **O import real no MySQL/MariaDB do XAMPP não pôde ser feito aqui**: se o phpMyAdmin mostrar algum erro ao importar o `atualizacao_18_perdidos.sql`, mande um print.
 > **Atualização 17 (estilos e modo escuro):** além da bateria, uma conferência no Chrome tirou **79 prints de todas as telas antes e depois** de tirar os `style=""` (só mudaram pixels por causa do relógio e de 1 px na barra de planos), testou a chave Automático/Claro/Escuro (memória, troca ao vivo, painel claro com celular escuro) e mediu o contraste de **todo texto** do app do paciente nos dois temas (0 abaixo do mínimo). O navegador **barra** de verdade um `style=""` injetado, e o aviso (toast) feito por JavaScript continua funcionando.

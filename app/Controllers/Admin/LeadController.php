@@ -38,7 +38,7 @@ final class LeadController
             $res = Leads::listing($f, $perPage, ($page - 1) * $perPage);
         }
         View::render('admin/crm/index', [
-            'title' => 'CRM',
+            'title' => 'Funil · Lista',
             'list' => $res['rows'], 'total' => $res['total'], 'f' => $f, 'perPage' => $perPage, 'page' => $page, 'pages' => $pages,
             'offset' => ($page - 1) * $perPage,
             'counts' => Leads::counts(),
@@ -63,7 +63,7 @@ final class LeadController
         ];
         $b = Leads::board($f);
         View::render('admin/crm/board', [
-            'title' => 'CRM · Funil',
+            'title' => 'Funil',
             'wide' => true, // o Funil usa a largura toda da tela (o conteúdo do painel normalmente tem limite)
             'columns' => $b['columns'], 'total' => $b['total'], 'f' => $f, 'won' => $b['won'], 'lost' => $b['lost'],
             'counts' => Leads::counts(),
@@ -86,7 +86,7 @@ final class LeadController
         ];
         $b = Leads::followBoard($f);
         View::render('admin/crm/followup', [
-            'title' => 'CRM · Follow-up',
+            'title' => 'Funil · Follow-up',
             'wide' => true,
             'columns' => $b['columns'], 'total' => $b['total'], 'f' => $f,
             'chipCounts' => Leads::followChipCounts($f),
@@ -572,7 +572,7 @@ final class LeadController
     public function config(): void
     {
         View::render('admin/crm/config', [
-            'title' => 'CRM · Configurar', 'sources' => Leads::allSources(), 'stages' => Leads::allStages(),
+            'title' => 'Configurar', 'sources' => Leads::allSources(), 'stages' => Leads::allStages(),
             'reasons' => Leads::allLostReasons(), 'recDays' => Leads::recoveryDays(),
             'minDays' => Leads::MIN_RECOVERY_DAYS, 'chaseMax' => Leads::chaseMax(),
             'homeView' => Leads::homeView(),
@@ -712,7 +712,7 @@ final class LeadController
         redirect('/admin/crm/configurar');
     }
 
-    /** Tela que abre quando se clica em "CRM" no menu: Funil (padrão), Follow-up ou Lista. É só uma preferência de abertura; todas continuam nas abas. */
+    /** Tela que abre quando se clica em "Funil" no menu (Comercial): por etapa (padrão), Follow-up ou Lista. É só uma preferência de abertura; as três continuam no botão "Ver como". */
     public function saveView(): void
     {
         $v = input('view');
@@ -720,15 +720,15 @@ final class LeadController
             $this->fail(['Escolha Funil, Follow-up ou Lista.'], '/admin/crm/configurar');
         }
         Settings::set('crm_default_view', $v);
-        $names = ['list' => 'a Lista', 'follow' => 'o Follow-up', 'board' => 'o Funil'];
+        $names = ['list' => 'a Lista', 'follow' => 'o Follow-up', 'board' => 'o Funil por etapa'];
         Audit::log((int) Auth::id(), 'lead_view', 'setting', null, ucfirst(substr($names[$v], 2)));
-        flash('ok', 'Pronto: o item "CRM" do menu agora abre ' . $names[$v] . '.');
+        flash('ok', 'Pronto: o item "Funil" do menu agora abre ' . $names[$v] . '.');
         redirect('/admin/crm/configurar');
     }
 
     /**
      * Quadro Perdidos (Atualização 18): de 1 a 5 prazos em dias (de 15 a 365). Cada prazo é uma coluna; o contato seguinte vence na diferença
-     * entre este prazo e o anterior, contada do último contato feito. Depois do último, o lead vai para a Base de não convertidos.
+     * entre este prazo e o anterior, contada do último contato feito. Depois do último, o lead vai para a Base para conversão.
      */
     public function saveCadence(): void
     {
@@ -748,8 +748,8 @@ final class LeadController
             $this->fail(['Perdidos: informe de 1 a 5 prazos (ex.: 15, 30, 45, 60, 75).'], '/admin/crm/configurar');
         }
         Settings::set('lead_recovery_days', implode(',', $days));
-        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois a Base');
-        flash('ok', 'Perdidos salvo: contatos aos ' . implode(', ', $days) . ' dias; depois disso o lead vai para a Base de não convertidos. Vale para os próximos contatos; os já agendados continuam nas datas marcadas.');
+        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois a Base para conversão');
+        flash('ok', 'Perdidos salvo: contatos aos ' . implode(', ', $days) . ' dias; depois disso o lead vai para a Base para conversão. Vale para os próximos contatos; os já agendados continuam nas datas marcadas.');
         redirect('/admin/crm/configurar');
     }
 

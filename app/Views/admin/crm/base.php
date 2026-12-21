@@ -2,7 +2,7 @@
 use App\Services\Leads;
 
 /**
- * Base de não convertidos (Atualização 18): leads que Perderam e já terminaram os contatos do quadro Perdidos (ou foram mandados para lá).
+ * Base para conversão (Atualização 18): leads que Perderam e já terminaram os contatos do quadro Perdidos (ou foram mandados para lá).
  * É uma lista guardada para campanhas futuras. "Não contatar" fica numa aba à parte e fora da base de campanha.
  */
 $cur = $f + ['pp' => $perPage];
@@ -22,18 +22,17 @@ $backHere = current_path();
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>CRM</h2>
+        <h2>Base para conversão</h2>
         <p class="muted small u-m-4-0-0">Quem Perdeu e já passou por todos os contatos do quadro Perdidos fica guardado aqui, para campanhas futuras. Quem pediu para não ser contatado (Não contatar) fica fora da base de campanha.</p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/perdidos')) ?>"><?= icon('refresh', 18) ?> Voltar ao quadro Perdidos</a>
 </div>
-<?php partial('crm-tabs', ['active' => 'base']); ?>
 
 <div class="pcards lcards" role="list" aria-label="Indicadores da base">
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/base')) ?>">
         <span class="pic"><?= icon('users', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['base'] ?></span>
-        <span class="plbl">Na Base de não convertidos</span>
+        <span class="plbl">Na Base para conversão</span>
         <span class="trend flat">prontos para uma campanha futura</span>
     </a>
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/perdidos')) ?>">
@@ -78,7 +77,7 @@ $backHere = current_path();
 </form>
 
 <div class="chips quick" role="group" aria-label="Atalhos">
-    <a class="chip" href="<?= e($link(['f' => '', 'pg' => ''])) ?>"<?= !$dnc ? ' aria-current="true"' : '' ?>>Na Base <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => '', 'pg' => ''])) ?>"<?= !$dnc ? ' aria-current="true"' : '' ?>>Na base <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
     <a class="chip" href="<?= e($link(['f' => 'dnc', 'pg' => ''])) ?>"<?= $dnc ? ' aria-current="true"' : '' ?> title="Perderam e pediram para não ser contatados: ficam fora da base de campanha">Não contatar <span class="chip-n">(<?= (int) $counts['dnc'] ?>)</span></a>
     <?php if ($hasFilters): ?><a class="chip chip-clear" href="<?= e(url('/admin/crm/base' . ($dnc ? '?f=dnc' : ''))) ?>">Limpar filtros</a><?php endif; ?>
 </div>
@@ -87,7 +86,7 @@ $backHere = current_path();
     <div class="empty">
         <?php if ($hasFilters): ?><strong>Nenhum lead encontrado</strong>Ajuste a busca ou os filtros.
         <?php elseif ($dnc): ?><strong>Ninguém por aqui</strong>Nenhum lead perdido está como "Não contatar".
-        <?php else: ?><strong>A Base ainda está vazia</strong>Os leads chegam aqui depois do último contato do quadro Perdidos (<?= e(implode(', ', Leads::recoveryDays())) ?> dias) ou quando você os manda para a Base.<?php endif; ?>
+        <?php else: ?><strong>A Base para conversão ainda está vazia</strong>Os leads chegam aqui depois do último contato do quadro Perdidos (<?= e(implode(', ', Leads::recoveryDays())) ?> dias) ou quando você os manda para a Base para conversão.<?php endif; ?>
     </div>
 <?php else: ?>
 <div class="ptable ltable rtable">
@@ -115,7 +114,7 @@ $backHere = current_path();
                     <td class="r c-act">
                         <div class="row-actions">
                             <a class="ra" href="<?= e(url('/admin/crm/' . $id)) ?>" title="Abrir o lead" aria-label="Abrir <?= e($r['name']) ?>"><?= icon('eye', 18) ?></a>
-                            <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reabrir')) ?>" data-confirm="<?= e(first_name($r['name']) . ' voltou a conversar? O lead sai da Base e volta para o funil, com retorno para hoje.') ?>">
+                            <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reabrir')) ?>" data-confirm="<?= e(first_name($r['name']) . ' voltou a conversar? O lead sai da Base para conversão e volta para o funil, com retorno para hoje.') ?>">
                                 <?= csrf_field() ?><input type="hidden" name="talking" value="1"><input type="hidden" name="back" value="<?= e($backHere) ?>">
                                 <button class="ra" type="submit" title="Voltou a conversar: reabrir no funil" aria-label="Voltou a conversar: <?= e($r['name']) ?>"><?= icon('chat', 18) ?></button>
                             </form>

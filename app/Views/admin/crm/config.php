@@ -1,10 +1,9 @@
 <div class="page-head ppage-head">
     <div>
-        <h2>CRM</h2>
+        <h2>Configurar</h2>
         <p class="muted small u-m-4-0-0">As listas que aparecem nos leads. Nada é apagado: desative para esconder.</p>
     </div>
 </div>
-<?php partial('crm-tabs', ['active' => 'config']); ?>
 
 <div class="cfg-cols">
 <section class="panel">
@@ -76,7 +75,7 @@
 
 <section class="panel">
     <h3>Perdidos: prazos dos contatos</h3>
-    <p class="muted small u-mt-n6">Quem Perdeu entra no quadro Perdidos, com uma coluna para cada prazo. Escreva os dias (de 1 a 5 prazos, separados por vírgula; o primeiro só a partir de <?= (int) $minDays ?> dias). O 1º contato é esses dias depois da perda; cada contato registrado marca o seguinte, contando do dia em que ele foi feito. Depois do último prazo, o lead vai para a Base de não convertidos. "Não contatar" na ficha tira o lead do quadro.</p>
+    <p class="muted small u-mt-n6">Quem Perdeu entra no quadro Perdidos, com uma coluna para cada prazo. Escreva os dias (de 1 a 5 prazos, separados por vírgula; o primeiro só a partir de <?= (int) $minDays ?> dias). O 1º contato é esses dias depois da perda; cada contato registrado marca o seguinte, contando do dia em que ele foi feito. Depois do último prazo, o lead vai para a Base para conversão. "Não contatar" na ficha tira o lead do quadro.</p>
     <form class="cfg-row cfg-add" method="post" action="<?= e(url('/admin/crm/reativacao/cadencia')) ?>">
         <?= csrf_field() ?>
         <label class="sr-only" for="cad_days">Dias depois da perda</label>
@@ -84,7 +83,7 @@
         <span class="small muted">dias</span>
         <button class="btn btn-sm" type="submit">Salvar prazos</button>
     </form>
-    <p class="hint">Hoje: contatos aos <?= e(implode(', ', $recDays)) ?> dias; depois, a Base de não convertidos. A mudança vale para os próximos contatos; os já agendados continuam nas datas marcadas.</p>
+    <p class="hint">Hoje: contatos aos <?= e(implode(', ', $recDays)) ?> dias; depois, a Base para conversão. A mudança vale para os próximos contatos; os já agendados continuam nas datas marcadas.</p>
 </section>
 
 <section class="panel">
@@ -99,8 +98,8 @@
 </section>
 
 <section class="panel">
-    <h3>Tela inicial do CRM</h3>
-    <p class="muted small u-mt-n6">Qual tela abre quando você clica em "CRM" no menu. Todas continuam nas abas: o Funil (por etapa), o Follow-up (por prazo do retorno) e a Lista mostram os mesmos leads, só de jeitos diferentes.</p>
+    <h3>Tela inicial do Funil</h3>
+    <p class="muted small u-mt-n6">Qual tela abre quando você clica em "Funil" no menu (Comercial). As três continuam no botão "Ver como": por etapa, Follow-up (por prazo do retorno) e Lista mostram os mesmos leads, só de jeitos diferentes.</p>
     <form method="post" action="<?= e(url('/admin/crm/tela-inicial')) ?>">
         <?= csrf_field() ?>
         <?php foreach (\App\Services\Leads::HOME_VIEWS as $k => $label): ?>

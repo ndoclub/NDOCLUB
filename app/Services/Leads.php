@@ -52,7 +52,7 @@ final class Leads
 
     /**
      * Perdidos (Atualização 18): cadência padrão (dias; o 1º é depois da perda, os seguintes depois do contato anterior) e o mínimo permitido.
-     * Depois do último prazo o lead vai para a Base de não convertidos e o follow-up termina.
+     * Depois do último prazo o lead vai para a Base para conversão e o follow-up termina.
      */
     public const RECOVERY_DEFAULT = '15,30,45,60,75';
     public const MIN_RECOVERY_DAYS = 15;
@@ -394,7 +394,7 @@ final class Leads
         });
     }
 
-    // ------------------------------------------------------------------ perdidos: quadro Perdidos e Base de não convertidos (Atualização 18)
+    // ------------------------------------------------------------------ perdidos: quadro Perdidos e Base para conversão (Atualização 18)
     //
     // Lead perdido (status = 'lost', "Perdeu") sai das oportunidades abertas e vai para o quadro PERDIDOS: colunas de 15, 30, 45, 60 e 75 dias
     // (Configurar). O 1º contato é marcado para 15 dias depois da perda; cada contato registrado marca o seguinte para 15 dias depois DELE
@@ -470,7 +470,7 @@ final class Leads
             return ['key' => 'dnc', 'label' => 'Não contatar'] + $base;
         }
         if (($lead['recovery_status'] ?? '') === 'done') {
-            return ['key' => 'done', 'label' => 'Na Base de não convertidos'] + $base;
+            return ['key' => 'done', 'label' => 'Na Base para conversão'] + $base;
         }
         if (!empty($lead['next_on'])) {
             return ($lead['next_on'] <= today()
@@ -543,12 +543,12 @@ final class Leads
             if (self::recoveryEligible($lead) && $status !== 'done') {
                 if ($decision === 'stop') {
                     $status = 'done';
-                    $summaryNext = 'Foi para a Base de não convertidos (decisão da equipe)';
+                    $summaryNext = 'Foi para a Base para conversão (decisão da equipe)';
                 } else {
                     $step++;
                     if ($step >= count($days)) {
                         $status = 'done';
-                        $summaryNext = 'Último contato da cadência: o lead foi para a Base de não convertidos';
+                        $summaryNext = 'Último contato da cadência: o lead foi para a Base para conversão';
                     } else {
                         $status = 'pending';
                         $nextOn = self::recoveryDue($lead, $step, $c['happened_at']);
@@ -591,7 +591,7 @@ final class Leads
         return ['next_on' => $fresh['next_on'], 'to_base' => ($fresh['recovery_status'] ?? '') === 'done', 'days' => $days[$idx], 'next_days' => $days[(int) $fresh['recovery_step']] ?? null];
     }
 
-    /** Manda o lead perdido para a Base de não convertidos sem registrar contato (para de aparecer no quadro). */
+    /** Manda o lead perdido para a Base para conversão sem registrar contato (para de aparecer no quadro). */
     public static function sendToBase(array $lead, int $by): bool
     {
         if (!self::recoveryEligible($lead) || ($lead['recovery_status'] ?? '') === 'done') {
@@ -600,7 +600,7 @@ final class Leads
         DB::tx(function () use ($lead, $by) {
             $id = (int) $lead['id'];
             DB::run("UPDATE leads SET recovery_status = 'done', next_on = NULL, next_type = NULL, next_responsible_id = NULL, updated_by = ?, updated_at = ? WHERE id = ?", [$by, now(), $id]);
-            self::addEvent($id, 'recovery', ['summary' => 'Foi para a Base de não convertidos (decisão da equipe)'], $by);
+            self::addEvent($id, 'recovery', ['summary' => 'Foi para a Base para conversão (decisão da equipe)'], $by);
         });
         return true;
     }
@@ -716,7 +716,7 @@ final class Leads
         return ['lostnew' => 'Perdidos há menos tempo', 'lost' => 'Perdidos há mais tempo', 'name' => 'Nome (A a Z)'];
     }
 
-    /** Uma página da Base de não convertidos (f = '' ) ou dos leads "Não contatar" que perderam (f = 'dnc'), com o total. */
+    /** Uma página da Base para conversão (f = '' ) ou dos leads "Não contatar" que perderam (f = 'dnc'), com o total. */
     public static function baseListing(array $f, int $limit, int $offset): array
     {
         $p = [];

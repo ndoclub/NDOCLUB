@@ -19,12 +19,12 @@ $backHere = current_path();
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>CRM</h2>
-        <p class="muted small u-m-4-0-0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou em Perdeu (escolha o motivo e pronto: ele vai para o quadro Perdidos). Para ver por prazo de retorno, use a aba Follow-up.</p>
+        <h2>Funil</h2>
+        <p class="muted small u-m-4-0-0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou em Perdeu (escolha o motivo e pronto: ele vai para o quadro Perdidos). Para ver por prazo de retorno, use o botão Follow-up (Ver como).</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>
-<?php partial('crm-tabs', ['active' => 'board']); ?>
+<?php partial('crm-views', ['active' => 'board']); ?>
 
 <form class="pfilters kb-filters" method="get" action="<?= e(url('/admin/crm/quadro')) ?>">
     <input type="hidden" name="f" value="<?= e($f['f']) ?>">
@@ -148,7 +148,7 @@ $backHere = current_path();
             <h3 id="khlost"><?= icon('flag', 16) ?> Perdeu</h3>
             <span class="kcol-n" data-count-wrap><span data-count><?= (int) $lost['total'] ?></span> <span data-unit><?= (int) $lost['total'] === 1 ? 'lead' : 'leads' ?></span></span>
         </header>
-        <p class="kcol-sum small">Segue no quadro Perdidos: contato aos <?= e(implode(', ', Leads::recoveryDays())) ?> dias e, depois, a Base de não convertidos.</p>
+        <p class="kcol-sum small">Segue no quadro Perdidos: contato aos <?= e(implode(', ', Leads::recoveryDays())) ?> dias e, depois, a Base para conversão.</p>
         <div class="kcol-body">
             <?php foreach ($lost['cards'] as $r): $id = (int) $r['id']; $rs = Leads::recoveryState($r); ?>
             <article class="kcard kcard-final" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">

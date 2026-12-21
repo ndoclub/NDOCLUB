@@ -16,9 +16,10 @@ $navModules = [
         ['/admin', 'Painel', $path === '/admin', 0],
     ]],
     ['Comercial', 'filter', [
-        [\App\Services\Leads::homeUrl(), 'Funil', $is('/admin/crm') && !$is('/admin/crm/perdidos') && !$is('/admin/crm/base'), (int) $crmAtt['due']],
+        [\App\Services\Leads::homeUrl(), 'Funil', $is('/admin/crm') && !$is('/admin/crm/perdidos') && !$is('/admin/crm/base') && !$is('/admin/crm/configurar'), (int) $crmAtt['due']],
         ['/admin/crm/perdidos', 'Perdidos', $is('/admin/crm/perdidos'), (int) $crmAtt['lost_due']],
-        ['/admin/crm/base', 'Base', $is('/admin/crm/base'), 0],
+        ['/admin/crm/base', 'Base para conversão', $is('/admin/crm/base'), 0],
+        ['/admin/crm/configurar', 'Configurar', $is('/admin/crm/configurar'), 0],
     ]],
     ['Pacientes', 'users', [
         ['/admin/pacientes', 'Lista de pacientes', $is('/admin/pacientes') || $is('/admin/importar'), 0],

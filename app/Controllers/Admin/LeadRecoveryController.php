@@ -46,7 +46,7 @@ final class LeadRecoveryController
         $f['f'] = in_array($f['f'], ['late', 'today'], true) ? $f['f'] : '';
         $b = Leads::lostBoard($f);
         View::render('admin/crm/perdidos', [
-            'title' => 'CRM · Perdidos',
+            'title' => 'Perdidos',
             'wide' => true,
             'columns' => $b['columns'], 'total' => $b['total'], 'base' => $b['base'], 'f' => $f,
             'counts' => Leads::lostCounts(),
@@ -55,7 +55,7 @@ final class LeadRecoveryController
         ], 'admin');
     }
 
-    /** Base de não convertidos (e, numa aba à parte, quem pediu para não ser contatado). */
+    /** Base para conversão (e, numa aba à parte, quem pediu para não ser contatado). */
     public function base(): void
     {
         $f = $this->filters();
@@ -70,7 +70,7 @@ final class LeadRecoveryController
             $res = Leads::baseListing($f, $perPage, ($page - 1) * $perPage);
         }
         View::render('admin/crm/base', [
-            'title' => 'CRM · Base de não convertidos',
+            'title' => 'Base para conversão',
             'list' => $res['rows'], 'total' => $res['total'], 'f' => $f, 'perPage' => $perPage, 'page' => $page, 'pages' => $pages,
             'offset' => ($page - 1) * $perPage,
             'counts' => Leads::lostCounts(),
@@ -140,7 +140,7 @@ final class LeadRecoveryController
 
     /**
      * Contato com um lead perdido (janelinha do quadro Perdidos): "Consegui falar" ou "Não consegui", observação e temperatura opcionais.
-     * O cartão passa para a coluna seguinte; depois do último contato o lead vai para a Base de não convertidos.
+     * O cartão passa para a coluna seguinte; depois do último contato o lead vai para a Base para conversão.
      */
     public function attempt(int $id): void
     {
@@ -155,7 +155,7 @@ final class LeadRecoveryController
             $fail('Este lead está como "Não contatar".');
         }
         if (($lead['recovery_status'] ?? '') === 'done') {
-            $fail('Este lead já está na Base de não convertidos. Para voltar a procurá-lo, use "Voltar para o quadro".');
+            $fail('Este lead já está na Base para conversão. Para voltar a procurá-lo, use "Voltar para o quadro".');
         }
         $spoke = $_POST['spoke'] ?? '';
         if ($spoke !== '1' && $spoke !== '0') {
@@ -170,22 +170,22 @@ final class LeadRecoveryController
         Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (contato dos ' . $r['days'] . ' dias)');
         $first = first_name($lead['name']);
         if ($r['to_base']) {
-            $this->done($ajax, $back, 'Contato registrado. Esse era o último (' . $r['days'] . ' dias): ' . $first . ' foi para a Base de não convertidos.');
+            $this->done($ajax, $back, 'Contato registrado. Esse era o último (' . $r['days'] . ' dias): ' . $first . ' foi para a Base para conversão.');
         }
         $this->done($ajax, $back, 'Contato registrado. ' . $first . ' foi para a coluna de ' . $r['next_days'] . ' dias, com o próximo contato em ' . fmt_date((string) $r['next_on']) . '.');
     }
 
-    /** Manda o lead perdido para a Base de não convertidos sem registrar contato. */
+    /** Manda o lead perdido para a Base para conversão sem registrar contato. */
     public function toBase(int $id): void
     {
         $ajax = is_ajax();
         $lead = $this->lead($id, $ajax);
         $back = $this->back($id);
         if (!Leads::sendToBase($lead, (int) Auth::id())) {
-            $this->done($ajax, $back, 'Só dá para mandar para a Base um lead perdido que está no quadro Perdidos.', 'err');
+            $this->done($ajax, $back, 'Só dá para mandar para a Base para conversão um lead perdido que está no quadro Perdidos.', 'err');
         }
         Audit::log((int) Auth::id(), 'lead_to_base', 'lead', $id, $lead['name']);
-        $this->done($ajax, $back, first_name($lead['name']) . ' foi para a Base de não convertidos.');
+        $this->done($ajax, $back, first_name($lead['name']) . ' foi para a Base para conversão.');
     }
 
     /** O lead perdido voltou a se interessar: volta para as oportunidades abertas ("Voltou a conversar" no cartão, ou "Reabrir lead" na ficha). */

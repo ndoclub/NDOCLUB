@@ -33,12 +33,12 @@ if (isset($dueChips[$f['f']])) {
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>CRM</h2>
+        <h2>Funil</h2>
         <p class="muted small u-m-4-0-0">Quem ainda não é paciente: de onde veio, em que etapa está e quando falar de novo.</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>
-<?php partial('crm-tabs', ['active' => 'leads']); ?>
+<?php partial('crm-views', ['active' => 'leads']); ?>
 
 <div class="pcards lcards" role="list" aria-label="Indicadores">
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm')) ?>">
