@@ -398,12 +398,14 @@ final class Leads
     //
     // Lead perdido (status = 'lost', "Perdeu") sai das oportunidades abertas e vai para o quadro PERDIDOS: colunas de 15, 30, 45, 60 e 75 dias
     // (Configurar). O 1º contato é marcado para 15 dias depois da perda; cada contato registrado marca o seguinte para 15 dias depois DELE
-    // (o intervalo é a diferença entre dois prazos da lista). Depois do último contato (75 dias) o lead vai para a BASE DE NÃO CONVERTIDOS
-    // (recovery_status = 'done'): uma lista guardada para campanhas futuras, e o follow-up termina. "Não contatar" fica fora de tudo.
+    // (o intervalo é a diferença entre dois prazos da lista). Depois do último contato (75 dias) os CONTATOS CONCLUEM (recovery_status = 'done')
+    // e o follow-up termina. "Não contatar" fica fora de tudo.
+    // BASE PARA CONVERSÃO (Atualização 21.1): é a lista para campanhas (desconto, promoção). TODO lead perdido, menos "Não contatar", entra nela
+    // no mesmo instante em que perde, esteja ainda no quadro Perdidos ou já com os contatos concluídos. Os pacientes inativos entram na 21.
     // Não existe mais a caixinha de autorização nem o follow-up que nunca termina (decisões de 20/12/2026).
-    // recovery_status: 'pending' (no quadro), 'done' (na Base: terminou a cadência ou foi mandado para lá), 'recovered' (voltou ao funil ou virou paciente).
+    // recovery_status: 'pending' (no quadro), 'done' (contatos concluídos: terminou a cadência ou a equipe encerrou), 'recovered' (voltou ao funil ou virou paciente).
 
-    /** Perdido no quadro: perdeu, pode ser contatado e ainda não foi para a Base. */
+    /** Perdido no quadro: perdeu, pode ser contatado e os contatos ainda não foram concluídos. */
     private const LOST_ACTIVE = "l.status = 'lost' AND l.do_not_contact = 0 AND (l.recovery_status IS NULL OR l.recovery_status <> 'done')";
 
     /** Dias da cadência (Configurar). Valores inválidos ou abaixo do mínimo são ignorados. */
@@ -470,7 +472,7 @@ final class Leads
             return ['key' => 'dnc', 'label' => 'Não contatar'] + $base;
         }
         if (($lead['recovery_status'] ?? '') === 'done') {
-            return ['key' => 'done', 'label' => 'Na Base para conversão'] + $base;
+            return ['key' => 'done', 'label' => 'Contatos concluídos'] + $base;
         }
         if (!empty($lead['next_on'])) {
             return ($lead['next_on'] <= today()
@@ -543,12 +545,12 @@ final class Leads
             if (self::recoveryEligible($lead) && $status !== 'done') {
                 if ($decision === 'stop') {
                     $status = 'done';
-                    $summaryNext = 'Foi para a Base para conversão (decisão da equipe)';
+                    $summaryNext = 'Contatos do quadro Perdidos encerrados (decisão da equipe); segue na Base para conversão';
                 } else {
                     $step++;
                     if ($step >= count($days)) {
                         $status = 'done';
-                        $summaryNext = 'Último contato da cadência: o lead foi para a Base para conversão';
+                        $summaryNext = 'Último contato do quadro Perdidos: contatos concluídos; segue na Base para conversão';
                     } else {
                         $status = 'pending';
                         $nextOn = self::recoveryDue($lead, $step, $c['happened_at']);
@@ -591,7 +593,7 @@ final class Leads
         return ['next_on' => $fresh['next_on'], 'to_base' => ($fresh['recovery_status'] ?? '') === 'done', 'days' => $days[$idx], 'next_days' => $days[(int) $fresh['recovery_step']] ?? null];
     }
 
-    /** Manda o lead perdido para a Base para conversão sem registrar contato (para de aparecer no quadro). */
+    /** Encerra os contatos do quadro Perdidos sem registrar contato (para de aparecer no quadro; continua na Base para conversão). */
     public static function sendToBase(array $lead, int $by): bool
     {
         if (!self::recoveryEligible($lead) || ($lead['recovery_status'] ?? '') === 'done') {
@@ -600,7 +602,7 @@ final class Leads
         DB::tx(function () use ($lead, $by) {
             $id = (int) $lead['id'];
             DB::run("UPDATE leads SET recovery_status = 'done', next_on = NULL, next_type = NULL, next_responsible_id = NULL, updated_by = ?, updated_at = ? WHERE id = ?", [$by, now(), $id]);
-            self::addEvent($id, 'recovery', ['summary' => 'Foi para a Base para conversão (decisão da equipe)'], $by);
+            self::addEvent($id, 'recovery', ['summary' => 'Contatos do quadro Perdidos encerrados (decisão da equipe); segue na Base para conversão'], $by);
         });
         return true;
     }
@@ -663,9 +665,9 @@ final class Leads
                     (SELECT e.notes FROM lead_events e WHERE e.lead_id = l.id AND e.kind = 'contact' ORDER BY e.happened_at DESC, e.id DESC LIMIT 1) AS last_note";
 
     /**
-     * Quadro Perdidos: uma coluna por prazo (15, 30, 45, 60, 75 dias), com os leads perdidos que ainda não foram para a Base.
+     * Quadro Perdidos: uma coluna por prazo (15, 30, 45, 60, 75 dias), com os leads perdidos que ainda têm contato a fazer.
      * Filtros: q (busca), reason, temp e f (late = contato atrasado, today = contato para hoje). Dentro da coluna: o contato mais urgente primeiro.
-     * 'base' = quantos já estão na Base (com os mesmos filtros de busca, motivo e temperatura).
+     * 'done' = quantos já têm os contatos concluídos (com os mesmos filtros de busca, motivo e temperatura).
      */
     public static function lostBoard(array $f): array
     {
@@ -707,20 +709,30 @@ final class Leads
         }
         $pb = [];
         $wb = array_merge(["l.status = 'lost' AND l.do_not_contact = 0 AND l.recovery_status = 'done'"], self::lostFilters($f, $pb));
-        $base = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . implode(' AND ', $wb), $pb);
-        return ['columns' => $out, 'total' => $all, 'base' => $base];
+        $done = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . implode(' AND ', $wb), $pb);
+        return ['columns' => $out, 'total' => $all, 'done' => $done];
     }
 
     public static function lostSorts(): array
     {
-        return ['lostnew' => 'Perdidos há menos tempo', 'lost' => 'Perdidos há mais tempo', 'name' => 'Nome (A a Z)'];
+        return ['lostnew' => 'Perda recente', 'lost' => 'Perda antiga', 'name' => 'Nome (A a Z)'];
     }
 
-    /** Uma página da Base para conversão (f = '' ) ou dos leads "Não contatar" que perderam (f = 'dnc'), com o total. */
+    /**
+     * Uma página da Base para conversão (f = ''): todo lead perdido que pode ser contatado, esteja ainda no quadro Perdidos ou com os contatos
+     * concluídos; ou dos leads "Não contatar" que perderam (f = 'dnc'). Filtro cad: 'board' (ainda no quadro) ou 'done' (contatos concluídos).
+     */
     public static function baseListing(array $f, int $limit, int $offset): array
     {
         $p = [];
-        $base = ($f['f'] ?? '') === 'dnc' ? "l.status = 'lost' AND l.do_not_contact = 1" : "l.status = 'lost' AND l.do_not_contact = 0 AND l.recovery_status = 'done'";
+        $base = ($f['f'] ?? '') === 'dnc' ? "l.status = 'lost' AND l.do_not_contact = 1" : "l.status = 'lost' AND l.do_not_contact = 0";
+        if (($f['f'] ?? '') !== 'dnc') {
+            if (($f['cad'] ?? '') === 'done') {
+                $base .= " AND l.recovery_status = 'done'";
+            } elseif (($f['cad'] ?? '') === 'board') {
+                $base .= " AND (l.recovery_status IS NULL OR l.recovery_status <> 'done')";
+            }
+        }
         $where = implode(' AND ', array_merge([$base], self::lostFilters($f, $p)));
         $order = match ($f['ord'] ?? 'lostnew') {
             'lost' => 'l.lost_at ASC, l.id ASC',
@@ -785,7 +797,10 @@ final class Leads
         return ['rows' => $rows, 'total' => $total];
     }
 
-    /** Números das telas Perdidos e Base: no quadro (board), atrasados, para hoje, leads na Base, "Não contatar" que perderam, pacientes inativos e quantos leads já voltaram ao funil. */
+    /**
+     * Números das telas Perdidos e Base: no quadro (board), atrasados, para hoje, leads na Base (todo perdido que pode ser contatado: base),
+     * quantos deles já têm os contatos concluídos (done), "Não contatar" que perderam, pacientes inativos e quantos leads já voltaram ao funil.
+     */
     public static function lostCounts(): array
     {
         $t = today();
@@ -796,7 +811,8 @@ final class Leads
         ) ?: [];
         return [
             'board' => (int) ($r['board'] ?? 0), 'late' => (int) ($r['late'] ?? 0), 'today' => (int) ($r['today'] ?? 0),
-            'base' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 0 AND recovery_status = 'done'"),
+            'base' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 0"),
+            'done' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 0 AND recovery_status = 'done'"),
             'dnc' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 1"),
             'inactive' => (int) DB::val("SELECT COUNT(*) FROM users WHERE role = 'patient' AND status = 'inactive'"),
             'recovered' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status <> 'lost' AND recovery_status = 'recovered'"),

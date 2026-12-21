@@ -712,7 +712,7 @@ final class LeadController
         redirect('/admin/crm/configurar');
     }
 
-    /** Tela que abre quando se clica em "Funil" no menu (Comercial): por etapa (padrão), Follow-up ou Lista. É só uma preferência de abertura; as três continuam no botão "Ver como". */
+    /** Tela que abre quando se clica em "Funil" no menu (CRM): por etapa (padrão), Follow-up ou Lista. É só uma preferência de abertura; as três continuam no botão "Ver como". */
     public function saveView(): void
     {
         $v = input('view');
@@ -728,7 +728,7 @@ final class LeadController
 
     /**
      * Quadro Perdidos (Atualização 18): de 1 a 5 prazos em dias (de 15 a 365). Cada prazo é uma coluna; o contato seguinte vence na diferença
-     * entre este prazo e o anterior, contada do último contato feito. Depois do último, o lead vai para a Base para conversão.
+     * entre este prazo e o anterior, contada do último contato feito. Depois do último, os contatos terminam (o lead segue na Base para conversão).
      */
     public function saveCadence(): void
     {
@@ -748,8 +748,8 @@ final class LeadController
             $this->fail(['Perdidos: informe de 1 a 5 prazos (ex.: 15, 30, 45, 60, 75).'], '/admin/crm/configurar');
         }
         Settings::set('lead_recovery_days', implode(',', $days));
-        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois a Base para conversão');
-        flash('ok', 'Perdidos salvo: contatos aos ' . implode(', ', $days) . ' dias; depois disso o lead vai para a Base para conversão. Vale para os próximos contatos; os já agendados continuam nas datas marcadas.');
+        Audit::log((int) Auth::id(), 'lead_cadence', 'setting', null, implode(', ', $days) . ' dias, depois os contatos terminam');
+        flash('ok', 'Perdidos salvo: contatos aos ' . implode(', ', $days) . ' dias; depois disso os contatos terminam e o lead segue na Base para conversão. Vale para os próximos contatos; os já agendados continuam nas datas marcadas.');
         redirect('/admin/crm/configurar');
     }
 

@@ -2,8 +2,8 @@
 use App\Services\Leads;
 
 /**
- * Base para conversão (Atualização 18; pacientes inativos na Atualização 21): lista guardada para campanhas futuras com
- *  - leads que Perderam e já terminaram os contatos do quadro Perdidos (ou foram mandados para lá);
+ * Base para conversão (Atualização 18; pacientes inativos na 21; todo lead perdido na 21.1): lista para campanhas (desconto, promoção) com
+ *  - todos os leads que Perderam, desde o momento da perda (ainda no quadro Perdidos ou com os contatos concluídos);
  *  - pacientes Inativos (entram e saem sozinhos, conforme o status da conta);
  *  - "Não contatar" numa aba à parte, fora da base de campanha.
  */
@@ -15,7 +15,8 @@ $link = function (array $over = []) use ($cur, $defaults) {
 };
 $dnc = $f['f'] === 'dnc';
 $pac = $f['f'] === 'pac';
-$hasFilters = $f['q'] !== '' || $f['reason'] !== '' || (!$pac && $f['temp'] !== '');
+$hasFilters = $f['q'] !== '' || $f['reason'] !== '' || (!$pac && !$dnc && $f['cad'] !== '') || (!$pac && $f['temp'] !== '');
+$cadLabels = ['' => 'Quadro Perdidos', 'board' => 'Ainda no quadro', 'done' => 'Contatos concluídos'];
 $from = $total > 0 ? $offset + 1 : 0;
 $to = min($total, $offset + $perPage);
 $pageLink = fn(int $n) => $link(['pg' => $n]);
@@ -26,7 +27,7 @@ $backHere = current_path();
 <div class="page-head ppage-head">
     <div>
         <h2>Base para conversão</h2>
-        <p class="muted small u-m-4-0-0">Aqui ficam guardados, para campanhas futuras, os <strong>leads</strong> que Perderam e já passaram por todos os contatos do quadro Perdidos e os <strong>pacientes inativos</strong> (quem saiu e não renovou). O paciente entra sozinho quando fica Inativo e sai quando volta a ser ativo. Quem pediu para não ser contatado (Não contatar) fica fora da base de campanha.</p>
+        <p class="muted small u-m-4-0-0">Lista para campanhas (desconto, promoção): todo <strong>lead</strong> que Perdeu entra aqui na hora, mesmo enquanto ainda recebe os contatos do quadro Perdidos, e todo <strong>paciente inativo</strong> (quem saiu e não renovou) entra sozinho e sai quando volta a ser ativo. Quem pediu para não ser contatado (Não contatar) fica fora.</p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/perdidos')) ?>"><?= icon('refresh', 18) ?> Voltar ao quadro Perdidos</a>
 </div>
@@ -36,7 +37,7 @@ $backHere = current_path();
         <span class="pic"><?= icon('users', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['base'] ?></span>
         <span class="plbl">Leads não convertidos</span>
-        <span class="trend flat">prontos para uma campanha futura</span>
+        <span class="trend flat"><?= (int) $counts['done'] ?> com os contatos concluídos</span>
     </a>
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/base?f=pac')) ?>">
         <span class="pic"><?= icon('user', 22) ?></span>
@@ -48,7 +49,7 @@ $backHere = current_path();
         <span class="pic"><?= icon('clock', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['board'] ?></span>
         <span class="plbl">Ainda no quadro Perdidos</span>
-        <span class="trend flat">com contato a fazer</span>
+        <span class="trend flat">com contato a fazer (já estão na Base)</span>
     </a>
     <div class="pcard" role="listitem" title="Leads que já foram perdidos e hoje estão em aberto ou viraram paciente">
         <span class="pic"><?= icon('trophy', 22) ?></span>
@@ -78,6 +79,12 @@ $backHere = current_path();
             <option value="">Motivo da perda</option>
             <?php foreach ($reasons as $rs): ?><option value="<?= (int) $rs['id'] ?>"<?= $f['reason'] === (string) $rs['id'] ? ' selected' : '' ?>><?= e($rs['name']) ?><?= $rs['active'] ? '' : ' (desativado)' ?></option><?php endforeach; ?>
         </select>
+        <?php if (!$dnc): ?>
+        <label class="sr-only" for="cad">Quadro Perdidos</label>
+        <select id="cad" name="cad" data-autosubmit>
+            <?php foreach ($cadLabels as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['cad'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+        </select>
+        <?php endif; ?>
         <?php else: ?>
         <label class="sr-only" for="reason">Motivo da saída</label>
         <select id="reason" name="reason" data-autosubmit>
@@ -94,9 +101,9 @@ $backHere = current_path();
 </form>
 
 <div class="chips quick quick-wrap" role="group" aria-label="Atalhos">
-    <a class="chip" href="<?= e($link(['f' => '', 'pg' => '', 'reason' => '', 'temp' => ''])) ?>"<?= (!$dnc && !$pac) ? ' aria-current="true"' : '' ?> title="Leads que perderam e já passaram por todos os contatos do quadro Perdidos">Leads não convertidos <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
-    <a class="chip" href="<?= e($link(['f' => 'pac', 'pg' => '', 'reason' => '', 'temp' => ''])) ?>"<?= $pac ? ' aria-current="true"' : '' ?> title="Pacientes com a conta inativa (saíram e não renovaram). Entram aqui sozinhos">Pacientes inativos <span class="chip-n">(<?= (int) $counts['inactive'] ?>)</span></a>
-    <a class="chip" href="<?= e($link(['f' => 'dnc', 'pg' => '', 'reason' => '', 'temp' => ''])) ?>"<?= $dnc ? ' aria-current="true"' : '' ?> title="Perderam e pediram para não ser contatados: ficam fora da base de campanha">Não contatar <span class="chip-n">(<?= (int) $counts['dnc'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => '', 'pg' => '', 'reason' => '', 'temp' => '', 'cad' => ''])) ?>"<?= (!$dnc && !$pac) ? ' aria-current="true"' : '' ?> title="Todo lead que perdeu, desde a hora da perda (mesmo os que ainda recebem contatos do quadro Perdidos)">Leads não convertidos <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => 'pac', 'pg' => '', 'reason' => '', 'temp' => '', 'cad' => ''])) ?>"<?= $pac ? ' aria-current="true"' : '' ?> title="Pacientes com a conta inativa (saíram e não renovaram). Entram aqui sozinhos">Pacientes inativos <span class="chip-n">(<?= (int) $counts['inactive'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => 'dnc', 'pg' => '', 'reason' => '', 'temp' => '', 'cad' => ''])) ?>"<?= $dnc ? ' aria-current="true"' : '' ?> title="Perderam e pediram para não ser contatados: ficam fora da base de campanha">Não contatar <span class="chip-n">(<?= (int) $counts['dnc'] ?>)</span></a>
     <?php if ($hasFilters): ?><a class="chip chip-clear" href="<?= e(url('/admin/crm/base' . ($dnc ? '?f=dnc' : ($pac ? '?f=pac' : '')))) ?>">Limpar filtros</a><?php endif; ?>
 </div>
 
@@ -105,7 +112,7 @@ $backHere = current_path();
         <?php if ($hasFilters): ?><strong><?= $pac ? 'Nenhum paciente encontrado' : 'Nenhum lead encontrado' ?></strong>Ajuste a busca ou os filtros.
         <?php elseif ($pac): ?><strong>Nenhum paciente inativo</strong>Quando um paciente for inativado (ou a conta for desativada), ele aparece aqui sozinho.
         <?php elseif ($dnc): ?><strong>Ninguém por aqui</strong>Nenhum lead perdido está como "Não contatar".
-        <?php else: ?><strong>A Base para conversão ainda está vazia</strong>Os leads chegam aqui depois do último contato do quadro Perdidos (<?= e(implode(', ', Leads::recoveryDays())) ?> dias) ou quando você os manda para a Base para conversão.<?php endif; ?>
+        <?php else: ?><strong>Nenhum lead perdido ainda</strong>Todo lead que você marcar como perdido aparece aqui na hora, e segue recebendo os contatos do quadro Perdidos (<?= e(implode(', ', Leads::recoveryDays())) ?> dias).<?php endif; ?>
     </div>
 <?php elseif ($pac): ?>
 <div class="ptable ltable rtable">
@@ -149,10 +156,10 @@ $backHere = current_path();
 <?php else: ?>
 <div class="ptable ltable rtable">
     <div class="tbl-wrap">
-        <table class="tbl tbl-patients tbl-leads tbl-recovery tbl-base">
-            <colgroup><col class="r-who"><col class="r-why"><col class="r-lost"><col class="r-state"><col class="r-next"><col class="l-act"></colgroup>
+        <table class="tbl tbl-patients tbl-leads tbl-recovery tbl-base tbl-base-lead">
+            <colgroup><col class="r-who"><col class="r-why"><col class="r-lost"><col class="r-state"><col class="r-quad"><col class="r-next"><col class="l-act"></colgroup>
             <thead><tr>
-                <th>Lead</th><th>Motivo da perda</th><th>Perdeu em</th><th>Temperatura</th><th>Último contato</th><th class="r">Ações</th>
+                <th>Lead</th><th>Motivo da perda</th><th>Perdeu em</th><th>Temperatura</th><th>Quadro Perdidos</th><th>Último contato</th><th class="r">Ações</th>
             </tr></thead>
             <tbody>
             <?php foreach ($list as $r): $id = (int) $r['id'];
@@ -165,6 +172,11 @@ $backHere = current_path();
                     <td data-label="Motivo da perda"><?= $r['reason_name'] ? e($r['reason_name']) : '<span class="muted">-</span>' ?><?php if ($r['lost_note']): ?><br><span class="small muted" title="<?= e($r['lost_note']) ?>"><?= e(mb_strimwidth((string) $r['lost_note'], 0, 40, '…')) ?></span><?php endif; ?></td>
                     <td data-label="Perdeu em"><?= e(fmt_date($r['lost_at'])) ?><br><span class="small muted"><?= e(Leads::agoText($r['lost_at'])) ?></span></td>
                     <td data-label="Temperatura"><span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span></td>
+                    <td data-label="Quadro Perdidos"><?php $rs = Leads::recoveryState($r);
+                        if ($rs['key'] === 'done'): ?><span class="small"><strong>Contatos concluídos</strong></span>
+                        <?php elseif ($rs['key'] === 'dnc'): ?><span class="small muted">Fora do quadro</span>
+                        <?php elseif ($rs['key'] === 'unscheduled'): ?><span class="small muted">Sem contato programado</span>
+                        <?php else: $late = !empty($r['next_on']) && $r['next_on'] < today(); ?><span class="small<?= $late ? ' is-late' : '' ?>"><strong><?= (int) $rs['attempt'] ?>º contato</strong> · <?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span><?= $late ? '<br><span class="small muted">atrasado</span>' : ($rs['key'] === 'ready' ? '<br><span class="small muted">para hoje</span>' : '') ?><?php endif; ?></td>
                     <td data-label="Último contato" class="c-fu"><?php if ($r['last_result']): ?>
                             <span class="small<?= $r['last_result'] === 'talked' ? ' is-talked' : '' ?>"><strong><?= $r['last_result'] === 'talked' ? 'Consegui falar' : 'Não consegui falar' ?></strong></span><?php if ($r['last_contact_at']): ?><span class="small muted"> · <?= e(substr(fmt_date($r['last_contact_at']), 0, 5)) ?></span><?php endif; ?>
                             <?php if ($r['last_note']): ?><br><span class="small muted" title="<?= e($r['last_note']) ?>"><?= e(mb_strimwidth((string) $r['last_note'], 0, 50, '…')) ?></span><?php endif; ?>
@@ -176,10 +188,10 @@ $backHere = current_path();
                                 <?= csrf_field() ?><input type="hidden" name="talking" value="1"><input type="hidden" name="back" value="<?= e($backHere) ?>">
                                 <button class="ra" type="submit" title="Voltou a conversar: reabrir no funil" aria-label="Voltou a conversar: <?= e($r['name']) ?>"><?= icon('chat', 18) ?></button>
                             </form>
-                            <?php if (!$dnc): ?>
+                            <?php if (!$dnc && $rs['key'] === 'done'): ?>
                             <form class="u-d-inline" method="post" action="<?= e(url('/admin/crm/' . $id . '/reativar')) ?>" data-confirm="<?= e('Colocar ' . first_name($r['name']) . ' de volta no quadro Perdidos? A contagem recomeça: 1º contato em ' . Leads::recoveryDays()[0] . ' dias.') ?>">
                                 <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($backHere) ?>">
-                                <button class="ra" type="submit" title="Voltar para o quadro Perdidos" aria-label="Voltar para o quadro Perdidos: <?= e($r['name']) ?>"><?= icon('refresh', 18) ?></button>
+                                <button class="ra" type="submit" title="Recomeçar os contatos (voltar para o quadro Perdidos)" aria-label="Recomeçar os contatos: <?= e($r['name']) ?>"><?= icon('refresh', 18) ?></button>
                             </form>
                             <?php endif; ?>
                         </div>

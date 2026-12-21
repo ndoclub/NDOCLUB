@@ -289,7 +289,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 - **Cada botão volta para a aba onde você estava** (por exemplo, ao registrar um pagamento você continua em Plano e financeiro; ao lançar pontos, em App do paciente). A mensagem de boas-vindas (senha provisória) continua aparecendo no alto da ficha, em qualquer aba, e só uma vez.
 - **Etiqueta "Sem acesso ao app"** (paciente importado) agora é um link que leva direto à aba App do paciente, onde fica o botão de liberar.
 - **Menu lateral em grupos:** **Dia a dia** (Painel, Pacientes, Aniversários, Financeiro) · **Cadastros** (Planos, Responsáveis, Modalidades) · **App do paciente** (Treinos, Ranking, Loja, Resgates, Regras de pontos, Moderação, Ver o feed) · **Sistema** (Configurações, Auditoria). O item da tela em que você está continua destacado, também no celular (☰).
-> **Atualização 20:** o menu agora é em **7 módulos** (Painel, Comercial, Pacientes, Acompanhamento, Financeiro, Cadastros e Sistema); veja a tabela na seção *Atualização 20*.
+> **Atualização 20:** o menu agora é em **7 módulos** (Painel, CRM, Pacientes, Acompanhamento, Financeiro, Cadastros e Sistema); veja a tabela na seção *Atualização 20*.
 - **Celular:** as abas da ficha rolam para o lado quando não cabem; as abas Plano e Acompanhamento não ficam mais largas que a tela; o menu ficou mais compacto para caber sem rolar.
 - **Privacidade e regras:** nada mudou. Só o admin vê a ficha; o paciente continua sem ver valores, CPF, endereço, sexo, nascimento nem nada do financeiro.
 - **Próximo passo:** a Atualização 09 (**CRM**) entra no grupo **Dia a dia** do menu.
@@ -482,7 +482,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 
 **Vencido, Inativo e Desativado: três coisas diferentes**
 - **Vencido** = o plano venceu e ninguém decidiu. É calculado sozinho e aparece em *Pacientes* (cartão *Renovação próxima* > *Vencidos, sem decisão*, ou *Filtros > Vencimento > Vencidos*). **Não vira inativo sozinho.**
-- **Inativo** = o time decidiu que o paciente saiu e registrou o **motivo** (*Preço, Falta de tempo, Outro profissional, Esfriou, Pausa, Outro*). Ele vai para a **Base para conversão** (Comercial > **Base para conversão** > Pacientes inativos). **Inativar bloqueia o acesso ao app** (a conta fica inativa). *Pausa* marca o **recontato** para daqui a 60 dias.
+- **Inativo** = o time decidiu que o paciente saiu e registrou o **motivo** (*Preço, Falta de tempo, Outro profissional, Esfriou, Pausa, Outro*). Ele vai para a **Base para conversão** (CRM > **Base para conversão** > Pacientes inativos). **Inativar bloqueia o acesso ao app** (a conta fica inativa). *Pausa* marca o **recontato** para daqui a 60 dias.
 - **Desativado** = conta bloqueada sem motivo de saída (o caso antigo de "Acesso > Desativado"). Desde a 15.2 ele aparece junto com os inativos, na aba **Inativos**.
 - **Voltar:** botão **Voltar para os ativos** na ficha, ou **Renovar** (renovar quem saiu já o devolve aos ativos), ou trocar o status para Ativo na edição. O histórico da saída fica na linha do tempo.
 
@@ -499,7 +499,7 @@ Mesmo processo, **depois** da Atualização 08 (ordem: ... → 07 → 08 → 08.
 **O que é:** a **entrada do paciente novo** (o começo da jornada), com o mesmo jeito da parte 1: o sistema cria **sozinho** a lista do que a equipe precisa fazer, com **prazo e responsável**, e **nunca manda mensagem**. Só vale para **paciente novo** (ou que voltou depois de sair): quem já é paciente hoje **não ganha** tarefas de entrada.
 
 **Quando a Entrada abre**
-- **Convertendo um lead em paciente** (Comercial): abre sozinha.
+- **Convertendo um lead em paciente** (CRM): abre sozinha.
 - **Cadastrando um paciente em Pacientes > Novo paciente:** a caixa **"Abrir a Entrada (paciente novo)"** já vem marcada; desmarque para quem já é paciente antigo. Há também a caixa **"É atleta"**.
 - **Renovando quem tinha saído** (paciente que voltou): abre sozinha como *paciente que voltou*.
 - **Na ficha, aba Jornada:** botão **Abrir a Entrada** (para abrir à mão, ex.: paciente que você cadastrou antes).
@@ -879,7 +879,7 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 | Módulo | Telas dentro | Antes |
 |---|---|---|
 | **Painel** | Painel | Dia a dia > Painel |
-| **Comercial** | **Funil** (abre na visão que você escolheu em *Configurar*) · **Perdidos** · **Base para conversão** · **Configurar** *(na 20.1; na 20 eram Funil, Perdidos e Base)* | Dia a dia > CRM (Follow-up e Lista viraram botões *Ver como* dentro do Funil) |
+| **CRM** | **Funil** (abre na visão que você escolheu em *Configurar*) · **Perdidos** · **Base para conversão** · **Configurar** *(na 20.1; na 20 eram Funil, Perdidos e Base)* | Dia a dia > CRM (Follow-up e Lista viraram botões *Ver como* dentro do Funil) |
 | **Pacientes** | **Lista de pacientes** (a ficha e o *Importar planilha* ficam aqui) · **Aniversários** | Dia a dia > Pacientes e Aniversários |
 | **Acompanhamento** | **Jornada** · **Atletas** | Dia a dia > Jornada e Atletas |
 | **Financeiro** | **Recebimentos** (a tela Financeiro de sempre, com as Taxas do cartão) · **Contas a pagar** (só para o administrador) | Dia a dia > Financeiro e Contas a pagar |
@@ -916,7 +916,7 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 **Pedido da Josiane (20/12):** a Base para conversão deve guardar **os dois tipos de contato**: os leads que não converteram **e** os pacientes que ficaram inativos e não renovaram (exemplo dela: a paciente Ana, que já está Inativa). Regra escolhida por ela: **todos os Inativos entram sozinhos**.
 
 **O que mudou**
-- **Nova visão "Pacientes inativos"** dentro de **Comercial > Base para conversão**. Os atalhos agora são **Leads não convertidos · Pacientes inativos · Não contatar**, cada um com a sua contagem. Os mesmos números aparecem nos cartões do alto (o cartão de pacientes abre a visão dele).
+- **Nova visão "Pacientes inativos"** dentro de **CRM > Base para conversão**. Os atalhos agora são **Leads não convertidos · Pacientes inativos · Não contatar**, cada um com a sua contagem. Os mesmos números aparecem nos cartões do alto (o cartão de pacientes abre a visão dele).
 - **Quem entra:** todo paciente com a conta **Inativa**, tenha ou não motivo de saída. É o mesmo grupo da aba *Inativos* da lista de pacientes. Administradores nunca entram.
 - **Entra e sai sozinho, sem botão:** ao **inativar** (Jornada > *Tirar da carteira*) ou desativar a conta, o paciente aparece na Base. Quando ele **volta a ser ativo** (botão *Reativar*, **renovação do plano** ou cadastro marcado como ativo), ele **some** da Base.
 - **O que a tabela mostra:** paciente (nome e WhatsApp ou e-mail), **motivo da saída** (com a observação), **data em que saiu** (e *há quantos dias*), **plano** (e até quando valia), **recontato** (a data marcada quando o motivo foi *Pausa*) e se ele **autorizou mensagens**. Quem foi desativado sem motivo aparece como *Sem motivo registrado*.
@@ -927,6 +927,23 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 - **Textos:** a Jornada, que dizia "vai para a base de reativação", agora diz "vai para a Base para conversão".
 
 **Combinado em aberto:** (a) hoje o paciente **Vencido** (plano acabou e o time ainda **não decidiu**) **não** entra: ele só entra quando o time o **inativa**. Se quiser que ele entre depois de X dias vencido, é uma regra nova. (b) **"Não contatar" para paciente:** o lead tem essa marca; o paciente ainda **não** (precisaria de um campo novo no banco, com SQL). (c) **Exportar a Base** (planilha) para campanhas.
+
+### Atualização 21.1 (Todo lead perdido já está na Base + o módulo agora se chama "CRM")
+**Esta atualização NÃO tem SQL.** Passo a passo: atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5** (versão `ndo-v40`). Nada no banco muda.
+
+**Pedido da Josiane (20/12, à noite):** (1) escolher entre escrever "CRM" ou "Comercial" no menu; (2) o lead que **acabou de perder** já deve constar na Base, sem esperar os contatos de 15, 30, 45 dias etc. Motivo: o Gabriel poderá fazer **campanhas** (por exemplo, no Carnaval) para **todos os inativos e todos os leads que não fecharam**, com desconto ou promoção.
+
+**O que mudou**
+- **Nome do módulo: "CRM".** O grupo do menu que se chamava *Comercial* agora é **CRM** (prática de mercado: o sistema se chama CRM e o quadro dentro dele se chama *Funil*; "Comercial" é nome de departamento). Dentro: **Funil · Perdidos · Base para conversão · Configurar**. Os nomes das telas não mudaram. *Leia "Comercial" nos trechos das atualizações 20, 20.1 e 21 como "CRM"* (o responsável **Comercial** do cadastro de Responsáveis é outra coisa e continua igual).
+- **Todo lead perdido entra na Base na hora**, menos quem está como **Não contatar**. Ele continua **também** no quadro Perdidos, recebendo os contatos de 15, 30, 45, 60 e 75 dias. A Base passou a ser a **lista para campanhas**; o quadro Perdidos é a **fila de trabalho** da equipe.
+- **Coluna nova na Base: "Quadro Perdidos"**, que mostra em que ponto o lead está: *1º contato · 27/12* (em vermelho, com "atrasado", se passou da data), *2º contato · 01/01*, *Contatos concluídos* ou *Fora do quadro*. Filtro novo **Quadro Perdidos**: *Ainda no quadro* ou *Contatos concluídos*.
+- **Cartões:** *Leads não convertidos* (todo perdido que pode ser contatado, com a nota "N com os contatos concluídos") · *Pacientes inativos* · *Ainda no quadro Perdidos* · *Recuperados*.
+- **A última coluna do quadro Perdidos** chamava-se *Base para conversão*; agora é **Contatos concluídos** (quem terminou os contatos de 75 dias) e tem o link *Ver na Base para conversão*.
+- **O botão "Mandar para a Base" virou "Encerrar os contatos"** (ficha do lead): o lead sai do quadro Perdidos, **mas continua na Base**. *Voltar para o quadro Perdidos* continua existindo para recomeçar os contatos (na Base só aparece para quem já concluiu).
+- **Textos:** avisos, ficha do lead, Configurar e linha do tempo falam em *contatos concluídos* e dizem que o lead **segue na Base para conversão**. Os eventos antigos da linha do tempo mantêm o texto de quando foram escritos.
+- **Nomes da ordem** ficaram mais curtos (*Perda recente / Perda antiga*) para caberem na tela.
+
+**Combinado em aberto:** (a) o paciente **Vencido** ainda não entra na Base (só o Inativo); (b) **"Não contatar" para paciente** e **exportar a Base** em planilha para a campanha (hoje a lista é só para ver e abrir o WhatsApp de um por um).
 
 ### Acessos para teste
 | Perfil | E-mail | Senha |
@@ -1478,26 +1495,26 @@ Ideal: faça no celular e depois no computador.
 
 ### E20. Menu em módulos
 > Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v37`). Não tem SQL.
-- [ ] **Sete itens:** o menu lateral tem **Painel, Comercial, Pacientes, Acompanhamento, Financeiro, Cadastros e Sistema** (nada de *Dia a dia* / *Cadastros* / *Sistema* como títulos). Com o App ligado, aparece **App do paciente** depois do Sistema.
+- [ ] **Sete itens:** o menu lateral tem **Painel, CRM, Pacientes, Acompanhamento, Financeiro, Cadastros e Sistema** (nada de *Dia a dia* / *Cadastros* / *Sistema* como títulos). Com o App ligado, aparece **App do paciente** depois do Sistema.
 - [ ] **Só o módulo atual aberto:** entre em *Acompanhamento > Jornada*: só o Acompanhamento está aberto e *Jornada* está destacada. Clique em **Cadastros**: ele abre e o Acompanhamento fecha. Clique de novo: recolhe.
 - [ ] **Telas alcançáveis:** pelo menu você chega em Painel, Funil, Perdidos, Base, Lista de pacientes, Aniversários, Jornada, Atletas, Recebimentos, Contas a pagar, Planos, Responsáveis, Modalidades, Configurações e Auditoria. A ficha do paciente e o *Importar planilha* ficam em **Pacientes**; Lista, Follow-up e Configurar do CRM ficam em **Comercial > Funil**.
-- [ ] **Números:** deixe uma tarefa da Jornada atrasada e um retorno de lead atrasado. Com tudo fechado, *Acompanhamento* e *Comercial* mostram um número (soma). Abra um deles: o número passa para a tela (*Jornada*, *Funil*) e some da barra.
+- [ ] **Números:** deixe uma tarefa da Jornada atrasada e um retorno de lead atrasado. Com tudo fechado, *Acompanhamento* e *CRM* mostram um número (soma). Abra um deles: o número passa para a tela (*Jornada*, *Funil*) e some da barra.
 - [ ] **Celular:** no ☰ o menu cabe na tela (setas e números alinhados), abre no módulo da página, e a página não rola de lado.
 - [ ] **App:** *Configurações > App do paciente no painel*: ligando, o grupo volta depois do Sistema (abre sozinho em `/admin/loja`); desligando, some.
 
 ### E20.1. Comercial sem menu repetido e Base para conversão
 > Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v38`). Não tem SQL.
-- [ ] **Menu do Comercial:** ao abrir *Comercial* aparecem **Funil · Perdidos · Base para conversão · Configurar**. Clique em cada um: o título da tela é o mesmo nome (nenhuma diz "CRM"), e no celular o cabeçalho de cima também.
-- [ ] **Sem abas repetidas:** nenhuma tela do Comercial tem a barra *Funil | Follow-up | Lista | Perdidos | Base | Configurar*.
+- [ ] **Menu do CRM:** ao abrir *CRM* aparecem **Funil · Perdidos · Base para conversão · Configurar**. Clique em cada um: o título da tela é o mesmo nome (nenhuma diz "CRM"), e no celular o cabeçalho de cima também.
+- [ ] **Sem abas repetidas:** nenhuma tela do CRM tem a barra *Funil | Follow-up | Lista | Perdidos | Base | Configurar*.
 - [ ] **Ver como:** no Funil há **Por etapa | Follow-up | Lista**; cada botão abre a visão, a atual fica escura, e o menu lateral continua em *Funil*. Em Perdidos, Base e Configurar esses botões não aparecem.
 - [ ] **Selos:** deixe um lead com retorno atrasado: o número aparece no *Funil* (menu lateral) e no botão *Follow-up*.
 - [ ] **Base para conversão:** o nome aparece no menu, no título, no quadro Perdidos (última coluna), na ficha do lead e nos avisos (mande um lead para a Base e leia a mensagem). Em nenhum lugar sobrou "Base de não convertidos".
-- [ ] **Ficha do lead:** *← Voltar para o Funil*, e o menu fica em *Comercial > Funil*.
+- [ ] **Ficha do lead:** *← Voltar para o Funil*, e o menu fica em *CRM > Funil*.
 - [ ] **Celular:** os três botões *Ver como* cabem na tela e a página não rola de lado.
 
 ### E21. Pacientes inativos na Base para conversão
 > Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v39`). Não tem SQL.
-- [ ] **Atalhos e cartões:** em *Comercial > Base para conversão* aparecem **Leads não convertidos · Pacientes inativos · Não contatar**, cada um com a contagem, e um cartão **Pacientes inativos** no alto (ele abre a visão de pacientes).
+- [ ] **Atalhos e cartões:** em *CRM > Base para conversão* aparecem **Leads não convertidos · Pacientes inativos · Não contatar**, cada um com a contagem, e um cartão **Pacientes inativos** no alto (ele abre a visão de pacientes).
 - [ ] **Quem já estava inativo aparece:** abra *Pacientes inativos*. Todo paciente que está em *Pacientes > Inativos* tem que estar aqui (confira a Ana). Pacientes ativos e administradores **não** aparecem.
 - [ ] **Inativar:** abra a ficha de um paciente ativo > *Jornada* > *Tirar da carteira (inativar)* e escolha um motivo. Volte à Base: ele **apareceu**, com o motivo, a data de hoje e o plano. Teste também o motivo **Pausa**: aparece **Recontato em** (a data).
 - [ ] **Reativar ou renovar:** reative esse paciente (ou renove o plano). Volte à Base: ele **sumiu** e a contagem diminuiu.
@@ -1507,6 +1524,18 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Busca e filtros:** busque por nome, e-mail e telefone; filtre por **Motivo da saída** (inclui *Sem motivo registrado*); troque a ordem. *Limpar filtros* fica na visão de pacientes.
 - [ ] **Leads não mudaram:** a visão *Leads não convertidos* e a *Não contatar* funcionam como antes (temperatura, motivo da perda, voltar ao quadro Perdidos, *voltou a conversar*).
 - [ ] **Celular:** os três atalhos aparecem inteiros (quebram em linhas), cada paciente é um cartão e a página não rola de lado.
+
+### E21.1. Todo lead perdido já na Base e módulo CRM
+> Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v40`). Não tem SQL.
+- [ ] **Menu:** o módulo se chama **CRM** (não existe mais *Comercial*) e abre com **Funil · Perdidos · Base para conversão · Configurar**.
+- [ ] **Perder um lead:** em *Funil*, marque um lead como **Perdeu** (arrastando ou pela ficha). O aviso diz que ele foi para o quadro Perdidos e **já está na Base para conversão**. Abra a **Base**: ele **já está lá**, com *1º contato · data* (daqui a 15 dias) na coluna *Quadro Perdidos*.
+- [ ] **Quadro Perdidos:** o mesmo lead está na coluna de 15 dias. A última coluna agora é **Contatos concluídos**, com o link *Ver na Base para conversão*.
+- [ ] **Não contatar:** um lead perdido com *Não contatar* **não** aparece em *Leads não convertidos*; aparece em *Não contatar*.
+- [ ] **Encerrar os contatos:** na ficha de um perdido que está no quadro, clique em **Encerrar os contatos**. Ele sai das colunas do quadro, vai para *Contatos concluídos*, e **continua na Base**. O botão de recomeçar (*Voltar para o quadro Perdidos*) aparece só para quem já concluiu.
+- [ ] **Último contato:** registre o contato do último prazo (75 dias): o aviso diz que os contatos terminaram e que o lead segue na Base.
+- [ ] **Filtro Quadro Perdidos:** na Base, *Ainda no quadro* mostra só quem ainda tem contato a fazer; *Contatos concluídos* mostra só quem terminou; os atalhos e os cartões batem com as listas.
+- [ ] **Contato atrasado:** deixe um lead com a data do 1º contato no passado: na Base aparece em vermelho, com "atrasado".
+- [ ] **Celular:** cada lead vira um cartão com *Quadro Perdidos*; a página não rola de lado.
 
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
@@ -1528,6 +1557,7 @@ Ideal: faça no celular e depois no computador.
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 > **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
+> **Atualização 21.1 (todo lead perdido na Base + módulo CRM):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **46 verificações novas, 0 falhas** (menu CRM sem "Comercial"; lead que acabou de perder já na Base com o 1º contato daqui a 15 dias; Não contatar fora; coluna e filtro *Quadro Perdidos*; coluna *Contatos concluídos* no quadro; *Encerrar os contatos* mantém na Base; último contato; avisos e ficha; celular sem rolagem lateral; sem erro de console), **mais a repetição dos testes anteriores** (Atualização 18: 108 + 13 + 7, com 9 verificações novas sobre a Base; Atualização 19: 103 + 118; Atualização 20: 199; Atualização 21: 73; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Dois testes antigos foram atualizados porque o módulo mudou de nome e a Base passou a incluir os leads ainda no quadro. Não tem SQL.
 > **Atualização 21 (pacientes inativos na Base para conversão):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **73 verificações novas, 0 falhas** (paciente ativo e administrador inativo não aparecem; inativar pela ficha com os motivos *Preço* e *Pausa* faz o paciente aparecer com motivo, observação, data, plano e recontato; conta desativada sem motivo; WhatsApp só com telefone; autorização de mensagens; busca por nome, e-mail e telefone, com `%` sem virar curinga; filtro de motivo, ordem e paginação com 27 pacientes; reativar e **renovar** o plano tiram o paciente da Base; as visões *Leads não convertidos* e *Não contatar* seguem iguais; contagens dos atalhos; sem erro de console), **mais a repetição dos testes anteriores** (Atualização 18: 99 + 13 + 7; Atualização 19: 103 + 118; Atualização 20: 199; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Não tem SQL.
 > **Atualização 20.1 (Comercial sem menu repetido):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **199 verificações no teste do menu (0 falhas)**, entre elas as novas (menu do Comercial com 4 itens, título de cada tela igual ao do menu, nenhuma barra de abas, botões *Ver como* só no Funil e cada um marcando a visão certa, ficha do lead em *Comercial > Funil*, cabeçalho do celular, 390 px sem rolagem lateral, sem o texto "Base de não convertidos" nas telas), **mais a repetição dos testes anteriores** (Atualização 18: 99 + 13 + 7; Atualização 19: 103 + 118; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Dois testes antigos foram atualizados porque o selo e as abas do CRM mudaram para o menu lateral. Não tem SQL.
 > **Atualização 20 (menu em módulos):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **160 verificações novas, 0 falhas** (7 módulos, 26 endereços abrindo o módulo e a tela certos, fichas de paciente em *Pacientes*, todas as 15 telas alcançáveis pelo menu, números somados com o módulo fechado e por tela com ele aberto, setas alinhadas, abrir um módulo fecha o outro, celular de 390 px, App ligado e desligado, console limpo), **mais a repetição dos testes das Atualizações 19 e 18** (menu antigo trocado no teste: 103 + 118 + 120 verificações, 0 falhas; a única falha esperada continua sendo `importar/problemas.csv` sem erros para baixar). Não tem SQL, então não há import no MariaDB para conferir.

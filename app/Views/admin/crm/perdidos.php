@@ -3,7 +3,7 @@ use App\Services\Leads;
 
 /**
  * Quadro Perdidos (Atualização 18): quem Perdeu fica em colunas de 15, 30, 45, 60 e 75 dias. Cada contato registrado passa o cartão para a
- * coluna seguinte (15 dias depois do contato anterior); depois do último o lead vai para a Base para conversão.
+ * coluna seguinte (15 dias depois do contato anterior); depois do último os contatos ficam concluídos. Todo lead perdido já está na Base para conversão.
  */
 $days = array_column($columns, 'days');
 $link = function (array $over = []) use ($f) {
@@ -18,7 +18,7 @@ $last = count($columns) - 1;
 <div class="page-head ppage-head">
     <div>
         <h2>Perdidos</h2>
-        <p class="muted small u-m-4-0-0">Quem Perdeu continua sendo lembrado: contato aos <?= e(implode(', ', array_slice($days, 0, -1))) ?><?= count($days) > 1 ? ' e ' : '' ?><?= (int) end($days) ?> dias. Registre o contato (consegui falar ou não) e o cartão passa para a coluna seguinte. Depois do último, o lead vai para a Base para conversão.</p>
+        <p class="muted small u-m-4-0-0">Quem Perdeu continua sendo lembrado: contato aos <?= e(implode(', ', array_slice($days, 0, -1))) ?><?= count($days) > 1 ? ' e ' : '' ?><?= (int) end($days) ?> dias. Registre o contato (consegui falar ou não) e o cartão passa para a coluna seguinte. Depois do último, os contatos terminam. Quem Perdeu já está na Base para conversão (lista para campanhas), mesmo antes de terminar os contatos.</p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/configurar')) ?>"><?= icon('gear', 18) ?> Prazos: <?= e(implode(', ', $days)) ?> dias</a>
 </div>
@@ -77,7 +77,7 @@ $last = count($columns) - 1;
                 $fu = Leads::followUp($r);
                 $hint = $nextCol
                     ? 'Depois deste contato, ' . first_name($r['name']) . ' vai para a coluna de ' . $nextCol['days'] . ' dias, com o próximo contato ' . ($nextCol['days'] - $col['days']) . ' dias depois.'
-                    : 'Este é o último contato. Depois dele, ' . first_name($r['name']) . ' vai para a Base para conversão.'; ?>
+                    : 'Este é o último contato. Depois dele, os contatos de ' . first_name($r['name']) . ' terminam (ele segue na Base para conversão).'; ?>
             <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>" data-attempt="<?= e(url('/admin/crm/' . $id . '/perdido-contato')) ?>" data-hint="<?= e($hint) ?>" data-days="<?= (int) $col['days'] ?>" data-temp="<?= e($r['temperature']) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>
@@ -110,14 +110,14 @@ $last = count($columns) - 1;
         </div>
     </section>
     <?php endforeach; ?>
-    <section class="kcol kcol-final kcol-base" role="listitem" data-base data-name="Base para conversão" aria-labelledby="lhbase">
+    <section class="kcol kcol-final kcol-base" role="listitem" data-base data-name="Contatos concluídos" aria-labelledby="lhbase">
         <header class="kcol-h">
-            <h3 id="lhbase"><?= icon('users', 16) ?> Base para conversão</h3>
-            <span class="kcol-n"><?= (int) $base ?> <?= $base === 1 ? 'lead' : 'leads' ?></span>
+            <h3 id="lhbase"><?= icon('users', 16) ?> Contatos concluídos</h3>
+            <span class="kcol-n"><?= (int) $done ?> <?= $done === 1 ? 'lead' : 'leads' ?></span>
         </header>
-        <p class="kcol-sum small">Terminou os contatos de <?= (int) $days[$last] ?> dias: fica guardado aqui, para campanhas futuras.</p>
+        <p class="kcol-sum small">Terminou os contatos de <?= (int) $days[$last] ?> dias. Sai do quadro, mas segue na Base para conversão, para campanhas.</p>
         <div class="kcol-body">
-            <a class="kcol-more small" href="<?= e(url('/admin/crm/base')) ?>">Abrir a Base para conversão</a>
+            <a class="kcol-more small" href="<?= e(url('/admin/crm/base?cad=done')) ?>">Ver na Base para conversão</a>
         </div>
     </section>
 </div>

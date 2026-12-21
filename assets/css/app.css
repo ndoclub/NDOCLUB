@@ -1301,6 +1301,14 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
 .ltable col.r-lost { width: 13%; }
 .ltable col.r-state { width: 20%; }
 .ltable col.r-next { width: 21%; }
+/* Base para conversão (leads): coluna a mais, "Quadro Perdidos" */
+.ltable .tbl-base-lead col.r-who { width: 20%; }
+.ltable .tbl-base-lead col.r-why { width: 15%; }
+.ltable .tbl-base-lead col.r-lost { width: 11%; }
+.ltable .tbl-base-lead col.r-state { width: 10%; }
+.ltable .tbl-base-lead col.r-quad { width: 15%; }
+.ltable .tbl-base-lead col.r-next { width: 19%; }
+.tbl-base-lead td .is-late { color: var(--bad); }
 .tbl-recovery .fu { white-space: normal; }
 @media (max-width: 1359px) { .tbl-recovery .fu { white-space: nowrap; } }
 

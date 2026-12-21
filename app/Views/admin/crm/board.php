@@ -148,7 +148,7 @@ $backHere = current_path();
             <h3 id="khlost"><?= icon('flag', 16) ?> Perdeu</h3>
             <span class="kcol-n" data-count-wrap><span data-count><?= (int) $lost['total'] ?></span> <span data-unit><?= (int) $lost['total'] === 1 ? 'lead' : 'leads' ?></span></span>
         </header>
-        <p class="kcol-sum small">Segue no quadro Perdidos: contato aos <?= e(implode(', ', Leads::recoveryDays())) ?> dias e, depois, a Base para conversão.</p>
+        <p class="kcol-sum small">Já está na Base para conversão e segue no quadro Perdidos: contato aos <?= e(implode(', ', Leads::recoveryDays())) ?> dias.</p>
         <div class="kcol-body">
             <?php foreach ($lost['cards'] as $r): $id = (int) $r['id']; $rs = Leads::recoveryState($r); ?>
             <article class="kcard kcard-final" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
@@ -159,7 +159,7 @@ $backHere = current_path();
                 <p class="kc-meta small muted"><?= e(implode(' · ', array_filter([$r['reason_name'] ? 'motivo: ' . $r['reason_name'] : '', $r['source_name'] ? 'via ' . $r['source_name'] : '']))) ?></p>
                 <p class="kc-fu">
                     <?php if ($rs['key'] === 'dnc'): ?><span class="fu fu-dnc">Não contatar</span>
-                    <?php elseif ($rs['key'] === 'done'): ?><span class="fu fu-dnc">Na Base</span>
+                    <?php elseif ($rs['key'] === 'done'): ?><span class="fu fu-dnc">Contatos concluídos</span>
                     <?php elseif ($r['next_on']): ?><span class="fu fu-<?= $rs['key'] === 'ready' ? 'today' : 'scheduled' ?>">Contato dos <?= (int) $rs['days'] ?> dias · <?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span>
                     <?php else: ?><span class="fu fu-none">Sem contato programado</span><?php endif; ?>
                 </p>

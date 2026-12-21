@@ -2,7 +2,7 @@
 /**
  * "Ver como" do Funil (Atualização 20.1): os MESMOS leads em aberto, de três jeitos.
  * $active: 'board' (Por etapa, o quadro), 'follow' (Follow-up, por prazo do retorno) ou 'leads' (Lista, em tabela).
- * O resto do CRM (Perdidos, Base para conversão e Configurar) é escolhido no menu lateral, em Comercial; por isso não há mais barra de abas repetida.
+ * O resto do CRM (Perdidos, Base para conversão e Configurar) é escolhido no menu lateral, em CRM; por isso não há mais barra de abas repetida.
  */
 $active = $active ?? 'board';
 $due = (int) (\App\Services\Leads::attention()['due'] ?? 0);

@@ -10,8 +10,8 @@ use App\Services\Leads;
 /**
  * Perdidos (Atualização 18, no lugar da antiga Reativação).
  * - Quadro PERDIDOS: colunas de 15, 30, 45, 60 e 75 dias; cada contato registrado passa o cartão para a coluna seguinte.
- * - BASE para conversão: leads que terminaram a cadência (ou foram mandados para lá) e, desde a Atualização 21, os pacientes inativos. Lista guardada para campanhas futuras.
- * - Ações: marcar como perdido (janelinha só com o motivo), registrar o contato, mandar para a Base, voltar para o quadro e reabrir.
+ * - BASE para conversão (lista para campanhas): todo lead perdido (menos "Não contatar") desde o momento em que perde, e os pacientes inativos (Atualização 21).
+ * - Ações: marcar como perdido (janelinha só com o motivo), registrar o contato, encerrar os contatos, voltar para o quadro e reabrir.
  * Todo lead perdido entra, a menos que esteja como "Não contatar" (esses ficam fora do quadro e da Base).
  */
 final class LeadRecoveryController
@@ -28,6 +28,7 @@ final class LeadRecoveryController
             'q' => mb_substr($g('q'), 0, 80),
             'reason' => ctype_digit($g('reason')) ? $g('reason') : '',
             'temp' => isset(Leads::TEMPS[$g('temp')]) ? $g('temp') : '',
+            'cad' => in_array($g('cad'), ['board', 'done'], true) ? $g('cad') : '',
             'f' => $g('f'),
             'ord' => isset(Leads::lostSorts()[$g('ord')]) ? $g('ord') : 'lostnew',
         ];
@@ -48,7 +49,7 @@ final class LeadRecoveryController
         View::render('admin/crm/perdidos', [
             'title' => 'Perdidos',
             'wide' => true,
-            'columns' => $b['columns'], 'total' => $b['total'], 'base' => $b['base'], 'f' => $f,
+            'columns' => $b['columns'], 'total' => $b['total'], 'done' => $b['done'], 'f' => $f,
             'counts' => Leads::lostCounts(),
             'reasons' => Leads::allLostReasons(),
             'reopenStage' => Leads::reopenStageId(),
@@ -56,7 +57,7 @@ final class LeadRecoveryController
     }
 
     /**
-     * Base para conversão: leads que perderam e já passaram pelos contatos (padrão), pacientes inativos (f=pac)
+     * Base para conversão: leads que perderam, com ou sem os contatos do quadro concluídos (padrão), pacientes inativos (f=pac)
      * e, numa aba à parte, quem pediu para não ser contatado (f=dnc).
      */
     public function base(): void
@@ -145,14 +146,14 @@ final class LeadRecoveryController
         $fresh = Leads::find($id);
         $first = Leads::recoveryDays()[0];
         if ($fresh && Leads::recoveryEligible($fresh) && $fresh['next_on']) {
-            $this->done($ajax, $back, first_name($lead['name']) . ' foi para o quadro Perdidos. 1º contato (' . $first . ' dias) em ' . fmt_date($fresh['next_on']) . '.');
+            $this->done($ajax, $back, first_name($lead['name']) . ' foi para o quadro Perdidos (1º contato de ' . $first . ' dias em ' . fmt_date($fresh['next_on']) . ') e já está na Base para conversão.');
         }
-        $this->done($ajax, $back, first_name($lead['name']) . ' foi marcado como perdido. Está como "Não contatar": não entra no quadro Perdidos.');
+        $this->done($ajax, $back, first_name($lead['name']) . ' foi marcado como perdido. Está como "Não contatar": não entra no quadro Perdidos nem na Base para conversão.');
     }
 
     /**
      * Contato com um lead perdido (janelinha do quadro Perdidos): "Consegui falar" ou "Não consegui", observação e temperatura opcionais.
-     * O cartão passa para a coluna seguinte; depois do último contato o lead vai para a Base para conversão.
+     * O cartão passa para a coluna seguinte; depois do último contato os contatos ficam concluídos (o lead segue na Base para conversão).
      */
     public function attempt(int $id): void
     {
@@ -167,7 +168,7 @@ final class LeadRecoveryController
             $fail('Este lead está como "Não contatar".');
         }
         if (($lead['recovery_status'] ?? '') === 'done') {
-            $fail('Este lead já está na Base para conversão. Para voltar a procurá-lo, use "Voltar para o quadro".');
+            $fail('Os contatos do quadro Perdidos deste lead já terminaram (ele segue na Base para conversão). Para recomeçar, use "Voltar para o quadro".');
         }
         $spoke = $_POST['spoke'] ?? '';
         if ($spoke !== '1' && $spoke !== '0') {
@@ -182,22 +183,22 @@ final class LeadRecoveryController
         Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (contato dos ' . $r['days'] . ' dias)');
         $first = first_name($lead['name']);
         if ($r['to_base']) {
-            $this->done($ajax, $back, 'Contato registrado. Esse era o último (' . $r['days'] . ' dias): ' . $first . ' foi para a Base para conversão.');
+            $this->done($ajax, $back, 'Contato registrado. Esse era o último (' . $r['days'] . ' dias): os contatos de ' . $first . ' terminaram. Ele segue na Base para conversão.');
         }
         $this->done($ajax, $back, 'Contato registrado. ' . $first . ' foi para a coluna de ' . $r['next_days'] . ' dias, com o próximo contato em ' . fmt_date((string) $r['next_on']) . '.');
     }
 
-    /** Manda o lead perdido para a Base para conversão sem registrar contato. */
+    /** Encerra os contatos do quadro Perdidos sem registrar contato (o lead continua na Base para conversão). */
     public function toBase(int $id): void
     {
         $ajax = is_ajax();
         $lead = $this->lead($id, $ajax);
         $back = $this->back($id);
         if (!Leads::sendToBase($lead, (int) Auth::id())) {
-            $this->done($ajax, $back, 'Só dá para mandar para a Base para conversão um lead perdido que está no quadro Perdidos.', 'err');
+            $this->done($ajax, $back, 'Só dá para encerrar os contatos de um lead perdido que ainda está no quadro Perdidos.', 'err');
         }
         Audit::log((int) Auth::id(), 'lead_to_base', 'lead', $id, $lead['name']);
-        $this->done($ajax, $back, first_name($lead['name']) . ' foi para a Base para conversão.');
+        $this->done($ajax, $back, 'Contatos de ' . first_name($lead['name']) . ' encerrados. Ele sai do quadro Perdidos e segue na Base para conversão.');
     }
 
     /** O lead perdido voltou a se interessar: volta para as oportunidades abertas ("Voltou a conversar" no cartão, ou "Reabrir lead" na ficha). */
@@ -222,7 +223,7 @@ final class LeadRecoveryController
         redirect($back);
     }
 
-    /** Colocar de volta no quadro Perdidos quem está na Base (recomeça a contagem dos 15 dias a partir de hoje). */
+    /** Colocar de volta no quadro Perdidos quem teve os contatos concluídos (recomeça a contagem dos 15 dias a partir de hoje). */
     public function start(int $id): void
     {
         $lead = $this->lead($id);

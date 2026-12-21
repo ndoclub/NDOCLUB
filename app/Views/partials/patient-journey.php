@@ -248,7 +248,7 @@ $enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica re
     <?php
     $saidaHelp = $exited
         ? 'Se ele renovar pelo botão Renovar, volta sozinho para os ativos e a Entrada abre de novo (grupo novo e Modo Babá). Voltando por aqui, sem renovar, o plano é o mesmo e a Entrada não reabre.'
-        : 'Use quando o time decidiu que o paciente saiu (venceu sem renovar, cancelou ou pediu pausa). ' . (patient_app_on() ? 'A conta fica sem acesso ao app e ele vai para a Base para conversão (Comercial).' : 'Ele sai da carteira e vai para a Base para conversão (Comercial).') . ' Pausa marca o recontato para daqui a ' . (int) $cfg['d_pausa'] . ' dias.';
+        : 'Use quando o time decidiu que o paciente saiu (venceu sem renovar, cancelou ou pediu pausa). ' . (patient_app_on() ? 'A conta fica sem acesso ao app e ele vai para a Base para conversão (CRM).' : 'Ele sai da carteira e vai para a Base para conversão (CRM).') . ' Pausa marca o recontato para daqui a ' . (int) $cfg['d_pausa'] . ' dias.';
     ?>
     <div class="panel" id="saida">
         <h3>Saída <?= help_tip($saidaHelp) ?></h3>
@@ -265,7 +265,7 @@ $enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica re
             <?php if ($p['status'] === 'inactive'): ?><p class="small muted u-m-0-0-10">Conta desativada, sem motivo de saída registrado.</p><?php endif; ?>
             <details class="jr-exit">
                 <summary class="btn btn-ghost btn-danger btn-sm">Tirar da carteira (inativar)</summary>
-                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/inativar')) ?>" data-confirm="<?= patient_app_on() ? 'Inativar este paciente? Ele perde o acesso ao app e vai para a Base para conversão (Comercial).' : 'Inativar este paciente? Ele sai da carteira e vai para a Base para conversão (Comercial).' ?>">
+                <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/inativar')) ?>" data-confirm="<?= patient_app_on() ? 'Inativar este paciente? Ele perde o acesso ao app e vai para a Base para conversão (CRM).' : 'Inativar este paciente? Ele sai da carteira e vai para a Base para conversão (CRM).' ?>">
                     <?= csrf_field() ?>
                     <div class="form-grid u-mt-12">
                         <div class="field"><label for="reason">Motivo da saída</label>
