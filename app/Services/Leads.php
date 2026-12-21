@@ -739,7 +739,53 @@ final class Leads
         return ['rows' => $rows, 'total' => $total];
     }
 
-    /** Números das telas Perdidos e Base: no quadro (board), atrasados, para hoje, na Base, "Não contatar" que perderam e quantos já voltaram ao funil. */
+    /** Motivos de saída para o filtro dos pacientes inativos: os da Jornada + "sem motivo" (conta desativada sem motivo registrado). */
+    public static function inactiveReasons(): array
+    {
+        return Journey::EXIT_REASONS + ['none' => 'Sem motivo registrado'];
+    }
+
+    /**
+     * Pacientes inativos que fazem parte da Base para conversão (Atualização 21): todo paciente com a conta inativa,
+     * com ou sem motivo de saída. Entram e saem sozinhos: quando o paciente volta a ficar ativo (reativação ou renovação) ele some daqui.
+     * Filtros: q (nome, e-mail, WhatsApp ou Instagram), reason (chave do motivo de saída ou "none") e ord.
+     */
+    public static function inactivePatients(array $f, int $limit, int $offset): array
+    {
+        $w = ["u.role = 'patient'", "u.status = 'inactive'"];
+        $p = [];
+        if (($f['q'] ?? '') !== '') {
+            // "!" é o caractere de escape do LIKE (funciona igual no MySQL e no SQLite)
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $f['q']) . '%';
+            $w[] = "(u.name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!' OR u.phone LIKE ? ESCAPE '!' OR u.instagram LIKE ? ESCAPE '!')";
+            array_push($p, $like, $like, $like, $like);
+        }
+        $reason = (string) ($f['reason'] ?? '');
+        if ($reason === 'none') {
+            $w[] = "(u.exit_reason IS NULL OR u.exit_reason = '')";
+        } elseif (isset(Journey::EXIT_REASONS[$reason])) {
+            $w[] = 'u.exit_reason = ?';
+            $p[] = $reason;
+        }
+        $where = implode(' AND ', $w);
+        $order = match ($f['ord'] ?? 'lostnew') {
+            'lost' => '(u.exited_on IS NULL) ASC, u.exited_on ASC, u.id ASC',
+            'name' => 'u.name ASC, u.id DESC',
+            default => '(u.exited_on IS NULL) ASC, u.exited_on DESC, u.id DESC',
+        };
+        $total = (int) DB::val('SELECT COUNT(*) FROM users u WHERE ' . $where, $p);
+        $rows = DB::all(
+            'SELECT u.id, u.name, u.email, u.phone, u.avatar, u.exit_reason, u.exited_on, u.exit_note, u.recontact_on, u.renewal_date, u.joined_on, u.msg_optin,
+                    pl.name AS plan_name
+               FROM users u
+               LEFT JOIN plans pl ON pl.id = u.plan_id
+              WHERE ' . $where . ' ORDER BY ' . $order . ' LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset,
+            $p
+        );
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** Números das telas Perdidos e Base: no quadro (board), atrasados, para hoje, leads na Base, "Não contatar" que perderam, pacientes inativos e quantos leads já voltaram ao funil. */
     public static function lostCounts(): array
     {
         $t = today();
@@ -752,6 +798,7 @@ final class Leads
             'board' => (int) ($r['board'] ?? 0), 'late' => (int) ($r['late'] ?? 0), 'today' => (int) ($r['today'] ?? 0),
             'base' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 0 AND recovery_status = 'done'"),
             'dnc' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'lost' AND do_not_contact = 1"),
+            'inactive' => (int) DB::val("SELECT COUNT(*) FROM users WHERE role = 'patient' AND status = 'inactive'"),
             'recovered' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status <> 'lost' AND recovery_status = 'recovered'"),
         ];
     }

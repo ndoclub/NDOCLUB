@@ -1073,7 +1073,7 @@ final class Journey
     }
 
     /**
-     * Tira o paciente da carteira com motivo. A conta fica inativa (não consegue entrar no app) e ele vai para a base de reativação.
+     * Tira o paciente da carteira com motivo. A conta fica inativa (não consegue entrar no app) e ele vai para a Base para conversão.
      * Pausa: o sistema cria o recontato para daqui a alguns dias (padrão 60).
      */
     public static function inactivate(int $userId, string $reason, string $note, ?int $by): array

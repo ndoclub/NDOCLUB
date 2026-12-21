@@ -1189,6 +1189,9 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
     .ppage-head p { font-size: 13px; }
     .quick { flex-wrap: nowrap; overflow-x: auto; margin-right: -14px; padding-right: 14px; padding-bottom: 4px; }
     .quick .chip { flex: none; white-space: nowrap; }
+    /* Base para conversão: três atalhos com nome longo; quebram em linhas para nenhum ficar escondido */
+    .quick.quick-wrap { flex-wrap: wrap; overflow-x: visible; margin-right: 0; padding-right: 0; padding-bottom: 0; }
+    .quick.quick-wrap .chip { flex: 0 1 auto; white-space: normal; text-align: left; }
 }
 .ptable .who > span { min-width: 0; overflow: hidden; }
 

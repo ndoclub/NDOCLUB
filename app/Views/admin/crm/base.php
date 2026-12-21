@@ -2,8 +2,10 @@
 use App\Services\Leads;
 
 /**
- * Base para conversão (Atualização 18): leads que Perderam e já terminaram os contatos do quadro Perdidos (ou foram mandados para lá).
- * É uma lista guardada para campanhas futuras. "Não contatar" fica numa aba à parte e fora da base de campanha.
+ * Base para conversão (Atualização 18; pacientes inativos na Atualização 21): lista guardada para campanhas futuras com
+ *  - leads que Perderam e já terminaram os contatos do quadro Perdidos (ou foram mandados para lá);
+ *  - pacientes Inativos (entram e saem sozinhos, conforme o status da conta);
+ *  - "Não contatar" numa aba à parte, fora da base de campanha.
  */
 $cur = $f + ['pp' => $perPage];
 $defaults = ['ord' => 'lostnew', 'pp' => 25];
@@ -12,7 +14,8 @@ $link = function (array $over = []) use ($cur, $defaults) {
     return url('/admin/crm/base') . ($m ? '?' . http_build_query($m) : '');
 };
 $dnc = $f['f'] === 'dnc';
-$hasFilters = $f['q'] !== '' || $f['reason'] !== '' || $f['temp'] !== '';
+$pac = $f['f'] === 'pac';
+$hasFilters = $f['q'] !== '' || $f['reason'] !== '' || (!$pac && $f['temp'] !== '');
 $from = $total > 0 ? $offset + 1 : 0;
 $to = min($total, $offset + $perPage);
 $pageLink = fn(int $n) => $link(['pg' => $n]);
@@ -23,7 +26,7 @@ $backHere = current_path();
 <div class="page-head ppage-head">
     <div>
         <h2>Base para conversão</h2>
-        <p class="muted small u-m-4-0-0">Quem Perdeu e já passou por todos os contatos do quadro Perdidos fica guardado aqui, para campanhas futuras. Quem pediu para não ser contatado (Não contatar) fica fora da base de campanha.</p>
+        <p class="muted small u-m-4-0-0">Aqui ficam guardados, para campanhas futuras, os <strong>leads</strong> que Perderam e já passaram por todos os contatos do quadro Perdidos e os <strong>pacientes inativos</strong> (quem saiu e não renovou). O paciente entra sozinho quando fica Inativo e sai quando volta a ser ativo. Quem pediu para não ser contatado (Não contatar) fica fora da base de campanha.</p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/perdidos')) ?>"><?= icon('refresh', 18) ?> Voltar ao quadro Perdidos</a>
 </div>
@@ -32,8 +35,14 @@ $backHere = current_path();
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/base')) ?>">
         <span class="pic"><?= icon('users', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['base'] ?></span>
-        <span class="plbl">Na Base para conversão</span>
+        <span class="plbl">Leads não convertidos</span>
         <span class="trend flat">prontos para uma campanha futura</span>
+    </a>
+    <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/base?f=pac')) ?>">
+        <span class="pic"><?= icon('user', 22) ?></span>
+        <span class="pbig num"><?= (int) $counts['inactive'] ?></span>
+        <span class="plbl">Pacientes inativos</span>
+        <span class="trend flat">saíram e não renovaram</span>
     </a>
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/perdidos')) ?>">
         <span class="pic"><?= icon('clock', 22) ?></span>
@@ -58,6 +67,7 @@ $backHere = current_path();
             <label class="sr-only" for="q">Buscar</label>
             <input class="input" type="search" id="q" name="q" value="<?= e($f['q']) ?>" placeholder="Nome, WhatsApp, e-mail ou Instagram">
         </div>
+        <?php if (!$pac): ?>
         <label class="sr-only" for="temp">Temperatura</label>
         <select id="temp" name="temp" data-autosubmit>
             <option value="">Temperatura</option>
@@ -68,26 +78,74 @@ $backHere = current_path();
             <option value="">Motivo da perda</option>
             <?php foreach ($reasons as $rs): ?><option value="<?= (int) $rs['id'] ?>"<?= $f['reason'] === (string) $rs['id'] ? ' selected' : '' ?>><?= e($rs['name']) ?><?= $rs['active'] ? '' : ' (desativado)' ?></option><?php endforeach; ?>
         </select>
+        <?php else: ?>
+        <label class="sr-only" for="reason">Motivo da saída</label>
+        <select id="reason" name="reason" data-autosubmit>
+            <option value="">Motivo da saída</option>
+            <?php foreach ($exitReasons as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['reason'] === (string) $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+        </select>
+        <?php endif; ?>
         <label class="sr-only" for="ord">Ordenar por</label>
         <select id="ord" name="ord" data-autosubmit>
-            <?php foreach (Leads::lostSorts() as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['ord'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+            <?php foreach (Leads::lostSorts() as $k => $label): if ($pac) { $label = ['lostnew' => 'Saída recente', 'lost' => 'Saída antiga'][$k] ?? $label; } ?><option value="<?= e($k) ?>"<?= $f['ord'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
 </form>
 
-<div class="chips quick" role="group" aria-label="Atalhos">
-    <a class="chip" href="<?= e($link(['f' => '', 'pg' => ''])) ?>"<?= !$dnc ? ' aria-current="true"' : '' ?>>Na base <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
-    <a class="chip" href="<?= e($link(['f' => 'dnc', 'pg' => ''])) ?>"<?= $dnc ? ' aria-current="true"' : '' ?> title="Perderam e pediram para não ser contatados: ficam fora da base de campanha">Não contatar <span class="chip-n">(<?= (int) $counts['dnc'] ?>)</span></a>
-    <?php if ($hasFilters): ?><a class="chip chip-clear" href="<?= e(url('/admin/crm/base' . ($dnc ? '?f=dnc' : ''))) ?>">Limpar filtros</a><?php endif; ?>
+<div class="chips quick quick-wrap" role="group" aria-label="Atalhos">
+    <a class="chip" href="<?= e($link(['f' => '', 'pg' => '', 'reason' => '', 'temp' => ''])) ?>"<?= (!$dnc && !$pac) ? ' aria-current="true"' : '' ?> title="Leads que perderam e já passaram por todos os contatos do quadro Perdidos">Leads não convertidos <span class="chip-n">(<?= (int) $counts['base'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => 'pac', 'pg' => '', 'reason' => '', 'temp' => ''])) ?>"<?= $pac ? ' aria-current="true"' : '' ?> title="Pacientes com a conta inativa (saíram e não renovaram). Entram aqui sozinhos">Pacientes inativos <span class="chip-n">(<?= (int) $counts['inactive'] ?>)</span></a>
+    <a class="chip" href="<?= e($link(['f' => 'dnc', 'pg' => '', 'reason' => '', 'temp' => ''])) ?>"<?= $dnc ? ' aria-current="true"' : '' ?> title="Perderam e pediram para não ser contatados: ficam fora da base de campanha">Não contatar <span class="chip-n">(<?= (int) $counts['dnc'] ?>)</span></a>
+    <?php if ($hasFilters): ?><a class="chip chip-clear" href="<?= e(url('/admin/crm/base' . ($dnc ? '?f=dnc' : ($pac ? '?f=pac' : '')))) ?>">Limpar filtros</a><?php endif; ?>
 </div>
 
 <?php if (!$list): ?>
     <div class="empty">
-        <?php if ($hasFilters): ?><strong>Nenhum lead encontrado</strong>Ajuste a busca ou os filtros.
+        <?php if ($hasFilters): ?><strong><?= $pac ? 'Nenhum paciente encontrado' : 'Nenhum lead encontrado' ?></strong>Ajuste a busca ou os filtros.
+        <?php elseif ($pac): ?><strong>Nenhum paciente inativo</strong>Quando um paciente for inativado (ou a conta for desativada), ele aparece aqui sozinho.
         <?php elseif ($dnc): ?><strong>Ninguém por aqui</strong>Nenhum lead perdido está como "Não contatar".
         <?php else: ?><strong>A Base para conversão ainda está vazia</strong>Os leads chegam aqui depois do último contato do quadro Perdidos (<?= e(implode(', ', Leads::recoveryDays())) ?> dias) ou quando você os manda para a Base para conversão.<?php endif; ?>
     </div>
+<?php elseif ($pac): ?>
+<div class="ptable ltable rtable">
+    <div class="tbl-wrap">
+        <table class="tbl tbl-patients tbl-leads tbl-recovery tbl-base tbl-base-pac">
+            <colgroup><col class="r-who"><col class="r-why"><col class="r-lost"><col class="r-state"><col class="r-next"><col class="l-act"></colgroup>
+            <thead><tr>
+                <th>Paciente</th><th>Motivo da saída</th><th>Saiu em</th><th>Plano</th><th>Recontato e mensagens</th><th class="r">Ações</th>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($list as $r): $id = (int) $r['id'];
+                $contact = $r['phone'] ?: $r['email'];
+                $wa = wa_phone_url((string) ($r['phone'] ?? ''), '');
+                $ficha = \App\Controllers\Admin\PatientController::ficha($id);
+                $exitLabel = $r['exit_reason'] ? (\App\Services\Journey::EXIT_REASONS[$r['exit_reason']] ?? $r['exit_reason']) : ''; ?>
+                <tr>
+                    <td class="c-who">
+                        <a class="who" href="<?= e(url($ficha)) ?>"><?= avatar($r, 34) ?>
+                            <span><span class="who-name"><?= e($r['name']) ?></span><br><span class="small muted who-mail" title="<?= e($contact) ?>"><?= e($contact) ?></span></span></a>
+                    </td>
+                    <td data-label="Motivo da saída"><?= $exitLabel !== '' ? e($exitLabel) : '<span class="muted">Sem motivo registrado</span>' ?><?php if ($r['exit_note']): ?><br><span class="small muted" title="<?= e($r['exit_note']) ?>"><?= e(mb_strimwidth((string) $r['exit_note'], 0, 40, '…')) ?></span><?php endif; ?></td>
+                    <td data-label="Saiu em"><?php if ($r['exited_on']): ?><?= e(fmt_date($r['exited_on'])) ?><br><span class="small muted"><?= e(Leads::agoText($r['exited_on'])) ?></span><?php else: ?><span class="muted">Data não registrada</span><?php endif; ?></td>
+                    <td data-label="Plano"><?= $r['plan_name'] ? e($r['plan_name']) : '<span class="muted">Sem plano</span>' ?><?php if ($r['renewal_date']): ?><br><span class="small muted">até <?= e(fmt_date(substr((string) $r['renewal_date'], 0, 10))) ?></span><?php endif; ?></td>
+                    <td data-label="Recontato e mensagens" class="c-fu">
+                        <?php if ($r['recontact_on']): ?><span class="small"><strong>Recontato em <?= e(substr(fmt_date($r['recontact_on']), 0, 5)) ?></strong></span><br><?php endif; ?>
+                        <span class="small"><?= !empty($r['msg_optin']) ? '<span class="tag ok">autorizou mensagens</span>' : '<span class="muted">autorização não registrada</span>' ?></span>
+                    </td>
+                    <td class="r c-act">
+                        <div class="row-actions">
+                            <a class="ra" href="<?= e(url($ficha)) ?>" title="Abrir a ficha do paciente" aria-label="Abrir a ficha de <?= e($r['name']) ?>"><?= icon('eye', 18) ?></a>
+                            <?php if ($wa): ?><a class="ra" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Abrir o WhatsApp" aria-label="Abrir o WhatsApp de <?= e($r['name']) ?>"><?= icon('chat', 18) ?></a><?php endif; ?>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php partial('crm-pager', ['total' => $total, 'from' => $from, 'to' => $to, 'page' => $page, 'pages' => $pages, 'nums' => $nums, 'perPage' => $perPage, 'pageLink' => $pageLink, 'cur' => $cur, 'defaults' => $defaults, 'action' => url('/admin/crm/base'), 'one' => 'paciente inativo', 'many' => 'pacientes inativos']); ?>
+</div>
 <?php else: ?>
 <div class="ptable ltable rtable">
     <div class="tbl-wrap">

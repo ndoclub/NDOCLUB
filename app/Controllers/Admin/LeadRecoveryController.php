@@ -10,7 +10,7 @@ use App\Services\Leads;
 /**
  * Perdidos (Atualização 18, no lugar da antiga Reativação).
  * - Quadro PERDIDOS: colunas de 15, 30, 45, 60 e 75 dias; cada contato registrado passa o cartão para a coluna seguinte.
- * - BASE de não convertidos: quem terminou a cadência (ou foi mandado para lá). Lista guardada para campanhas futuras.
+ * - BASE para conversão: leads que terminaram a cadência (ou foram mandados para lá) e, desde a Atualização 21, os pacientes inativos. Lista guardada para campanhas futuras.
  * - Ações: marcar como perdido (janelinha só com o motivo), registrar o contato, mandar para a Base, voltar para o quadro e reabrir.
  * Todo lead perdido entra, a menos que esteja como "Não contatar" (esses ficam fora do quadro e da Base).
  */
@@ -55,19 +55,30 @@ final class LeadRecoveryController
         ], 'admin');
     }
 
-    /** Base para conversão (e, numa aba à parte, quem pediu para não ser contatado). */
+    /**
+     * Base para conversão: leads que perderam e já passaram pelos contatos (padrão), pacientes inativos (f=pac)
+     * e, numa aba à parte, quem pediu para não ser contatado (f=dnc).
+     */
     public function base(): void
     {
         $f = $this->filters();
-        $f['f'] = $f['f'] === 'dnc' ? 'dnc' : '';
+        $f['f'] = in_array($f['f'], ['dnc', 'pac'], true) ? $f['f'] : '';
         $g = fn(string $k) => isset($_GET[$k]) && is_string($_GET[$k]) ? trim($_GET[$k]) : '';
+        $pac = $f['f'] === 'pac';
+        if ($pac) {
+            // pacientes: o filtro "motivo" usa os motivos de saída (texto), não os motivos de perda do lead (número); temperatura não existe
+            $r = $g('reason');
+            $f['reason'] = isset(Leads::inactiveReasons()[$r]) ? $r : '';
+            $f['temp'] = '';
+        }
         $perPage = in_array((int) $g('pp'), self::PER_PAGE, true) ? (int) $g('pp') : 25;
         $page = max(1, (int) $g('pg'));
-        $res = Leads::baseListing($f, $perPage, ($page - 1) * $perPage);
+        $list = fn(int $pg) => $pac ? Leads::inactivePatients($f, $perPage, ($pg - 1) * $perPage) : Leads::baseListing($f, $perPage, ($pg - 1) * $perPage);
+        $res = $list($page);
         $pages = max(1, (int) ceil($res['total'] / $perPage));
         if ($page > $pages) {
             $page = $pages;
-            $res = Leads::baseListing($f, $perPage, ($page - 1) * $perPage);
+            $res = $list($page);
         }
         View::render('admin/crm/base', [
             'title' => 'Base para conversão',
@@ -75,6 +86,7 @@ final class LeadRecoveryController
             'offset' => ($page - 1) * $perPage,
             'counts' => Leads::lostCounts(),
             'reasons' => Leads::allLostReasons(),
+            'exitReasons' => Leads::inactiveReasons(),
             'reopenStage' => Leads::reopenStageId(),
         ], 'admin');
     }
