@@ -439,6 +439,7 @@ function icon(string $name, int $size = 24): string
         'flag'     => '<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>',
         'apple'    => '<path d="M12 7c-3-2-8 0-8 6 0 4 3 8 5 8 1 0 2-.7 3-.7s2 .7 3 .7c2 0 5-4 5-8 0-6-5-8-8-6z"/><path d="M12 7c0-2 1-4 3-4"/>',
         'chart'    => '<path d="M4 20V4M4 20h16M8 15l4-5 3 3 5-7"/>',
+        'clipboard' => '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h.01M9 16h.01M12.5 12H16M12.5 16H16"/>',
         'list'     => '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
         'check'    => '<path d="M5 12l5 5 9-10"/>',
         'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
