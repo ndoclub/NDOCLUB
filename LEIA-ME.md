@@ -945,6 +945,40 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 
 **Combinado em aberto:** (a) o paciente **Vencido** ainda não entra na Base (só o Inativo); (b) **"Não contatar" para paciente** e **exportar a Base** em planilha para a campanha (hoje a lista é só para ver e abrir o WhatsApp de um por um).
 
+### Atualização 22 (Painéis: Operação e Visão executiva)
+**Esta atualização NÃO tem SQL.** Passo a passo: atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5** (versão `ndo-v41`). Nada no banco muda.
+
+**Pedido da Josiane (31/12):** evoluir os dois painéis a partir de uma análise de interface. Regra de ouro: **a Operação mostra o que precisa ser feito; a Visão executiva mostra como o negócio está indo.** Muita coisa da análise já existia (4 números com comparação, gráfico de 6/12 meses/ano, carteira por plano/sexo/modalidade, quadro dos responsáveis, pontos de atenção). Isso foi **mantido**; só foi reorganizado e completado.
+
+**Operação (o que fazer hoje)**
+- **Resumo do dia, 4 números no topo:** *cobranças pendentes* · *vencimentos próximos* (até 15 dias, mais os vencidos) · *follow-ups pendentes* (retornos de leads atrasados ou de hoje, mais os sem retorno programado) · *tarefas atrasadas* (Jornada, mais as de hoje). Cada um abre a lista; fica vermelho só quando há atraso.
+- **Central de ações:** no lugar das quatro faixas soltas, **uma área só**, com uma linha por assunto (CRM e conversão, Acompanhamento dos atletas, Jornada do paciente, Contas a pagar). Cada número é um botão que abre a lista **já filtrada**, com a **prioridade escrita**: **Alta** = atrasado · **Média** = para hoje · **Baixa** = o resto. A prioridade é calculada pelo prazo (não é campo para preencher).
+- **Concluídas hoje:** soma as tarefas da Jornada concluídas hoje (as que fecham sozinhas também contam) e os contatos de leads registrados hoje.
+- **Mais urgentes agora:** até 8 pendências (tarefas da Jornada e retornos de leads), **com responsável e prazo** ("Atrasada há 3 dias" em vermelho, "Hoje" em amarelo), a mais antiga primeiro. Quem está sem responsável aparece como *Sem responsável*.
+- Abaixo continuam: pacientes em carteira, risco de renovação, aniversariantes e próximas provas.
+
+**Visão executiva (como está o negócio)**
+- **Período com datas:** *Período: 02/12/2026 a 31/12/2026 · comparado com 02/11/2026 a 01/12/2026*.
+- **Cinco números** (o 1º em destaque, na cor da marca): *Pacientes em carteira* · *Vendido* · *Recebido* · ***Inadimplência*** (novo, antes era uma linha no gráfico) · *Taxa de renovação*. Todos mostram o **valor do período anterior**, para a porcentagem fazer sentido.
+- **Vendido = valor contratado; Recebido = dinheiro que entrou** (líquido da taxa do cartão): escrito nos cartões e no gráfico.
+- **Taxa de renovação "Não aplicável"** quando nenhum plano venceu no período (antes aparecia 0% ou um traço).
+- **Sem responsável** virou o **primeiro** ponto de atenção, em vermelho: é paciente que ninguém está acompanhando.
+- **Distribuição da carteira:** nova aba **Responsável** (quantos pacientes ativos cada um tem, com *Sem responsável* destacado).
+- **Crescimento da carteira:** agora mostra **Novos × Perdidos = Crescimento líquido** no período (com o valor anterior), e a tabela por mês ganhou as colunas *Perdidos* e *Líquido*.
+- **Desempenho dos responsáveis:** além de pacientes, consultas e renovação, ganhou **Novos** (captação no período) e **Vendido** (valor contratado no período, dos pacientes de cada um). A linha *Sem responsável* também mostra novos e vendido. No celular, cada pessoa vira um bloco.
+
+**Regras novas (para o Gabriel conferir)**
+- **Perdido** = paciente **Inativo com data de saída** dentro do período (a mesma regra de "saíram este mês" da lista de pacientes). Quem só está com o plano **vencido**, sem decisão do time, **ainda não conta** como perdido.
+- **Crescimento líquido** = novos − perdidos.
+- **Novos e vendido por responsável** contam para o **responsável atual** do paciente (se ele trocar de responsável, o histórico vai junto).
+- **Prioridade (Alta/Média/Baixa)** = pelo prazo: atrasado, hoje, o resto.
+
+**Fica para depois (precisa de decisão ou de dado novo)**
+- **Alertas gerenciais com limite** ("queda nas vendas", "renovação baixa", "aumento da inadimplência"): precisa o Gabriel dizer a partir de quanto avisar (por exemplo, queda de quantos %). Não inventei número.
+- **Inadimplência comparada com o período anterior:** o sistema só sabe o que está em atraso **hoje**; para comparar, seria preciso guardar um retrato diário.
+- **Distribuição "por plano" e "Novos × perdidos" contando o paciente Vencido:** depende da decisão de o Vencido entrar ou não como perdido (a mesma da Base para conversão).
+- **Prioridade escolhida à mão** por tarefa: hoje é automática pelo prazo.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1537,6 +1571,23 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Contato atrasado:** deixe um lead com a data do 1º contato no passado: na Base aparece em vermelho, com "atrasado".
 - [ ] **Celular:** cada lead vira um cartão com *Quadro Perdidos*; a página não rola de lado.
 
+### E22. Painéis: Operação e Visão executiva
+> Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v41`). Não tem SQL.
+- [ ] **Operação, topo:** quatro cartões (*cobranças pendentes*, *vencimentos próximos*, *follow-ups pendentes*, *tarefas atrasadas*). Cada número abre a lista certa. O número fica **vermelho** só quando há atraso.
+- [ ] **Central de ações:** uma área só, com uma linha por assunto. Cada botão tem o número e o selo **Alta / Média / Baixa**. Clique em *retornos de leads atrasados*: abre o Follow-up.
+- [ ] **Concluídas hoje:** conclua uma tarefa da Jornada e registre um contato de lead; o número de *concluídas hoje* sobe (recarregue a página). Passe o mouse (ou toque) no **?** para ver o que entra na soma.
+- [ ] **Mais urgentes agora:** a pendência mais antiga vem primeiro; mostra **responsável** e **prazo** ("Atrasada há N dias" em vermelho, "Hoje" em amarelo). Quem não tem responsável aparece como *Sem responsável*. O nome do paciente abre a ficha.
+- [ ] **Tudo em dia:** sem nenhuma pendência, a Central mostra "Tudo em dia".
+- [ ] **Executiva, período:** acima dos números aparece *Período: dd/mm/aaaa a dd/mm/aaaa · comparado com …*. Troque entre *Últimos 30 dias, Mês atual, Mês passado, Ano atual* e confira que as datas mudam.
+- [ ] **Cinco números:** *Pacientes em carteira* (cartão de destaque) · *Vendido* · *Recebido* · *Inadimplência* · *Taxa de renovação*. Todos mostram *Período anterior: …*. A inadimplência fica vermelha quando há parcela em atraso, e o clique abre as parcelas atrasadas.
+- [ ] **Vendido x Recebido:** os cartões dizem "Valor contratado nas vendas" e "Dinheiro que entrou"; o gráfico explica o mesmo.
+- [ ] **Renovação "Não aplicável":** num período em que nenhum plano venceu (por exemplo, *Mês passado* num sistema novo), o cartão diz **Não aplicável** (e não 0%).
+- [ ] **Sem responsável:** é o 1º ponto de atenção, em vermelho; o clique abre os pacientes sem responsável.
+- [ ] **Carteira por responsável:** em *Distribuição da carteira*, aba **Responsável**: a soma dos pacientes bate com o total da carteira; *Sem responsável* aparece em vermelho com o link *Ver quem são*.
+- [ ] **Novos × Perdidos:** em *Crescimento da carteira*, confira *Novos*, *Perdidos* e *Crescimento líquido* (com "antes: …"). Inative um paciente (com data de saída no período): *Perdidos* sobe 1. Abra *Ver em tabela*: colunas *Novos, Perdidos, Líquido, Em carteira*.
+- [ ] **Responsáveis:** a tabela tem *Pacientes ativos, Novos, Consultas, Renovação, Vendido*. A soma do *Vendido* de todas as linhas (com *Sem responsável*) fecha com o cartão *Vendido no período*.
+- [ ] **Celular:** a Operação e a Executiva não rolam de lado; a tabela dos responsáveis vira um bloco por pessoa; os selos de prioridade continuam escritos.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1557,6 +1608,7 @@ Ideal: faça no celular e depois no computador.
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 > **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
+> **Atualização 22 (painéis Operação e Visão executiva):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite com dados de exemplo: **81 verificações novas, 0 falhas** (os 4 números da Operação batem com o banco; prioridades Alta/Média/Baixa em ordem; urgentes em ordem de prazo, com responsável e nome da tarefa; concluídas hoje; HTML escapado; Executiva abre limpa nos 4 períodos × 3 gráficos; cinco números, período com datas e valor anterior; inadimplência, vendido e recebido conferidos com o banco; Novos × Perdidos × Líquido; carteira por responsável soma o total; vendido e novos por responsável batem e a soma fecha com o cartão; "Não aplicável"; sem rolagem lateral no celular; sem aviso do PHP), **mais a repetição dos testes anteriores** (Atualização 18: 108 + 13 + 7; 19: 103 + 118; 20: 199; 21: 73; 21.1: 46; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Também conferido com banco vazio. **Não passei por um MariaDB de verdade**, mas não há SQL novo: as consultas novas usam só comandos que o sistema já usa. Não tem SQL.
 > **Atualização 21.1 (todo lead perdido na Base + módulo CRM):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **46 verificações novas, 0 falhas** (menu CRM sem "Comercial"; lead que acabou de perder já na Base com o 1º contato daqui a 15 dias; Não contatar fora; coluna e filtro *Quadro Perdidos*; coluna *Contatos concluídos* no quadro; *Encerrar os contatos* mantém na Base; último contato; avisos e ficha; celular sem rolagem lateral; sem erro de console), **mais a repetição dos testes anteriores** (Atualização 18: 108 + 13 + 7, com 9 verificações novas sobre a Base; Atualização 19: 103 + 118; Atualização 20: 199; Atualização 21: 73; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Dois testes antigos foram atualizados porque o módulo mudou de nome e a Base passou a incluir os leads ainda no quadro. Não tem SQL.
 > **Atualização 21 (pacientes inativos na Base para conversão):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **73 verificações novas, 0 falhas** (paciente ativo e administrador inativo não aparecem; inativar pela ficha com os motivos *Preço* e *Pausa* faz o paciente aparecer com motivo, observação, data, plano e recontato; conta desativada sem motivo; WhatsApp só com telefone; autorização de mensagens; busca por nome, e-mail e telefone, com `%` sem virar curinga; filtro de motivo, ordem e paginação com 27 pacientes; reativar e **renovar** o plano tiram o paciente da Base; as visões *Leads não convertidos* e *Não contatar* seguem iguais; contagens dos atalhos; sem erro de console), **mais a repetição dos testes anteriores** (Atualização 18: 99 + 13 + 7; Atualização 19: 103 + 118; Atualização 20: 199; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Não tem SQL.
 > **Atualização 20.1 (Comercial sem menu repetido):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **199 verificações no teste do menu (0 falhas)**, entre elas as novas (menu do Comercial com 4 itens, título de cada tela igual ao do menu, nenhuma barra de abas, botões *Ver como* só no Funil e cada um marcando a visão certa, ficha do lead em *Comercial > Funil*, cabeçalho do celular, 390 px sem rolagem lateral, sem o texto "Base de não convertidos" nas telas), **mais a repetição dos testes anteriores** (Atualização 18: 99 + 13 + 7; Atualização 19: 103 + 118; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Dois testes antigos foram atualizados porque o selo e as abas do CRM mudaram para o menu lateral. Não tem SQL.

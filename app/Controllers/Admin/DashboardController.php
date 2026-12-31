@@ -19,7 +19,7 @@ final class DashboardController
     {
         Payments::syncCards(); // cartão em R$ que já venceu cai sozinho
 
-        // Duas abas: "Operação" (o dia a dia, abre primeiro) e "Visão executiva" (indicadores do negócio).
+        // Duas abas: "Operação" (o que fazer hoje, abre primeiro) e "Visão executiva" (como o negócio está indo).
         // Endereços antigos com período/gráfico (?p= ou ?g=) continuam abrindo a Visão executiva.
         $aba = (string) ($_GET['aba'] ?? '');
         $executiva = $aba === 'executiva' || ($aba === '' && (isset($_GET['p']) || isset($_GET['g'])));
@@ -71,7 +71,19 @@ final class DashboardController
         }
         unset($b);
 
-        View::render('admin/dashboard', ['title' => 'Painel', 'aba' => 'operacao', 'stats' => $stats, 'risk' => $risk, 'yellow' => $yellow, 'due30' => Plans::dueWithin(30), 'pix' => Payments::attentionStats(), 'crm' => Leads::attention(), 'journey' => Journey::attention(), 'bills' => \App\Core\Auth::canPayables() ? \App\Services\Bills::attention() : null, 'athletes' => \App\Services\AthleteWeeks::attention(),
+        // "Mais urgentes agora": as tarefas da Jornada e os retornos de leads que já passaram do prazo ou vencem hoje, o prazo mais antigo primeiro
+        $urgent = [];
+        foreach (Journey::urgent(8) as $t) {
+            $urgent[] = ['area' => 'Jornada', 'href' => url('/admin/pacientes/' . $t['user_id']), 'who' => $t['patient'], 'what' => $t['task'], 'resp' => $t['assignee'], 'due' => $t['due_on'], 'days' => $t['days']];
+        }
+        foreach (Leads::urgentFollowUps(8) as $l) {
+            $urgent[] = ['area' => 'CRM', 'href' => url('/admin/crm/' . $l['id']), 'who' => (string) $l['name'], 'what' => 'Retorno ao lead', 'resp' => $l['who'], 'due' => $l['next_on'], 'days' => $l['days']];
+        }
+        usort($urgent, fn($a, $b) => [$a['due'], $a['who']] <=> [$b['due'], $b['who']]);
+        $urgent = array_slice($urgent, 0, 8);
+        $doneToday = ['journey' => Journey::doneToday(), 'leads' => Leads::contactsToday()];
+
+        View::render('admin/dashboard', ['title' => 'Painel', 'aba' => 'operacao', 'urgent' => $urgent, 'doneToday' => $doneToday, 'stats' => $stats, 'risk' => $risk, 'yellow' => $yellow, 'due30' => Plans::dueWithin(30), 'pix' => Payments::attentionStats(), 'crm' => Leads::attention(), 'journey' => Journey::attention(), 'bills' => \App\Core\Auth::canPayables() ? \App\Services\Bills::attention() : null, 'athletes' => \App\Services\AthleteWeeks::attention(),
             'events' => $events, 'eventSports' => Athletes::namesFor(array_column($events, 'id')), 'birthdays' => $birthdays,
         ], 'admin');
     }

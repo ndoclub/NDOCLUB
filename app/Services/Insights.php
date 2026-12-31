@@ -14,6 +14,11 @@ use App\Core\DB;
  *  - TAXA DE RENOVAÇÃO = dos planos que venceram no período, quantos renovaram (quem renovou antes do vencimento
  *    também conta). Quem renovou atrasado conta no mês em que o plano venceu.
  *  - SEM ACOMPANHAMENTO = paciente ativo sem responsável atribuído (modo babá).
+ *  - PERDIDO = paciente que saiu (Inativo com data de saída) dentro do período. Mesma regra do "saíram este mês" da lista de pacientes.
+ *    Quem só ficou com o plano vencido, sem decisão do time, ainda não conta como perdido (decisão pendente com o Gabriel).
+ *  - CRESCIMENTO LÍQUIDO = novos pacientes menos perdidos.
+ *  - Na equipe, novos e vendido contam para o RESPONSÁVEL ATUAL do paciente (se ele trocar de responsável, o histórico vai junto).
+ *  - Vendido = valor CONTRATADO nas vendas; Recebido = dinheiro que de fato entrou (líquido da taxa do cartão).
  * Reais (R$) nunca são somados com dólar ou euro: o que não é real aparece à parte.
  */
 final class Insights
@@ -108,7 +113,7 @@ final class Insights
     private static function patients(): array
     {
         return DB::all(
-            "SELECT u.id, u.status, u.renewal_date, u.responsible_id, u.plan_id, u.sex,
+            "SELECT u.id, u.status, u.renewal_date, u.responsible_id, u.plan_id, u.sex, u.exited_on,
                     COALESCE(u.joined_on, SUBSTR(u.created_at, 1, 10)) AS since
                FROM users u WHERE u.role = 'patient'"
         );
@@ -138,6 +143,19 @@ final class Insights
         foreach ($pats as $p) {
             $s = substr((string) $p['since'], 0, 10);
             if ($s >= $from && $s <= $to) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** Pacientes que saíram (Inativo com data de saída) entre duas datas. */
+    private static function lostBetween(array $pats, string $from, string $to): int
+    {
+        $n = 0;
+        foreach ($pats as $p) {
+            $x = substr((string) ($p['exited_on'] ?? ''), 0, 10);
+            if ($p['status'] === 'inactive' && $x !== '' && $x >= $from && $x <= $to) {
                 $n++;
             }
         }
@@ -247,7 +265,7 @@ final class Insights
     // Série mensal (gráficos e mini gráficos)
     // ---------------------------------------------------------------
 
-    /** Os últimos 12 meses (até o atual): ym, rótulo, vendido e recebido em R$, ativos no fim do mês e novos. */
+    /** Os últimos 12 meses (até o atual): ym, rótulo, vendido e recebido em R$, ativos no fim do mês, novos e perdidos. */
     private static function monthly(array $pats): array
     {
         $today = today();
@@ -272,6 +290,7 @@ final class Insights
                 'received' => $recvBy[$ym] ?? 0.0,
                 'active' => self::activeAt($pats, $end),
                 'new' => self::newBetween($pats, $start, $end),
+                'lost' => self::lostBetween($pats, $start, $end),
                 'partial' => $ym === substr($today, 0, 7),
             ];
         }
@@ -355,8 +374,8 @@ final class Insights
     }
 
     /**
-     * Equipe: por responsável, quantos pacientes ativos, % das consultas da cota que já foram feitas e a taxa
-     * de renovação do período. A última linha ("Sem responsável") é o "sem acompanhamento".
+     * Equipe: por responsável, quantos pacientes ativos, novos do período, % das consultas da cota que já foram feitas,
+     * a taxa de renovação e o vendido (R$) do período. A última linha ("Sem responsável") é o "sem acompanhamento".
      */
     private static function team(array $pats, array $activePats, array $events, array $w): array
     {
@@ -387,6 +406,25 @@ final class Insights
         foreach ($pats as $p) {
             $byResp[$p['responsible_id'] === null ? 0 : (int) $p['responsible_id']][(int) $p['id']] = true;
         }
+        // Novos pacientes e vendido (R$) no período, por responsável ATUAL (0 = sem responsável)
+        $newBy = [];
+        foreach ($pats as $p) {
+            $since = substr((string) $p['since'], 0, 10);
+            if ($since >= $w['from'] && $since <= $w['to']) {
+                $k = $p['responsible_id'] === null ? 0 : (int) $p['responsible_id'];
+                $newBy[$k] = ($newBy[$k] ?? 0) + 1;
+            }
+        }
+        $soldBy = [];
+        foreach (DB::all(
+            "SELECT COALESCE(u.responsible_id, 0) AS rid, SUM(" . Payments::soldExpr() . ") AS t
+               FROM payments p JOIN users u ON u.id = p.user_id
+              WHERE u.role = 'patient' AND p.currency = 'BRL' AND p.sold_on >= ? AND p.sold_on <= ?
+              GROUP BY COALESCE(u.responsible_id, 0)",
+            [$w['from'], $w['to']]
+        ) as $r) {
+            $soldBy[(int) $r['rid']] = round((float) $r['t'], 2);
+        }
         $rows = [];
         foreach (DB::all('SELECT id, name, active FROM responsibles ORDER BY name ASC') as $r) {
             $id = (int) $r['id'];
@@ -399,10 +437,11 @@ final class Insights
                 'id' => $id, 'name' => (string) $r['name'], 'active' => (int) $r['active'] === 1, 'patients' => $n,
                 'cons' => isset($quotaBy[$id]) && $quotaBy[$id] > 0 ? (int) round($doneBy[$id] / $quotaBy[$id] * 100) : null,
                 'renewal' => $rate['pct'], 'due' => $rate['due'],
+                'new' => $newBy[$id] ?? 0, 'sold' => $soldBy[$id] ?? 0.0,
             ];
         }
         $none = count($groups[0]['ids'] ?? []);
-        return ['rows' => $rows, 'noResponsible' => $none];
+        return ['rows' => $rows, 'noResponsible' => $none, 'none' => ['patients' => $none, 'new' => $newBy[0] ?? 0, 'sold' => $soldBy[0] ?? 0.0]];
     }
 
     // ---------------------------------------------------------------
@@ -438,6 +477,8 @@ final class Insights
         $activePrev = self::activeAt($pats, $w['pTo']);
         $newNow = self::newBetween($pats, $w['from'], $w['to']);
         $newPrev = self::newBetween($pats, $w['pFrom'], $w['pTo']);
+        $lostNow = self::lostBetween($pats, $w['from'], $w['to']);
+        $lostPrev = self::lostBetween($pats, $w['pFrom'], $w['pTo']);
         $new7 = self::newBetween($pats, date('Y-m-d', strtotime($w['to'] . ' -6 day')), $w['to']);
         $carteiraPlans = self::byPlan(self::activeListAt($pats, $w['to']));
         $rateNow = self::renewalRate($events, $w['from'], $w['to']);
@@ -463,6 +504,19 @@ final class Insights
 
         $team = self::team($pats, $activePats, $events, $w);
         $alerts['noresp'] = $team['noResponsible'];
+
+        // Carteira por responsável (pacientes ativos hoje): quem não tem ninguém não aparece; "Sem responsável" vai por último
+        $activeTotal = count($activePats);
+        $byResp = [];
+        foreach ($team['rows'] as $r) {
+            if ($r['patients'] > 0) {
+                $byResp[] = ['id' => $r['id'], 'name' => $r['name'], 'count' => $r['patients'], 'pct' => $activeTotal ? (int) round($r['patients'] / $activeTotal * 100) : 0, 'none' => false];
+            }
+        }
+        usort($byResp, fn($a, $b) => $b['count'] <=> $a['count'] ?: strcmp($a['name'], $b['name']));
+        if ($team['noResponsible'] > 0) {
+            $byResp[] = ['id' => 0, 'name' => 'Sem responsável', 'count' => $team['noResponsible'], 'pct' => $activeTotal ? (int) round($team['noResponsible'] / $activeTotal * 100) : 0, 'none' => true];
+        }
         $alerts['birthdays'] = Birthdays::todayCount($today);
 
         return [
@@ -470,9 +524,11 @@ final class Insights
             'graph' => $graph,
             'cards' => [
                 'active' => ['value' => $activeNow, 'prev' => $activePrev, 'plans' => $carteiraPlans, 'trend' => self::trend($activeNow, $activePrev), 'spark' => array_column($last6, 'active')],
-                'sold' => ['by' => $soldNow, 'brl' => (float) ($soldNow['BRL'] ?? 0), 'trend' => self::trend((float) ($soldNow['BRL'] ?? 0), (float) ($soldPrev['BRL'] ?? 0)), 'spark' => array_column($last6, 'sold')],
-                'received' => ['value' => $recvNow, 'trend' => self::trend($recvNow, $recvPrev), 'spark' => array_column($last6, 'received')],
+                'sold' => ['by' => $soldNow, 'brl' => (float) ($soldNow['BRL'] ?? 0), 'prevBrl' => (float) ($soldPrev['BRL'] ?? 0), 'trend' => self::trend((float) ($soldNow['BRL'] ?? 0), (float) ($soldPrev['BRL'] ?? 0)), 'spark' => array_column($last6, 'sold')],
+                'received' => ['value' => $recvNow, 'prev' => $recvPrev, 'trend' => self::trend($recvNow, $recvPrev), 'spark' => array_column($last6, 'received')],
                 'open' => $openNext,
+                'late' => $openLate,
+                'lost' => ['value' => $lostNow, 'prev' => $lostPrev, 'net' => $newNow - $lostNow, 'netPrev' => $newPrev - $lostPrev],
                 'new' => ['value' => $newNow, 'prev' => $newPrev, 'last7' => $new7, 'trend' => self::trend($newNow, $newPrev), 'spark' => array_column($last6, 'new')],
                 'renewal' => ['rate' => $rateNow, 'prev' => $ratePrev, 'trend' => self::trendPoints($rateNow['pct'], $ratePrev['pct'])],
             ],
@@ -482,7 +538,8 @@ final class Insights
             'activeTotal' => count($activePats),
             'sports' => self::bySport(),
             'sex' => self::bySex($activePats),
-            'growth' => ['months' => $last6, 'pct' => $growth, 'newPeriod' => $newNow],
+            'growth' => ['months' => $last6, 'pct' => $growth, 'newPeriod' => $newNow, 'lostPeriod' => $lostNow, 'netPeriod' => $newNow - $lostNow],
+            'byResp' => $byResp,
             'team' => $team,
             'alerts' => $alerts,
             'nextEvent' => $events1[0] ?? null,

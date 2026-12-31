@@ -1185,6 +1185,43 @@ final class Leads
         return $cache;
     }
 
+    /** Contatos de lead registrados hoje na linha do tempo (conta o dia do registro, não o dia informado). Painel Operação, "concluídas hoje". */
+    public static function contactsToday(): int
+    {
+        try {
+            return (int) DB::val("SELECT COUNT(*) FROM lead_events WHERE kind = 'contact' AND SUBSTR(created_at, 1, 10) = ?", [today()]);
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Os retornos de lead atrasados ou de hoje (o mais antigo primeiro), para a "Central de ações" do painel Operação.
+     * Cada linha: id, name, next_on, who (responsável pelo retorno ou '') e days (dias de atraso; 0 = hoje).
+     */
+    public static function urgentFollowUps(int $limit = 6): array
+    {
+        try {
+            $rows = DB::all(
+                'SELECT l.id, l.name, l.next_on, r.name AS who
+                   FROM leads l LEFT JOIN responsibles r ON r.id = COALESCE(l.next_responsible_id, l.responsible_id)
+                  WHERE ' . self::FU_BASE . ' AND l.next_on IS NOT NULL AND l.next_on <= ?
+                  ORDER BY l.next_on ASC, l.id ASC LIMIT ' . max(1, $limit),
+                [today()]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+        foreach ($rows as &$r) {
+            $due = substr((string) $r['next_on'], 0, 10);
+            $r['next_on'] = $due;
+            $r['who'] = trim((string) ($r['who'] ?? ''));
+            $r['days'] = max(0, (int) round((strtotime(today()) - strtotime($due)) / 86400));
+        }
+        unset($r);
+        return $rows;
+    }
+
     /** Números dos atalhos e do topo da lista (só oportunidades em aberto, mais os convertidos). */
     public static function counts(): array
     {

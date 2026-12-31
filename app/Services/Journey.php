@@ -1817,6 +1817,49 @@ final class Journey
         return $cache;
     }
 
+    /** Quantas tarefas da Jornada foram concluídas hoje (inclui as que fecham sozinhas). Painel Operação. */
+    public static function doneToday(): int
+    {
+        try {
+            return (int) DB::val(
+                "SELECT COUNT(*) FROM journey_tasks t JOIN users u ON u.id = t.user_id WHERE t.status = 'done' AND u.role = 'patient' AND SUBSTR(t.done_at, 1, 10) = ?",
+                [today()]
+            );
+        } catch (\Throwable $e) {
+            return 0; // sem as tabelas da Jornada (SQL 11 não importado)
+        }
+    }
+
+    /**
+     * As tarefas atrasadas ou de hoje que mais urgem (prazo mais antigo primeiro), para a "Central de ações" do painel Operação.
+     * Cada linha: user_id, patient, task (título), assignee (responsável ou ''), due_on e days (dias de atraso; 0 = hoje).
+     */
+    public static function urgent(int $limit = 6): array
+    {
+        try {
+            $rows = DB::all(
+                "SELECT t.user_id, t.code, t.assignee, t.due_on, u.name AS patient
+                   FROM journey_tasks t JOIN users u ON u.id = t.user_id
+                  WHERE t.status = 'pending' AND u.role = 'patient' AND t.due_on IS NOT NULL AND t.due_on <= ?
+                  ORDER BY t.due_on ASC, u.name ASC, t.id ASC LIMIT " . max(1, $limit),
+                [today()]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $due = substr((string) $r['due_on'], 0, 10);
+            $out[] = [
+                'user_id' => (int) $r['user_id'], 'patient' => (string) $r['patient'],
+                'task' => (string) ((self::meta((string) $r['code'])[0] ?? null) ?: $r['code']),
+                'assignee' => trim((string) $r['assignee']), 'due_on' => $due,
+                'days' => max(0, (int) round((strtotime(today()) - strtotime($due)) / 86400)),
+            ];
+        }
+        return $out;
+    }
+
     /** Tarefas pendentes com dados do paciente, na ordem do prazo. $who vazio = de todos. */
     public static function pending(string $who = ''): array
     {
