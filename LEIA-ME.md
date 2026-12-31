@@ -994,6 +994,39 @@ Nada no banco muda. Nenhuma tela por dentro mudou: **só o menu lateral**.
 
 **Não mudou:** a regra de duplicidade de telefone, o Não contatar, a ordem dos cartões e o arrastar. Vale lembrar que o telefone continua **opcional** (basta um contato: WhatsApp, e-mail ou Instagram); o que ficou obrigatório é o **DDD, quando o telefone é preenchido**.
 
+### Atualização 24 (CRM: cobranças em Proposta enviada)
+**Esta atualização NÃO tem SQL.** Passo a passo: atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5** (versão `ndo-v44`). Nada no banco muda.
+
+**De onde veio:** a lista do Gabriel (31/12/2026), **Etapa 1, itens 8, 9 e 10**. Vale para a etapa que tem "Conta cobranças" ligado (hoje, **Proposta enviada/Negociação**).
+
+**1) O Resultado do contato passou a ser obrigatório e faz a conta das cobranças**
+| Resultado | O que acontece |
+|---|---|
+| **Sem resposta** | soma **1** cobrança |
+| **Conversamos** | **zera** a conta e **exige a data do retorno** |
+| **Pediu para retornar depois** | **zera** a conta e **exige a data do retorno** |
+| **Enviei informações** | **não muda** a conta |
+| **Sem interesse agora** | não muda a conta e o sistema **sugere marcar como Perdeu** (aparece uma faixa no alto da ficha; quem decide é a equipe) |
+
+Antes, **todo** contato somava 1, qualquer que fosse o resultado. Mudar de etapa continua zerando a conta. O Resultado só é exigido para o contato que **mantém** o lead na etapa: se o contato já tira o lead da etapa, não precisa. Nas outras etapas nada mudou ("Não informado" continua existindo).
+
+**2) Retornos sugeridos 1, 3 e 7 dias depois da proposta**
+- A 1ª cobrança é sugerida **1 dia** depois da proposta, a 2ª **3 dias** depois e a 3ª **7 dias** depois (contando da entrada na etapa).
+- Se o lead **responde e combina uma data** (Conversamos / Pediu para retornar depois), os dias **recomeçam nessa data combinada**.
+- No formulário "Registrar contato", ao escolher o Resultado o sistema já mostra o que vai acontecer e preenche o "Em quantos dias?". Se você digitar outro número, ele respeita o seu.
+- Ao **mover o lead para Proposta enviada**, o aviso traz a sugestão da 1ª cobrança. Em "Agendar follow-up" o número já vem sugerido.
+- **É só sugestão:** nenhum retorno é agendado sozinho.
+- Os prazos (1, 3, 7) mudam em **Configurar › Cobranças da proposta**.
+
+**3) "Hora de decidir"**
+- Aparece com **3 "Sem resposta"** (o número muda em Configurar) **ou** com **30 dias na etapa** (também muda em Configurar). Vale para os cartões, a ficha, a Lista, o Follow-up e o filtro **Hora de decidir** do Funil.
+- **Ninguém muda de etapa sozinho:** o lead só fica destacado em vermelho com a dica *"Sem resposta 3 vezes"* ou *"Há 31 dias nesta etapa"*.
+
+**Fique atenta (para o Gabriel conferir)**
+- **Contatos antigos sem Resultado deixam de contar.** Lead que já estava em Proposta com contatos "Não informado" passa a mostrar **0 de 3** (só "Sem resposta" conta daqui para frente).
+- Os **30 dias** contam desde a **entrada na etapa**, mesmo que o lead tenha respondido no meio do caminho.
+- Os dias **1, 3 e 7** foram entendidos como contados **a partir da proposta** (1 dia depois, 3 dias depois, 7 dias depois), e não como intervalos somados.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1615,6 +1648,19 @@ Ideal: faça no celular e depois no computador.
 - [ ] **"Mover para…" em tela estreita:** abra o Funil numa janela estreita do computador (ou no celular): o seletor **Mover para…** aparece em cada cartão. Em tela larga ele continua escondido (aparece ao clicar no cartão com o teclado).
 - [ ] **Contador do menu:** com dois dígitos no Acompanhamento (por exemplo 11), o número fica **em uma linha**, redondo, sem quebrar, no computador e no celular.
 
+### E24. CRM: cobranças em Proposta enviada
+> Antes: `git pull` (ou ZIP) e Ctrl + F5 (versão `ndo-v44`). Não tem SQL.
+- [ ] **Entrar na etapa:** abra um lead, mude a etapa para **Proposta enviada/Negociação**. O aviso diz *"Sugestão: cobrar o retorno em 1 dia"*. Em **Agendar follow-up** o número já vem 1.
+- [ ] **Resultado obrigatório:** em **Registrar contato** o campo se chama *Escolha o resultado…* e não deixa salvar em branco. Em outra etapa (Novo lead, Em Conversa) continua opcional ("Não informado").
+- [ ] **Sem resposta:** escolha esse resultado: aparece *"Soma 1 cobrança (1 de 3)…"* e o "Em quantos dias?" vira 3. Salve: o contador do cartão vai para **Cobranças: 1 de 3**.
+- [ ] **Enviei informações:** salve: o contador **não muda**.
+- [ ] **Conversamos / Pediu para retornar depois:** o título "Próximo retorno" passa a dizer *(obrigatório)*. Tente salvar sem data: o sistema **barra**. Com a data: o contador **volta a 0 de 3**, e as próximas cobranças sugeridas contam a partir dessa data.
+- [ ] **Sem interesse agora:** salve: o contador não muda e aparece a faixa *"O último contato foi Sem interesse agora"* com o botão **Marcar como Perdeu**. Registre outro contato e a faixa some.
+- [ ] **Hora de decidir:** com **3 Sem resposta** o contador fica vermelho e o lead aparece no filtro **Hora de decidir** do Funil. O lead **continua na etapa**.
+- [ ] **30 dias:** em Configurar, deixe *Dias na etapa até decidir* em 30. Um lead que está na etapa há mais de 30 dias fica vermelho (dica *"Há N dias nesta etapa"*).
+- [ ] **Configurar › Cobranças da proposta:** os três campos (*"Sem resposta" até decidir*, *Dias das cobranças*, *Dias na etapa até decidir*) salvam; números inválidos são barrados.
+- [ ] **Contatos antigos:** um lead com contatos antigos sem Resultado mostra **0 de 3** (esperado).
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1635,6 +1681,8 @@ Ideal: faça no celular e depois no computador.
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 > **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
+> **Atualização 24 (cobranças em Proposta enviada):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **86 verificações novas, 0 falhas** (padrões e validação da tela Configurar; Resultado obrigatório no navegador e no servidor; só "Sem resposta" soma; "Enviei informações" e "Sem interesse agora" não mexem; "Conversamos" e "Pediu para retornar" zeram, exigem a data e guardam a data combinada; prazos 1, 3 e 7 contados da proposta e depois da data combinada; "hora de decidir" por 3 sem resposta e por 31 dias na etapa (29 dias não), com o limite configurável; filtro do Funil, Lista, Follow-up e ficha concordando; mudar de etapa zera; contato antigo sem resultado não conta; outras etapas inalteradas; Mover pelo cartão avisa a sugestão; telas sem erro do PHP), **mais a repetição dos testes anteriores** (18: 108 + 13 + 7; 19: 103 + 118; 20: 199; 21: 73; 21.1: 46; 22: 89; 23: 101; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). **Não passei por um MariaDB de verdade**, mas não há SQL novo: as consultas novas usam só comandos que o sistema já usa. Não tem SQL.
+
 > **Atualização 23 (CRM: acertos da lista do Gabriel):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **101 verificações novas, 0 falhas** (a regra do DDD conferida em 18 formatos de telefone, incluindo `+55` sem DDD e número de fora do Brasil; lead novo, lead antigo sem DDD, lead "Não contatar" e lead só com e-mail; botão do WhatsApp na ficha e nos cartões do Funil e do Follow-up com o link certo; conversão, cadastro e edição de paciente; importação com uma linha barrada; "Mover para…" em 390, 768, 960 e 1440 px; contador do menu com três fontes largas, sem quebrar nem estourar a largura; console limpo), **mais a repetição dos testes anteriores** (18: 108 + 13 + 7; 19: 103 + 118; 20: 199; 21: 73; 21.1: 46; 22: 89; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). **Não passei por um MariaDB de verdade**, mas não há SQL novo. Não tem SQL.
 
 > **Atualização 22 (painéis Operação e Visão executiva):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite com dados de exemplo: **89 verificações novas, 0 falhas** (cabeçalho com as duas entradas e o **?** do objetivo; os 4 números da Operação batem com o banco; prioridades Alta/Média/Baixa em ordem; urgentes em ordem de prazo, com responsável e nome da tarefa; concluídas hoje; HTML escapado; Executiva abre limpa nos 4 períodos × 3 gráficos; cinco números, período com datas e valor anterior; inadimplência, vendido e recebido conferidos com o banco; Novos × Perdidos × Líquido; carteira por responsável soma o total; vendido e novos por responsável batem e a soma fecha com o cartão; "Não aplicável"; sem rolagem lateral no celular; sem aviso do PHP), **mais a repetição dos testes anteriores** (Atualização 18: 108 + 13 + 7; 19: 103 + 118; 20: 199; 21: 73; 21.1: 46; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Também conferido com banco vazio. **Não passei por um MariaDB de verdade**, mas não há SQL novo: as consultas novas usam só comandos que o sistema já usa. Não tem SQL.

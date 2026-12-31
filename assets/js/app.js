@@ -667,4 +667,38 @@
         }
     });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeHelps(null); } });
+    // Atualização 24 - Registrar contato numa etapa com cobranças (Proposta enviada/Negociação): o Resultado escolhido mostra o que acontece
+    // com a conta de cobranças, sugere os dias do próximo retorno e avisa quando a data do retorno é obrigatória.
+    (function () {
+        var form = document.querySelector('form[data-chase-plan]');
+        if (!form) { return; }
+        var plan = {};
+        try { plan = JSON.parse(form.getAttribute('data-chase-plan') || '{}'); } catch (e) { return; }
+        var res = form.querySelector('[name="result"]');
+        var days = form.querySelector('[name="next_days"]');
+        var hint = form.querySelector('[data-chase-hint]');
+        var legend = form.querySelector('[data-next-legend]');
+        var stage = form.querySelector('[name="stage_id"]');
+        var cur = form.getAttribute('data-stage-current');
+        if (!res) { return; }
+        var touched = false;
+        if (days) { days.addEventListener('input', function () { touched = true; }); }
+        function stays() { return !stage || stage.value === cur; }
+        function apply() {
+            var stay = stays();
+            res.required = stay;
+            var p = plan[res.value];
+            if (!stay || !p) {
+                if (hint) { hint.textContent = stay ? '' : 'Com a mudança de etapa a conta de cobranças volta a zero.'; }
+                if (legend) { legend.textContent = 'Próximo retorno'; }
+                return;
+            }
+            if (hint) { hint.textContent = p.hint; }
+            if (legend) { legend.textContent = p.need ? 'Próximo retorno (obrigatório)' : 'Próximo retorno'; }
+            if (days && !touched) { days.value = p.days === null || p.days === undefined ? '' : String(p.days); }
+        }
+        res.addEventListener('change', apply);
+        if (stage) { stage.addEventListener('change', apply); }
+        apply();
+    })();
 })();

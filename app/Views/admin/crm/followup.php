@@ -81,7 +81,7 @@ $hint = [
         <div class="kcol-body">
             <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r);
                 $act = $r['next_on'] ? (Leads::ACTIONS[(string) $r['next_type']] ?? '') : '';
-                $ch = !empty($r['stage_chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
+                $ch = !empty($r['stage_chase']) ? Leads::chaseInfo((int) $r['chase_n'], $r['chase_since'] ?? null) : null; ?>
             <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>

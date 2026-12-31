@@ -47,6 +47,22 @@ $noDdd = !empty($lead['phone']) && !phone_has_ddd((string) $lead['phone']);
 <div class="panel dnc-banner" role="status"><strong>Não contatar.</strong> Este lead pediu para não ser procurado: novos retornos ficam bloqueados. Se ele mesmo escrever, você pode registrar o contato na linha do tempo.</div>
 <?php endif; ?>
 
+<?php
+// Atualização 24: o último contato foi "Sem interesse agora" e o lead continua na etapa: o sistema sugere marcar como Perdeu (quem decide é a equipe)
+$lastContactId = 0; $lastContactResult = null; $lastStageId = 0;
+foreach ($events as $ev) {
+    if ($ev['kind'] === 'contact' && (int) $ev['id'] > $lastContactId) { $lastContactId = (int) $ev['id']; $lastContactResult = $ev['result']; }
+    if (in_array($ev['kind'], ['stage', 'reopen'], true) && (int) $ev['id'] > $lastStageId) { $lastStageId = (int) $ev['id']; }
+}
+$suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested' && $lastContactId > $lastStageId;
+?>
+<?php if ($suggestLost): ?>
+<div class="panel chase-banner" role="status">
+    <p class="u-m-0"><strong>O último contato foi "Sem interesse agora".</strong> Se o lead não quer mesmo, marque como Perdeu: ele sai do funil e entra nos contatos do quadro Perdidos. Se ele ainda pode voltar, registre um novo contato.</p>
+    <p class="u-m-6-0-0"><a class="btn btn-sm" href="<?= e(url('/admin/crm/' . $id . '?perder=1#perder')) ?>">Marcar como Perdeu</a></p>
+</div>
+<?php endif; ?>
+
 <?php if ($lost): ?>
 <div class="panel lost-banner" role="status">
     <p class="u-m-0"><strong>Perdeu</strong> em <?= e(fmt_date($lead['lost_at'])) ?> (<?= e(Leads::agoText($lead['lost_at'])) ?>)<?= $lead['lost_reason_name'] ? ' · motivo: <strong>' . e($lead['lost_reason_name']) . '</strong>' : '' ?><?= $lead['lost_note'] ? ' · ' . e($lead['lost_note']) : '' ?><?= $lead['lost_note'] && preg_match('/[.!?…]\s*$/u', (string) $lead['lost_note']) ? '' : '.' ?> Ele não aparece mais nas oportunidades abertas, já está na Base para conversão e segue no quadro Perdidos: contato aos <?= e(implode(', ', $recDays)) ?> dias.</p>
@@ -108,16 +124,17 @@ $noDdd = !empty($lead['phone']) && !phone_has_ddd((string) $lead['phone']);
                 <div class="form-actions"><button class="btn" type="submit">Salvar contato</button></div>
             </form>
             <?php else: ?>
-            <?php if ($chase): ?><p class="muted small u-mt-n6">Cada contato registrado aqui soma uma cobrança. Agora: <strong><?= e($chase['text']) ?></strong>.<?= $chase['due'] ? ' <span class="chase-warn">' . e($chase['hint']) . '</span>' : '' ?></p><?php endif; ?>
-            <form method="post" action="<?= e(url('/admin/crm/' . $id . '/contato')) ?>">
+            <?php if ($chase): ?><p class="muted small u-mt-n6">Nesta etapa o <strong>Resultado</strong> do contato é obrigatório e faz a conta das cobranças: <strong>Sem resposta</strong> soma 1; <strong>Conversamos</strong> e <strong>Pediu para retornar depois</strong> zeram; <strong>Enviei informações</strong> não muda. Agora: <strong><?= e($chase['text']) ?></strong><?= $chase['days'] > 0 ? ' · ' . (int) $chase['days'] . ($chase['days'] === 1 ? ' dia' : ' dias') . ' nesta etapa' : '' ?>.<?= $chase['due'] ? ' <span class="chase-warn">' . e($chase['hint']) . '</span>' : '' ?></p><?php endif; ?>
+            <form method="post" action="<?= e(url('/admin/crm/' . $id . '/contato')) ?>"<?= !empty($chasePlan) ? ' data-chase-plan="' . e(json_encode($chasePlan, JSON_UNESCAPED_UNICODE)) . '" data-stage-current="' . (int) $lead['stage_id'] . '"' : '' ?>>
                 <?= csrf_field() ?>
                 <div class="form-grid lc-grid">
                     <div class="field"><label for="happened_date">Quando</label>
                         <div class="row u-gap-8"><input class="input" type="date" id="happened_date" name="happened_date" max="<?= e(today()) ?>" value="<?= e(old('happened_date', today())) ?>">
                             <input class="input" type="time" id="happened_time" name="happened_time" aria-label="Hora" value="<?= e(old('happened_time', date('H:i'))) ?>"></div></div>
                     <div class="field"><label for="c_result">Resultado</label>
-                        <select id="c_result" name="result"><option value="">Não informado</option>
-                            <?php foreach (Leads::RESULTS as $k => $label): ?><option value="<?= e($k) ?>"<?= old('result') === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                        <select id="c_result" name="result"<?= !empty($chasePlan) ? ' required' : '' ?>><option value=""><?= !empty($chasePlan) ? 'Escolha o resultado…' : 'Não informado' ?></option>
+                            <?php foreach (Leads::RESULTS as $k => $label): ?><option value="<?= e($k) ?>"<?= old('result') === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+                        <?php if (!empty($chasePlan)): ?><p class="hint" data-chase-hint aria-live="polite"></p><?php endif; ?></div>
                     <?php if ($open): ?>
                     <div class="field"><label for="c_stage">Etapa depois deste contato</label>
                         <select id="c_stage" name="stage_id">
@@ -132,11 +149,15 @@ $noDdd = !empty($lead['phone']) && !phone_has_ddd((string) $lead['phone']);
                     <p class="hint">Lead perdido com os contatos concluídos: o contato só fica registrado na linha do tempo, sem novo lembrete.</p>
                 <?php else: ?>
                 <fieldset class="next-box">
-                    <legend>Próximo retorno</legend>
+                    <legend data-next-legend>Próximo retorno</legend>
                     <div class="form-grid lc-grid">
                         <div class="field"><label for="next_days">Em quantos dias?</label>
-                            <input class="input" type="number" id="next_days" name="next_days" min="0" max="365" value="<?= e(old('next_days', (string) $suggest)) ?>" inputmode="numeric">
-                            <p class="hint">Sugestão pela temperatura (<?= e(mb_strtolower(Leads::TEMPS[$lead['temperature']] ?? '')) ?>): <?= (int) $suggest ?> <?= $suggest === 1 ? 'dia' : 'dias' ?>. Apague o número para não agendar.</p></div>
+                            <input class="input" type="number" id="next_days" name="next_days" min="0" max="365" value="<?= e(old('next_days', !empty($chasePlan) ? (string) ($chaseSug['days'] ?? '') : (string) $suggest)) ?>" inputmode="numeric">
+                            <?php if (!empty($chasePlan)): ?>
+                            <p class="hint">Sugestão das cobranças: <?= $chaseSug ? (int) $chaseSug['step'] . ' ' . ($chaseSug['step'] === 1 ? 'dia' : 'dias') . ' depois da ' . ($chaseSug['agreed'] ? 'data combinada' : 'proposta') . ' (' . e(fmt_date($chaseSug['date'])) . ')' : 'não há mais cobrança sugerida: é hora de decidir' ?>. Escolher o Resultado ajusta o número. Apague-o para não agendar.</p>
+                            <?php else: ?>
+                            <p class="hint">Sugestão pela temperatura (<?= e(mb_strtolower(Leads::TEMPS[$lead['temperature']] ?? '')) ?>): <?= (int) $suggest ?> <?= $suggest === 1 ? 'dia' : 'dias' ?>. Apague o número para não agendar.</p>
+                            <?php endif; ?></div>
                         <div class="field"><label for="next_date">…ou escolha a data</label><input class="input" type="date" id="next_date" name="next_date" min="<?= e(today()) ?>" value="<?= e(old('next_date')) ?>">
                             <p class="hint">Se preencher a data, ela vale no lugar dos dias.</p></div>
                         <div class="field"><label for="next_type">Tipo de ação</label>
@@ -163,8 +184,8 @@ $noDdd = !empty($lead['phone']) && !phone_has_ddd((string) $lead['phone']);
                 <?= csrf_field() ?>
                 <div class="form-grid lc-grid">
                     <div class="field"><label for="f_days">Em quantos dias?</label>
-                        <input class="input" type="number" id="f_days" name="next_days" min="0" max="365" inputmode="numeric" value="<?= e(old('next_days', $curNext ? '' : (string) $suggest)) ?>">
-                        <p class="hint"><?= $curNext ? 'Deixe em branco (e sem data) para manter ' . e(fmt_date($curNext)) . ' e só trocar a ação.' : 'Sugestão pela temperatura: ' . (int) $suggest . ($suggest === 1 ? ' dia' : ' dias') . '.' ?></p></div>
+                        <input class="input" type="number" id="f_days" name="next_days" min="0" max="365" inputmode="numeric" value="<?= e(old('next_days', $curNext ? '' : (string) (!empty($chaseSug) ? $chaseSug['days'] : $suggest))) ?>">
+                        <p class="hint"><?= $curNext ? 'Deixe em branco (e sem data) para manter ' . e(fmt_date($curNext)) . ' e só trocar a ação.' : (!empty($chaseSug) ? 'Sugestão das cobranças: ' . (int) $chaseSug['step'] . ($chaseSug['step'] === 1 ? ' dia' : ' dias') . ' depois da ' . ($chaseSug['agreed'] ? 'data combinada' : 'proposta') . ' (' . e(fmt_date($chaseSug['date'])) . ').' : 'Sugestão pela temperatura: ' . (int) $suggest . ($suggest === 1 ? ' dia' : ' dias') . '.') ?><?= $curNext && !empty($chaseSug) ? ' Próxima cobrança sugerida: ' . e(fmt_date($chaseSug['date'])) . '.' : '' ?></p></div>
                     <div class="field"><label for="f_date">…ou escolha a data</label><input class="input" type="date" id="f_date" name="next_date" min="<?= e(today()) ?>" value="<?= e(old('next_date')) ?>">
                         <p class="hint">Se preencher a data, ela vale no lugar dos dias.</p></div>
                     <div class="field"><label for="f_type">Tipo de ação</label>

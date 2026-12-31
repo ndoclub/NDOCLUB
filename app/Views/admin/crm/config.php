@@ -29,7 +29,7 @@
 
 <section class="panel">
     <h3>Etapas do funil</h3>
-    <p class="muted small u-mt-n6">A ordem é o número da esquerda. "Ganhou" e "Perdeu" são as etapas finais e ficam sempre no fim: quem as usa são os botões "Converter em paciente" e "Marcar como Perdeu" da ficha. Marque "Conta cobranças" na etapa em que você cobra o retorno do lead (hoje, Proposta enviada/Negociação): os cartões dela mostram "Cobranças: N de <?= (int) $chaseMax ?>".</p>
+    <p class="muted small u-mt-n6">A ordem é o número da esquerda. "Ganhou" e "Perdeu" são as etapas finais e ficam sempre no fim: quem as usa são os botões "Converter em paciente" e "Marcar como Perdeu" da ficha. Marque "Conta cobranças" na etapa em que você cobra o retorno do lead (hoje, Proposta enviada/Negociação): os cartões dela mostram "Cobranças: N de <?= (int) $chaseMax ?>" (cada "Sem resposta" soma 1).</p>
     <?php foreach ($stages as $st): $fixed = $st['kind'] !== 'open'; ?>
         <form class="cfg-row<?= $st['active'] ? '' : ' tag-soft' ?>" method="post" action="<?= e(url('/admin/crm/etapas/' . (int) $st['id'])) ?>">
             <?= csrf_field() ?>
@@ -88,12 +88,21 @@
 
 <section class="panel">
     <h3>Cobranças da proposta</h3>
-    <p class="muted small u-mt-n6">Em Proposta enviada/Negociação o sistema conta sozinho quantas vezes você já cobrou o retorno (cada contato registrado soma 1; ao mudar de etapa a conta zera). Ao chegar no limite, o lead fica destacado como "hora de decidir": virou paciente (Ganhou) ou Perdeu. Nada muda sozinho de etapa.</p>
-    <form class="cfg-row cfg-add" method="post" action="<?= e(url('/admin/crm/cobrancas')) ?>">
+    <p class="muted small u-mt-n6">Em Proposta enviada/Negociação o contato precisa de um <strong>Resultado</strong>, e é ele que faz a conta: <strong>Sem resposta</strong> soma 1 cobrança; <strong>Conversamos</strong> e <strong>Pediu para retornar depois</strong> zeram a conta (e exigem a data do retorno); <strong>Enviei informações</strong> não muda nada; <strong>Sem interesse agora</strong> sugere marcar como Perdeu. Mudar de etapa também zera a conta. O lead aparece como "hora de decidir" quando junta <?= (int) $chaseMax ?> "Sem resposta" ou fica <?= (int) $chaseDays ?> dias na etapa. Nada muda sozinho de etapa.</p>
+    <form method="post" action="<?= e(url('/admin/crm/cobrancas')) ?>">
         <?= csrf_field() ?>
-        <label for="chase_max" class="small muted u-ws-nowrap">Cobranças até decidir</label>
-        <input class="input cfg-ord" id="chase_max" name="chase_max" type="number" min="1" max="10" value="<?= (int) $chaseMax ?>" required>
-        <button class="btn btn-sm" type="submit">Salvar</button>
+        <div class="form-grid lc-grid">
+            <div class="field"><label for="chase_max">"Sem resposta" até decidir</label>
+                <input class="input" id="chase_max" name="chase_max" type="number" min="1" max="10" value="<?= (int) $chaseMax ?>" required inputmode="numeric">
+                <p class="hint">Padrão 3.</p></div>
+            <div class="field"><label for="chase_steps">Dias das cobranças</label>
+                <input class="input" id="chase_steps" name="chase_steps" type="text" value="<?= e(implode(', ', $chaseSteps)) ?>" required inputmode="numeric" placeholder="1, 3, 7">
+                <p class="hint">O sistema sugere cobrar nestes dias depois da proposta (padrão 1, 3 e 7). Se o lead responde e combina uma data, os dias recomeçam nessa data. É só uma sugestão: você escolhe a data.</p></div>
+            <div class="field"><label for="chase_days">Dias na etapa até decidir</label>
+                <input class="input" id="chase_days" name="chase_days" type="number" min="7" max="180" value="<?= (int) $chaseDays ?>" required inputmode="numeric">
+                <p class="hint">Padrão 30. Conta desde que o lead entrou na etapa.</p></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-sm" type="submit">Salvar</button></div>
     </form>
 </section>
 

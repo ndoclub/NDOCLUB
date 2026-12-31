@@ -56,8 +56,12 @@ final class Leads
      */
     public const RECOVERY_DEFAULT = '15,30,45,60,75';
     public const MIN_RECOVERY_DAYS = 15;
-    /** Proposta/Negociação: quantas cobranças de retorno até a equipe decidir (padrão 3; editável em Configurar). */
+    /** Proposta/Negociação: quantas cobranças sem resposta até a equipe decidir (padrão 3; editável em Configurar). */
     public const CHASE_MAX_DEFAULT = 3;
+    /** Proposta/Negociação (Atualização 24): dias, depois da proposta, em que o sistema sugere cada cobrança (1ª, 2ª, 3ª...). Editável em Configurar. */
+    public const CHASE_STEPS_DEFAULT = '1,3,7';
+    /** Proposta/Negociação (Atualização 24): dias parado na etapa até aparecer "hora de decidir" (padrão 30; editável em Configurar). */
+    public const CHASE_DAYS_DEFAULT = 30;
     /** Quadro (Kanban): quantos cartões aparecem por coluna (o resto fica na Lista, com o filtro da etapa). */
     public const BOARD_LIMIT = 30;
 
@@ -77,11 +81,16 @@ final class Leads
     private const FU_BASE = "l.do_not_contact = 0 AND l.status = 'open'";
 
     /**
-     * Cobranças na etapa atual (Proposta enviada/Negociação, Atualização 16): quantos contatos foram registrados DEPOIS da última mudança de etapa
-     * (ou do cadastro / da reabertura). Conta pelos ids da linha do tempo, então um contato com data retroativa não confunde a conta.
-     * O contato que já muda o lead de etapa não conta (ele é a entrada na etapa). Zera sozinho quando o lead troca de etapa.
+     * Cobranças na etapa atual (Proposta enviada/Negociação, Atualização 16; regra nova na Atualização 24).
+     * Só o resultado "Sem resposta" soma 1 cobrança. A conta volta a zero quando o lead muda de etapa (ou é cadastrado/reaberto) e quando o lead
+     * RESPONDE ("Conversamos" ou "Pediu para retornar depois"). "Enviei informações" e "Sem interesse agora" não mexem na conta.
+     * A conta vai pelos ids da linha do tempo, então um contato com data retroativa não confunde. O contato que já muda o lead de etapa
+     * não conta (ele é a entrada na etapa).
      */
-    private const CHASE_COUNT = "(SELECT COUNT(*) FROM lead_events ce WHERE ce.lead_id = l.id AND ce.kind = 'contact' AND ce.id > COALESCE((SELECT MAX(cs.id) FROM lead_events cs WHERE cs.lead_id = l.id AND cs.kind IN ('created', 'stage', 'reopen')), 0))";
+    private const CHASE_RESET = "(SELECT MAX(cs.id) FROM lead_events cs WHERE cs.lead_id = l.id AND (cs.kind IN ('created', 'stage', 'reopen') OR (cs.kind = 'contact' AND cs.result IN ('talked', 'asked_later'))))";
+    private const CHASE_COUNT = "(SELECT COUNT(*) FROM lead_events ce WHERE ce.lead_id = l.id AND ce.kind = 'contact' AND ce.result = 'no_answer' AND ce.id > COALESCE(" . self::CHASE_RESET . ", 0))";
+    /** Quando o lead entrou na etapa atual (cadastro, mudança de etapa ou reabertura). Base do "30 dias na etapa". */
+    private const STAGE_SINCE = "(SELECT MAX(cs.created_at) FROM lead_events cs WHERE cs.lead_id = l.id AND cs.kind IN ('created', 'stage', 'reopen'))";
 
     /** Quantas cobranças até decidir (Configurar; padrão 3). */
     public static function chaseMax(): int
@@ -90,15 +99,64 @@ final class Leads
         return ctype_digit($v) && (int) $v >= 1 && (int) $v <= 10 ? (int) $v : self::CHASE_MAX_DEFAULT;
     }
 
-    /** Texto e estado do contador de cobranças de um lead em aberto numa etapa com contador. due = chegou ao limite (hora de decidir). */
-    public static function chaseInfo(int $n): array
+    /** Dias parado na etapa até "hora de decidir" (Configurar; padrão 30). */
+    public static function chaseDays(): int
+    {
+        $v = (string) Settings::get('lead_chase_days', (string) self::CHASE_DAYS_DEFAULT);
+        return ctype_digit($v) && (int) $v >= 7 && (int) $v <= 180 ? (int) $v : self::CHASE_DAYS_DEFAULT;
+    }
+
+    /** Dias, depois da proposta, em que o sistema sugere cada cobrança (Configurar; padrão 1, 3, 7). Lista crescente de 1 a 5 números. */
+    public static function chaseSteps(): array
+    {
+        $raw = (string) Settings::get('lead_chase_steps', self::CHASE_STEPS_DEFAULT);
+        $out = [];
+        foreach (preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $p) {
+            if (!ctype_digit($p) || (int) $p < 1 || (int) $p > 90) {
+                $out = [];
+                break;
+            }
+            $out[] = (int) $p;
+        }
+        $out = array_values(array_unique($out));
+        sort($out);
+        if (!$out || count($out) > 5) {
+            return array_map('intval', explode(',', self::CHASE_STEPS_DEFAULT));
+        }
+        return $out;
+    }
+
+    /** Dias que o lead está na etapa atual (0 se não souber). $since vem do campo chase_since das listagens. */
+    public static function daysInStage(?string $since): int
+    {
+        if (!$since) {
+            return 0;
+        }
+        return max(0, (int) floor((strtotime(today()) - strtotime(substr($since, 0, 10))) / 86400));
+    }
+
+    /**
+     * Texto e estado do contador de cobranças de um lead em aberto numa etapa com contador.
+     * due = hora de decidir: chegou ao limite de "Sem resposta" OU já está há muitos dias na etapa. Nada muda de etapa sozinho.
+     */
+    public static function chaseInfo(int $n, ?string $since = null): array
     {
         $max = self::chaseMax();
-        $due = $n >= $max;
+        $limitDays = self::chaseDays();
+        $days = self::daysInStage($since);
+        $byCount = $n >= $max;
+        $byDays = $days >= $limitDays;
+        $due = $byCount || $byDays;
+        $hint = '';
+        if ($byCount) {
+            $hint = 'Sem resposta ' . $max . ' ' . ($max === 1 ? 'vez' : 'vezes') . ': hora de decidir (Ganhou ou Perdeu).';
+        } elseif ($byDays) {
+            $hint = 'Há ' . $days . ' dias nesta etapa: hora de decidir (Ganhou ou Perdeu).';
+        }
         return [
-            'n' => $n, 'max' => $max, 'due' => $due,
+            'n' => $n, 'max' => $max, 'due' => $due, 'byCount' => $byCount, 'byDays' => $byDays, 'days' => $days,
             'text' => 'Cobranças: ' . $n . ' de ' . $max,
-            'hint' => $due ? 'Sem resposta depois de ' . $max . ' ' . ($max === 1 ? 'cobrança' : 'cobranças') . ': hora de decidir (marcar como Perdeu).' : '',
+            'hint' => $hint,
         ];
     }
 
@@ -108,7 +166,102 @@ final class Leads
         if (($lead['status'] ?? '') !== 'open' || empty($lead['stage_chase'])) {
             return null;
         }
-        return self::chaseInfo((int) ($lead['chase_n'] ?? 0));
+        return self::chaseInfo((int) ($lead['chase_n'] ?? 0), $lead['chase_since'] ?? null);
+    }
+
+    /** SQL do filtro "Hora de decidir": etapa com contador e (limite de "Sem resposta" OU dias demais na etapa). Só números e uma data montados aqui. */
+    private static function decideSql(): string
+    {
+        $cut = date('Y-m-d', strtotime(today() . ' -' . self::chaseDays() . ' days')) . ' 23:59:59';
+        return 'l.stage_id IN (SELECT id FROM lead_stages WHERE chase = 1) AND (' . self::CHASE_COUNT . ' >= ' . self::chaseMax() . " OR " . self::STAGE_SINCE . " <= '" . $cut . "')";
+    }
+
+    /**
+     * Sugestão de retorno para um lead numa etapa com contador (Atualização 24).
+     * As cobranças são sugeridas N dias DEPOIS DA PROPOSTA (1, 3 e 7 por padrão). Se o lead respondeu e combinou uma data
+     * ("Conversamos" / "Pediu para retornar depois"), a contagem dos dias recomeça nessa data combinada.
+     * $idx = qual cobrança vem agora (0 = a 1ª). Retorna null se não houver sugestão (hora de decidir).
+     * [base => data de partida, step => dias da cobrança, date => data sugerida, days => dias a partir de hoje (mínimo 1), idx]
+     */
+    public static function chaseSuggestion(array $lead, ?int $idx = null): ?array
+    {
+        $steps = self::chaseSteps();
+        $n = $idx ?? (int) ($lead['chase_n'] ?? 0);
+        if ($n >= self::chaseMax()) {
+            return null;
+        }
+        $step = $steps[min($n, count($steps) - 1)]; // se houver mais cobranças que prazos, vale o último prazo
+        $b = self::chaseBase($lead);
+        $date = date('Y-m-d', strtotime($b['date'] . ' +' . $step . ' days'));
+        $diff = (int) round((strtotime($date) - strtotime(today())) / 86400);
+        $days = max(1, $diff);
+        return [
+            'base' => $b['date'], 'agreed' => $b['agreed'], 'step' => $step, 'planned' => $date, 'idx' => $n,
+            'days' => $days, 'date' => date('Y-m-d', strtotime(today() . ' +' . $days . ' days')), // se a data planejada já passou, sugere amanhã
+        ];
+    }
+
+    /**
+     * Data de partida das cobranças: a data combinada com o lead (último "Conversamos"/"Pediu para retornar", agreed = true)
+     * ou o dia em que entrou na etapa (agreed = false). Retorna [date, agreed].
+     */
+    public static function chaseBase(array $lead): array
+    {
+        $ev = DB::one(
+            "SELECT kind, to_value, happened_at, created_at FROM lead_events
+              WHERE lead_id = ? AND (kind IN ('created', 'stage', 'reopen') OR (kind = 'contact' AND result IN ('talked', 'asked_later')))
+              ORDER BY id DESC LIMIT 1",
+            [(int) $lead['id']]
+        );
+        if (!$ev) {
+            return ['date' => today(), 'agreed' => false];
+        }
+        if ($ev['kind'] === 'contact') {
+            // a data combinada fica guardada no campo "to_value" do contato (a linha do tempo não mostra esse campo nos contatos)
+            if (!empty($ev['to_value']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $ev['to_value'])) {
+                return ['date' => (string) $ev['to_value'], 'agreed' => true];
+            }
+            return ['date' => substr((string) $ev['happened_at'], 0, 10), 'agreed' => true];
+        }
+        return ['date' => substr((string) $ev['created_at'], 0, 10), 'agreed' => false];
+    }
+
+    /**
+     * O que o formulário "Registrar contato" faz com cada Resultado, numa etapa com contador (Atualização 24).
+     * Cada item: hint (texto de ajuda), days (sugestão de "em quantos dias"; null = sem sugestão), need (a data do retorno é obrigatória), perdeu (sugere Perdeu).
+     */
+    public static function chasePlan(array $lead): array
+    {
+        $n = (int) ($lead['chase_n'] ?? 0);
+        $max = self::chaseMax();
+        $same = self::chaseSuggestion($lead, $n);            // "Enviei informações": a conta não muda
+        $next = self::chaseSuggestion($lead, $n + 1);        // "Sem resposta": já conta +1
+        $fmt = fn(?array $x) => $x ? $x['days'] . ($x['days'] === 1 ? ' dia' : ' dias') . ' (' . fmt_date($x['date']) . ')' : '';
+        $plan = [
+            'no_answer' => [
+                'days' => $next['days'] ?? null, 'need' => false, 'perdeu' => false,
+                'hint' => $next
+                    ? 'Soma 1 cobrança (' . ($n + 1) . ' de ' . $max . '). Próxima cobrança sugerida: ' . $next['step'] . ' ' . ($next['step'] === 1 ? 'dia' : 'dias') . ' depois da ' . ($next['agreed'] ? 'data combinada' : 'proposta') . ', ou seja, em ' . $fmt($next) . '.'
+                    : 'Soma 1 cobrança (' . min($n + 1, $max) . ' de ' . $max . '): chegou a hora de decidir (Ganhou ou Perdeu). Não há mais cobrança sugerida.',
+            ],
+            'talked' => [
+                'days' => null, 'need' => true, 'perdeu' => false,
+                'hint' => 'Zera a conta de cobranças. Combine com o lead a data do retorno e informe abaixo (obrigatório): a contagem de 1, 3 e 7 dias recomeça nessa data.',
+            ],
+            'asked_later' => [
+                'days' => null, 'need' => true, 'perdeu' => false,
+                'hint' => 'Zera a conta de cobranças. Informe abaixo a data que o lead pediu (obrigatório): a contagem de 1, 3 e 7 dias recomeça nessa data.',
+            ],
+            'info_sent' => [
+                'days' => $same['days'] ?? null, 'need' => false, 'perdeu' => false,
+                'hint' => 'Não muda a conta de cobranças (continua ' . $n . ' de ' . $max . ').' . ($same ? ' Próxima cobrança sugerida em ' . $fmt($same) . '.' : ''),
+            ],
+            'not_interested' => [
+                'days' => null, 'need' => false, 'perdeu' => true,
+                'hint' => 'Não muda a conta. Depois de salvar, o sistema sugere marcar o lead como Perdeu (você decide).',
+            ],
+        ];
+        return $plan;
     }
 
     // ------------------------------------------------------------------ listas
@@ -308,6 +461,8 @@ final class Leads
             self::addEvent($id, 'contact', [
                 'happened_at' => $c['happened_at'], 'channel' => $c['channel'], 'summary' => $c['summary'], 'result' => $c['result'],
                 'notes' => $c['notes'], 'next_action' => $nextTxt,
+                // Atualização 24: quando o lead respondeu e combinou uma data, ela fica guardada aqui: é de onde os prazos de cobrança (1, 3 e 7 dias) recomeçam
+                'to' => in_array($c['result'] ?? null, ['talked', 'asked_later'], true) && $c['next_on'] ? $c['next_on'] : null,
             ], $by);
             $last = $lead['last_contact_at'] && $lead['last_contact_at'] > $c['happened_at'] ? $lead['last_contact_at'] : $c['happened_at'];
             DB::run(
@@ -893,7 +1048,7 @@ final class Leads
         } elseif (($f['f'] ?? '') === 'chase') {
             // Proposta/Negociação com as cobranças esgotadas (hora de decidir)
             // o limite entra direto no SQL (é um número inteiro vindo de chaseMax()): assim a comparação é numérica em qualquer banco
-            $w[] = 'l.stage_id IN (SELECT id FROM lead_stages WHERE chase = 1) AND ' . self::CHASE_COUNT . ' >= ' . self::chaseMax();
+            $w[] = self::decideSql();
         } elseif (($f['f'] ?? '') === 'hot') {
             $w[] = "l.temperature = 'hot'";
         } elseif (($f['f'] ?? '') === 'dnc') {
@@ -915,7 +1070,7 @@ final class Leads
         };
         $total = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . $where, $p);
         $rows = DB::all(
-            'SELECT l.*, s.name AS source_name, st.name AS stage_name, st.chase AS stage_chase, ' . self::CHASE_COUNT . ' AS chase_n
+            'SELECT l.*, s.name AS source_name, st.name AS stage_name, st.chase AS stage_chase, ' . self::CHASE_COUNT . ' AS chase_n, ' . self::STAGE_SINCE . ' AS chase_since
                FROM leads l
                JOIN lead_stages st ON st.id = l.stage_id
                LEFT JOIN lead_sources s ON s.id = l.source_id
@@ -968,7 +1123,7 @@ final class Leads
             $pp = array_merge($p, [(int) $st['id']]);
             $n = (int) DB::val('SELECT COUNT(*) FROM leads l WHERE ' . $where . ' AND l.stage_id = ?', $pp);
             $cards = DB::all(
-                'SELECT l.*, s.name AS source_name, ' . self::CHASE_COUNT . ' AS chase_n
+                'SELECT l.*, s.name AS source_name, ' . self::CHASE_COUNT . ' AS chase_n, ' . self::STAGE_SINCE . ' AS chase_since
                    FROM leads l
                    LEFT JOIN lead_sources s ON s.id = l.source_id
                   WHERE ' . $where . ' AND l.stage_id = ?
@@ -1086,7 +1241,7 @@ final class Leads
 
     /** SELECT dos cartões do Follow-up (lead + nomes do que é exibido). */
     private const FU_SELECT = "SELECT l.*, s.name AS source_name, st.name AS stage_name, st.chase AS stage_chase, lr.name AS lost_reason_name,
-                    (SELECT COUNT(*) FROM lead_events ce WHERE ce.lead_id = l.id AND ce.kind = 'contact' AND ce.id > COALESCE((SELECT MAX(cs.id) FROM lead_events cs WHERE cs.lead_id = l.id AND cs.kind IN ('created', 'stage', 'reopen')), 0)) AS chase_n,
+                    " . self::CHASE_COUNT . " AS chase_n, " . self::STAGE_SINCE . " AS chase_since,
                     (SELECT e.result FROM lead_events e WHERE e.lead_id = l.id AND e.kind = 'contact' ORDER BY e.happened_at DESC, e.id DESC LIMIT 1) AS last_result
                FROM leads l
                JOIN lead_stages st ON st.id = l.stage_id
@@ -1241,7 +1396,7 @@ final class Leads
             'today' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE $open AND next_on = ?", [$t]),
             'sched' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE $open AND next_on > ?", [$t]),
             'none' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE $open AND next_on IS NULL AND do_not_contact = 0"),
-            'chase' => (int) DB::val("SELECT COUNT(*) FROM leads l WHERE l.status = 'open' AND l.stage_id IN (SELECT id FROM lead_stages WHERE chase = 1) AND " . self::CHASE_COUNT . ' >= ' . self::chaseMax()),
+            'chase' => (int) DB::val("SELECT COUNT(*) FROM leads l WHERE l.status = 'open' AND " . self::decideSql()),
             'dnc' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE $open AND do_not_contact = 1"),
             'won' => (int) DB::val("SELECT COUNT(*) FROM leads WHERE status = 'won'"),
         ];
@@ -1277,7 +1432,7 @@ final class Leads
     public static function find(int $id): ?array
     {
         return DB::one(
-            'SELECT l.*, s.name AS source_name, s.kind AS source_kind, st.name AS stage_name, st.kind AS stage_kind, st.chase AS stage_chase, ' . self::CHASE_COUNT . ' AS chase_n,
+            'SELECT l.*, s.name AS source_name, s.kind AS source_kind, st.name AS stage_name, st.kind AS stage_kind, st.chase AS stage_chase, ' . self::CHASE_COUNT . ' AS chase_n, ' . self::STAGE_SINCE . ' AS chase_since,
                     r.name AS responsible_name, nr.name AS next_responsible_name, sp.name AS sport_name, pl.name AS plan_name,
                     ub.name AS referred_name, cb.name AS created_name, lr.name AS lost_reason_name, pt.name AS patient_name
                FROM leads l

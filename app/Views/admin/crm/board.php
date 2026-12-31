@@ -76,11 +76,11 @@ $backHere = current_path();
             <span class="kcol-n" data-count-wrap title="<?= (int) $col['total'] ?> <?= (int) $col['total'] === 1 ? 'lead' : 'leads' ?> nesta etapa"><span data-count><?= (int) $col['total'] ?></span> <span data-unit><?= (int) $col['total'] === 1 ? 'lead' : 'leads' ?></span></span>
         </header>
         <?php if (!empty($col['chase'])): ?>
-            <p class="kcol-sum small">Cobre o retorno até <?= (int) $chaseMax ?> <?= $chaseMax === 1 ? 'vez' : 'vezes' ?>; depois, decida: Ganhou ou Perdeu.</p>
+            <p class="kcol-sum small">Cada contato "Sem resposta" soma 1 cobrança, até <?= (int) $chaseMax ?>; depois, decida: Ganhou ou Perdeu.</p>
         <?php endif; ?>
         <div class="kcol-body">
             <?php foreach ($col['cards'] as $r): $id = (int) $r['id']; $fu = Leads::followUp($r);
-                $ch = !empty($col['chase']) ? Leads::chaseInfo((int) $r['chase_n']) : null; ?>
+                $ch = !empty($col['chase']) ? Leads::chaseInfo((int) $r['chase_n'], $r['chase_since'] ?? null) : null; ?>
             <article class="kcard" draggable="true" data-lead="<?= $id ?>" data-name="<?= e($r['name']) ?>" data-lose="<?= e(url('/admin/crm/' . $id . '/perder')) ?>">
                 <div class="kc-top">
                     <a class="kc-name" href="<?= e(url('/admin/crm/' . $id)) ?>"><?= e($r['name']) ?></a>

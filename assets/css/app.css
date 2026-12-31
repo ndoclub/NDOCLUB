@@ -1313,7 +1313,7 @@ a.pg:hover { border-color: var(--brand); color: var(--brand); }
 @media (max-width: 1359px) { .tbl-recovery .fu { white-space: nowrap; } }
 
 /* faixas da ficha de lead perdido e convertido */
-.lost-banner, .won-banner { margin: 0 0 12px; border-color: var(--line-strong); background: var(--soft); }
+.lost-banner, .won-banner, .chase-banner { margin: 0 0 12px; border-color: var(--line-strong); background: var(--soft); }
 .won-banner { border-color: rgba(23, 120, 63, .40); }
 
 /* conversão em paciente */

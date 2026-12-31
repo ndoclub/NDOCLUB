@@ -346,6 +346,8 @@ final class LeadController
             'rec' => $lead['status'] === 'lost' ? Leads::recoveryState($lead) : null,
             'recDays' => Leads::recoveryDays(),
             'chase' => Leads::chaseOf($lead),
+            'chasePlan' => !empty($lead['stage_chase']) && $lead['status'] === 'open' ? Leads::chasePlan($lead) : null,
+            'chaseSug' => !empty($lead['stage_chase']) && $lead['status'] === 'open' ? Leads::chaseSuggestion($lead) : null,
             'conv' => $lead['status'] === 'won' ? LeadConversion::forLead($id) : null,
             'fu' => Leads::followUp($lead),
             'next' => Leads::nextInfo($lead['next_on']),
@@ -421,6 +423,17 @@ final class LeadController
             $nextOn = $this->readNextDate($err);
         }
 
+        // Atualização 24: na etapa com cobranças (Proposta enviada/Negociação) o Resultado é obrigatório e define a conta.
+        // Só vale para o contato que MANTÉM o lead na etapa; quem sai da etapa com este contato não precisa.
+        $chaseContact = !empty($lead['stage_chase']) && ($stage <= 0 || $stage === (int) $lead['stage_id']);
+        if ($chaseContact) {
+            if ($result === null) {
+                $err[] = 'Em ' . $lead['stage_name'] . ' o Resultado do contato é obrigatório: escolha o que aconteceu (Sem resposta, Conversamos, Enviei informações, Pediu para retornar depois ou Sem interesse agora).';
+            } elseif (in_array($result, ['talked', 'asked_later'], true) && $nextOn === null && (int) $lead['do_not_contact'] === 0 && !$err) {
+                $err[] = 'O lead respondeu: combine a data do retorno com ele e preencha o "Próximo retorno" (data ou número de dias). Sem isso o contato não é salvo.';
+            }
+        }
+
         if ($err) {
             $this->fail($err, $back);
         }
@@ -430,7 +443,19 @@ final class LeadController
             'next_on' => $nextOn, 'next_type' => $nextType, 'next_responsible_id' => null,
         ], (int) Auth::id());
         Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name']);
-        flash('ok', 'Contato registrado' . ($nextOn ? '. Próximo retorno em ' . fmt_date($nextOn) . '.' : '. Atenção: este lead está sem próximo retorno agendado.'));
+        $msg = 'Contato registrado' . ($nextOn ? '. Próximo retorno em ' . fmt_date($nextOn) . '.' : '. Atenção: este lead está sem próximo retorno agendado.');
+        if ($chaseContact) {
+            $fresh = Leads::find($id);
+            $ch = $fresh ? Leads::chaseOf($fresh) : null;
+            if ($result === 'no_answer' && $ch) {
+                $msg .= ' ' . $ch['text'] . '.' . ($ch['due'] ? ' Hora de decidir: Ganhou ou Perdeu.' : '');
+            } elseif (in_array($result, ['talked', 'asked_later'], true)) {
+                $msg .= ' A conta de cobranças voltou a zero.';
+            } elseif ($result === 'not_interested') {
+                $msg .= ' O lead disse que não tem interesse agora: se for isso, marque como Perdeu (o botão está no alto da ficha).';
+            }
+        }
+        flash('ok', $msg);
         redirect($back);
     }
 
@@ -528,11 +553,19 @@ final class LeadController
         }
         Audit::log((int) Auth::id(), 'lead_stage', 'lead', $id, $lead['name']);
         $stageName = Leads::stageName($stageId);
-        if ($ajax) {
-            $fresh = Leads::find($id);
-            json_out(['ok' => true, 'stage' => $stageName, 'message' => first_name($lead['name']) . ' foi para ' . $stageName . '.', 'chase' => $fresh ? Leads::chaseOf($fresh) : null]);
+        $fresh = Leads::find($id);
+        $tip = '';
+        if ($fresh && !empty($fresh['stage_chase'])) {
+            // Atualização 24: ao entrar numa etapa com cobranças, o sistema sugere a data da 1ª cobrança (só sugere: nada é agendado sozinho)
+            $sg = Leads::chaseSuggestion($fresh);
+            if ($sg) {
+                $tip = ' Sugestão: cobrar o retorno em ' . $sg['days'] . ($sg['days'] === 1 ? ' dia' : ' dias') . ' (' . fmt_date($sg['date']) . ') pela ficha, em "Agendar follow-up".';
+            }
         }
-        flash('ok', 'Etapa atualizada.');
+        if ($ajax) {
+            json_out(['ok' => true, 'stage' => $stageName, 'message' => first_name($lead['name']) . ' foi para ' . $stageName . '.' . $tip, 'chase' => $fresh ? Leads::chaseOf($fresh) : null]);
+        }
+        flash('ok', 'Etapa atualizada.' . $tip);
         redirect($back);
     }
 
@@ -577,7 +610,7 @@ final class LeadController
         View::render('admin/crm/config', [
             'title' => 'Configurar', 'sources' => Leads::allSources(), 'stages' => Leads::allStages(),
             'reasons' => Leads::allLostReasons(), 'recDays' => Leads::recoveryDays(),
-            'minDays' => Leads::MIN_RECOVERY_DAYS, 'chaseMax' => Leads::chaseMax(),
+            'minDays' => Leads::MIN_RECOVERY_DAYS, 'chaseMax' => Leads::chaseMax(), 'chaseSteps' => Leads::chaseSteps(), 'chaseDays' => Leads::chaseDays(),
             'homeView' => Leads::homeView(),
         ], 'admin');
     }
@@ -756,16 +789,34 @@ final class LeadController
         redirect('/admin/crm/configurar');
     }
 
-    /** Quantas cobranças até decidir na etapa com contador (Proposta enviada/Negociação). */
+    /** Regras das cobranças na etapa com contador (Proposta enviada/Negociação): limite de "Sem resposta", prazos sugeridos e dias até "hora de decidir". */
     public function saveChase(): void
     {
         $v = trim(input('chase_max'));
         if (!ctype_digit($v) || (int) $v < 1 || (int) $v > 10) {
             $this->fail(['Cobranças até decidir: use um número de 1 a 10 (padrão 3).'], '/admin/crm/configurar');
         }
+        $steps = [];
+        foreach (preg_split('/[\s,;]+/', input('chase_steps'), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $p) {
+            if (!ctype_digit($p) || (int) $p < 1 || (int) $p > 90) {
+                $this->fail(['Dias das cobranças: use números de 1 a 90, separados por vírgula (ex.: 1, 3, 7).'], '/admin/crm/configurar');
+            }
+            $steps[] = (int) $p;
+        }
+        $steps = array_values(array_unique($steps));
+        sort($steps);
+        if (!$steps || count($steps) > 5) {
+            $this->fail(['Dias das cobranças: informe de 1 a 5 prazos (ex.: 1, 3, 7).'], '/admin/crm/configurar');
+        }
+        $days = trim(input('chase_days'));
+        if (!ctype_digit($days) || (int) $days < 7 || (int) $days > 180) {
+            $this->fail(['Dias na etapa até decidir: use um número de 7 a 180 (padrão 30).'], '/admin/crm/configurar');
+        }
         Settings::set('lead_chase_max', (string) (int) $v);
-        Audit::log((int) Auth::id(), 'lead_chase', 'setting', null, (int) $v . ' cobranças');
-        flash('ok', 'Pronto: depois de ' . (int) $v . ' ' . ((int) $v === 1 ? 'cobrança' : 'cobranças') . ' sem resposta, o lead aparece destacado para você decidir.');
+        Settings::set('lead_chase_steps', implode(',', $steps));
+        Settings::set('lead_chase_days', (string) (int) $days);
+        Audit::log((int) Auth::id(), 'lead_chase', 'setting', null, (int) $v . ' sem resposta; cobranças aos ' . implode(', ', $steps) . ' dias; ' . (int) $days . ' dias na etapa');
+        flash('ok', 'Pronto: o lead aparece destacado como "hora de decidir" depois de ' . (int) $v . ' "Sem resposta" ou de ' . (int) $days . ' dias na etapa. As cobranças são sugeridas aos ' . implode(', ', $steps) . ' dias.');
         redirect('/admin/crm/configurar');
     }
 }
