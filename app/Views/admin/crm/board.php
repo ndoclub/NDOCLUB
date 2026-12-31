@@ -98,6 +98,7 @@ $backHere = current_path();
                 </p>
                 <div class="kc-foot">
                     <span class="small muted kc-last"><?= $r['last_contact_at'] ? 'Contato ' . e(Leads::agoText($r['last_contact_at'])) : 'Nunca contatado' ?></span>
+                    <?php $kcWa = $fu['state'] === 'dnc' ? null : wa_phone_url((string) ($r['phone'] ?? ''), ''); if ($kcWa): ?><a class="btn btn-ghost btn-sm kc-wa" href="<?= e($kcWa) ?>" target="_blank" rel="noopener" draggable="false" aria-label="Abrir o WhatsApp de <?= e($r['name']) ?>"><?= icon('chat', 16) ?> WhatsApp</a><?php endif; ?>
                 </div>
                 <form class="kc-move" method="post" action="<?= e(url('/admin/crm/' . $id . '/etapa')) ?>">
                     <?= csrf_field() ?>

@@ -515,6 +515,9 @@ final class PatientController
         if (mb_strlen($name) < 2) {
             $errors[] = 'Informe o nome.';
         }
+        if ($phone !== '' && !phone_has_ddd($phone)) {
+            $errors[] = phone_ddd_error(); // Atualização 23: DDD obrigatório
+        }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'E-mail inválido.';
         } elseif (DB::val('SELECT COUNT(*) FROM users WHERE email = ?', [$email])) {
@@ -824,6 +827,9 @@ final class PatientController
         }
         if (mb_strlen($name) < 2) {
             $errors[] = 'Informe o nome.';
+        }
+        if ($phone !== '' && !phone_has_ddd($phone) && trim((string) ($p['phone'] ?? '')) !== $phone) {
+            $errors[] = phone_ddd_error(); // Atualização 23: DDD obrigatório (cadastro antigo sem DDD só é cobrado quando o número é alterado)
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'E-mail inválido.';

@@ -30,8 +30,8 @@ $soft = $dups !== null && $dups['email'] === null && ($dups['phone'] || $dups['i
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field"><label for="name">Nome completo</label><input class="input" id="name" name="name" maxlength="120" value="<?= e($v('name')) ?>" placeholder="Ex.: Mariana Oliveira" required></div>
-        <div class="field"><label for="phone">WhatsApp</label><input class="input" id="phone" name="phone" inputmode="tel" maxlength="30" value="<?= e($v('phone')) ?>" placeholder="(11) 90000-0000">
-            <p class="hint">Pode ser com ou sem DDD e +55. Informe pelo menos um contato: WhatsApp, e-mail ou Instagram.</p></div>
+        <div class="field"><label for="phone">WhatsApp (com DDD)</label><input class="input" id="phone" name="phone" inputmode="tel" maxlength="30" value="<?= e($v('phone')) ?>" placeholder="(11) 99999-8888">
+            <p class="hint">O DDD é obrigatório (o +55 é opcional). Informe pelo menos um contato: WhatsApp, e-mail ou Instagram.</p></div>
         <div class="field"><label for="source_id">Origem</label>
             <select id="source_id" name="source_id" required>
                 <option value="">Escolha…</option>

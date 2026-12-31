@@ -20,6 +20,8 @@ $curNext = $lead['next_on'] ?: '';
 $nextAct = $lead['next_type'] && isset(Leads::ACTIONS[$lead['next_type']]) ? Leads::ACTIONS[$lead['next_type']] : '';
 $suggest = Leads::SUGGEST_DAYS[$lead['temperature']] ?? 3;
 $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@' . $lead['instagram'] : '']);
+$waUrl = $dnc ? null : wa_phone_url((string) ($lead['phone'] ?? ''), ''); // Atualização 23: botão do WhatsApp (some em quem pediu para não ser procurado)
+$noDdd = !empty($lead['phone']) && !phone_has_ddd((string) $lead['phone']);
 ?>
 <div class="page-head lead-head">
     <div class="lead-title">
@@ -35,6 +37,7 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
         </div>
     </div>
     <div class="row wrap u-gap-8">
+        <?php if ($waUrl): ?><a class="btn btn-ghost btn-sm" href="<?= e($waUrl) ?>" target="_blank" rel="noopener" data-wa-lead>WhatsApp</a><?php endif; ?>
         <?php if ($lead['instagram']): ?><a class="btn btn-ghost btn-sm" href="<?= e(\App\Services\PersonalData::instagramUrl($lead['instagram'])) ?>" target="_blank" rel="noopener">Instagram</a><?php endif; ?>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/' . $id . '/editar')) ?>"><?= icon('pencil', 18) ?> Editar dados</a>
     </div>
@@ -258,7 +261,7 @@ $contact = array_filter([$lead['phone'], $lead['email'], $lead['instagram'] ? '@
         <section class="panel">
             <h3>Dados</h3>
             <dl class="dl">
-                <dt>WhatsApp</dt><dd><?= $lead['phone'] ? e($lead['phone']) : '<span class="muted">-</span>' ?></dd>
+                <dt>WhatsApp</dt><dd><?= $lead['phone'] ? e($lead['phone']) : '<span class="muted">-</span>' ?><?php if ($noDdd): ?> <span class="st st-warn" title="Sem o DDD o botão do WhatsApp não funciona. Use Editar dados e escreva o número completo.">sem DDD</span><?php endif; ?></dd>
                 <dt>E-mail</dt><dd><?= $lead['email'] ? e($lead['email']) : '<span class="muted">-</span>' ?></dd>
                 <dt>Instagram</dt><dd><?= $lead['instagram'] ? '<a href="' . e(\App\Services\PersonalData::instagramUrl($lead['instagram'])) . '" target="_blank" rel="noopener">@' . e($lead['instagram']) . '</a>' : '<span class="muted">-</span>' ?></dd>
                 <dt>Objetivo</dt><dd><?= $lead['goal'] ? e($lead['goal']) : '<span class="muted">-</span>' ?></dd>

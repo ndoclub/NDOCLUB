@@ -423,6 +423,41 @@ function wa_phone_url(?string $phone, string $message = ''): ?string
     return 'https://wa.me/' . $digits . ($message !== '' ? '?text=' . rawurlencode($message) : '');
 }
 
+/**
+ * O telefone tem DDD? (Atualização 23). Sem DDD o botão do WhatsApp não funciona.
+ * Aceita: (11) 99999-8888, 11999998888, +55 11 99999-8888 e 55 11 99999-8888.
+ * Números de fora do Brasil só passam com "+" e o código do país (ex.: +351 912 345 678).
+ * Rejeita: 96201-9901 (9 números), 3333-4444 (8 números), 011 ... (DDD começando por 0).
+ */
+function phone_has_ddd(?string $phone): bool
+{
+    $phone = trim((string) $phone);
+    $digits = preg_replace('/\D+/', '', $phone) ?? '';
+    if ($digits === '') {
+        return false;
+    }
+    if ($phone[0] === '+' && !preg_match('/^\+\s*55/', $phone)) {
+        return strlen($digits) >= 8 && strlen($digits) <= 15; // fora do Brasil: o código do país faz o papel do DDD
+    }
+    if (preg_match('/^\+\s*55/', $phone) || ((strlen($digits) === 12 || strlen($digits) === 13) && strpos($digits, '55') === 0)) {
+        $digits = substr($digits, 2); // tira o código do país (com "+55" tira sempre; sem "+" só quando o tamanho confirma que o 55 é código do país)
+    }
+    $n = strlen($digits);
+    if ($n !== 10 && $n !== 11) {
+        return false;
+    }
+    if ($digits[0] === '0' || $digits[1] === '0') {
+        return false; // DDD vai de 11 a 99
+    }
+    return $n === 10 || $digits[2] === '9'; // 11 números = celular, que começa com 9
+}
+
+/** Texto padrão para o erro de telefone sem DDD. */
+function phone_ddd_error(string $label = 'WhatsApp'): string
+{
+    return $label . ': falta o DDD. Escreva o número completo, por exemplo (11) 99999-8888. Sem o DDD o botão do WhatsApp não funciona.';
+}
+
 /** Ícones de linha (SVG inline), no estilo do app. */
 function icon(string $name, int $size = 24): string
 {

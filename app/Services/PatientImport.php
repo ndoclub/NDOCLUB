@@ -52,7 +52,7 @@ final class PatientImport
             'phone' => ['WhatsApp', 'Dados do paciente', false,
                 ['whatsapp', 'whats', 'telefone', 'celular', 'fone', 'whatsapp com ddd'],
                 'WhatsApp com DDD, do jeito que preferir.',
-                'De 10 a 13 números (DDD + número; o 55 é opcional). Fora disso vira aviso. Vazio é aceito.',
+                'O DDD é obrigatório: 10 ou 11 números (DDD + número; o 55 é opcional). Linha com WhatsApp sem DDD fica barrada até você corrigir. Vazio é aceito.',
                 '(11) 99999-0001'],
             'goal' => ['Objetivo', 'Dados do paciente', false,
                 ['objetivo', 'meta'],
@@ -672,8 +672,9 @@ final class PatientImport
             } else {
                 $digits = preg_replace('/\D+/', '', $phone) ?? '';
                 $phoneKey = self::phoneKey($phone);
-                if (strlen($digits) < 10 || strlen($digits) > 13) {
-                    $warns[] = 'WhatsApp: "' . $phone . '" tem ' . strlen($digits) . ' números (o esperado é de 10 a 13, com DDD). Confira.';
+                if (!phone_has_ddd($phone)) {
+                    // Atualização 23: sem DDD o botão do WhatsApp não funciona; a linha fica barrada até a planilha ser corrigida.
+                    $errors[] = 'WhatsApp: "' . $phone . '" está sem DDD (tem ' . strlen($digits) . ' números). Escreva o número completo, por exemplo (11) 99999-8888.';
                 }
             }
         }

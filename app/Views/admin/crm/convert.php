@@ -63,7 +63,7 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
             <div class="field"><label for="name">Nome completo</label><input class="input" id="name" name="name" maxlength="120" value="<?= e($v('name', (string) $lead['name'])) ?>" required></div>
             <div class="field"><label for="email">E-mail (é o login)</label><input class="input" type="email" id="email" name="email" maxlength="160" value="<?= e($v('email', (string) $lead['email'])) ?>" required>
                 <?php if (!$lead['email']): ?><p class="hint">O lead não tinha e-mail. Peça o e-mail ao paciente.</p><?php endif; ?></div>
-            <div class="field"><label for="phone">WhatsApp</label><input class="input" id="phone" name="phone" inputmode="tel" maxlength="30" value="<?= e($v('phone', (string) $lead['phone'])) ?>" placeholder="(11) 99999-8888"></div>
+            <div class="field"><label for="phone">WhatsApp (com DDD)</label><input class="input" id="phone" name="phone" inputmode="tel" maxlength="30" value="<?= e($v('phone', (string) $lead['phone'])) ?>" placeholder="(11) 99999-8888"></div>
             <div class="field"><label for="birth_date">Data de nascimento</label><input class="input" type="date" id="birth_date" name="birth_date" min="1900-01-01" max="<?= e(today()) ?>" value="<?= e($v('birth_date')) ?>">
                 <p class="hint">Opcional. Serve para o aviso de aniversariantes.</p></div>
             <div class="field full"><label for="goal">Objetivo</label><input class="input" id="goal" name="goal" maxlength="120" value="<?= e($v('goal', (string) $lead['goal'])) ?>" placeholder="Ex.: Emagrecimento"></div>

@@ -281,6 +281,9 @@ final class LeadController
             $dg = preg_replace('/\D+/', '', $phone);
             if (!preg_match('/^[\d\s()+.-]+$/', $phone) || strlen($dg) < 8 || strlen($dg) > 15) {
                 $err[] = 'WhatsApp ou telefone: confira o número (DDD e, se for de fora do Brasil, o código do país).';
+            } elseif (!phone_has_ddd($phone) && ($cur === null || trim((string) ($cur['phone'] ?? '')) !== $phone)) {
+                // Atualização 23: DDD obrigatório. Lead antigo que já estava sem DDD só é cobrado quando alguém mexe no número.
+                $err[] = phone_ddd_error('WhatsApp ou telefone');
             }
         }
         $email = mb_strtolower(input('email'));

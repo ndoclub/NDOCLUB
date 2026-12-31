@@ -167,6 +167,8 @@ final class LeadConversionController
             $dg = preg_replace('/\D+/', '', $phone);
             if (!preg_match('/^[\d\s()+.-]+$/', $phone) || strlen($dg) < 8 || strlen($dg) > 15) {
                 $err[] = 'WhatsApp: confira o número (DDD e, se for de fora do Brasil, o código do país).';
+            } elseif (!phone_has_ddd($phone)) {
+                $err[] = phone_ddd_error(); // Atualização 23: na conversão o DDD é sempre exigido
             }
         }
         if (mb_strlen($goal) > 120) {

@@ -364,7 +364,7 @@ body.admin { background: var(--bg); }
 .admin-top .brand { line-height: 0; }
 .burger { line-height: 0; padding: 8px; margin-left: -8px; cursor: pointer; }
 .admin-nav {
-    position: fixed; top: 0; bottom: 0; left: 0; width: 264px; z-index: 40; overflow-y: auto;
+    position: fixed; top: 0; bottom: 0; left: 0; width: 272px; z-index: 40; overflow-y: auto;
     background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px 18px;
     transform: translateX(-100%); transition: transform .2s ease; display: flex; flex-direction: column;
 }
@@ -389,7 +389,7 @@ body.admin { background: var(--bg); }
 @media (min-width: 960px) {
     .admin-top, .nav-scrim, .burger { display: none !important; }
     .admin-nav { transform: none; }
-    .admin-main { margin-left: 264px; padding: 32px 36px 56px; }
+    .admin-main { margin-left: 272px; padding: 32px 36px 56px; }
 }
 
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
@@ -506,7 +506,7 @@ details.pay-add > summary::-webkit-details-marker { display: none; }
 .file-btn { position: relative; cursor: pointer; padding: 0 12px; }
 .file-btn input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .file-btn.has-file { background: var(--ok-bg); color: var(--ok); border-color: #B9DEC6; }
-.nav-badge { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.5; }
+.nav-badge { margin-left: auto; flex: none; white-space: nowrap; min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.5; }
 .admin-nav nav a[aria-current="page"] .nav-badge { background: #fff; color: var(--bad); }
 .fee-input { width: 84px; display: inline-block; text-align: right; }
 .kpi .lbl .muted { font-size: 13px; }
@@ -924,7 +924,7 @@ body.admin .admin-nav nav a[aria-current="page"] .nav-badge { background: var(--
 .nav-fold > summary:hover { color: var(--ink); background: var(--soft); }
 .nav-caret { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; flex: none; }
 .nav-badge + .nav-caret { margin-left: 8px; }
-.nav-fold > summary > span { white-space: nowrap; }
+.nav-fold > summary > span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* Atualização 23: se faltar espaço (fonte larga), é o nome que encurta, nunca o número que quebra */
 @media (max-width: 959px) { .admin-nav { width: min(288px, 88vw); } .nav-fold > summary > span { font-size: 16px; } }
 .nav-fold[open] > summary .nav-caret { transform: rotate(-135deg); }
 body.admin .nav-fold > summary { color: rgba(246, 243, 227, .86); }
@@ -1445,7 +1445,7 @@ span.cfg-ord { display: inline-block; font-size: 20px; line-height: 42px; }
 .kboard.is-js .kc-move { padding-top: 6px; }
 /* com mouse e arrastar disponível, o seletor "Mover para…" some (quadro mais limpo); aparece quando o cartão recebe o foco do teclado.
    No celular e sem JavaScript ele fica sempre à vista. */
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-width: 961px) {
     .kboard.is-js .kc-move { display: none; }
     .kboard.is-js .kcard:focus-within .kc-move { display: flex; }
 }
@@ -1939,3 +1939,7 @@ a.xcard.is-hero:hover { border-color: var(--brand); filter: brightness(1.12); }
     .ptab-t { font-size: 15px; }
     .ptab-d { font-size: 12px; }
 }
+
+/* Atualização 23 — CRM: botão de WhatsApp nos cartões do Funil e do Follow-up */
+.kc-wa { flex: none; min-height: 36px; padding: 0 10px; gap: 6px; font-size: 13px; }
+.kc-wa .icon, .kc-wa svg { flex: none; }
