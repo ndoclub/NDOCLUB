@@ -57,7 +57,7 @@ $enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica re
             <?php if ($active): ?>
             <form method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/entrada')) ?>" data-confirm="Abrir a Entrada deste paciente? As tarefas de grupo, Welts e 1ª consulta serão criadas agora.">
                 <?= csrf_field() ?>
-                <?php if ($j['type'] !== 'escalavel'): ?>
+                <?php if (Journey::hasFirstConsult((string) $j['type'])): ?>
                 <div class="field u-maxw-260"><label for="fc-open">Dia da 1ª consulta (se já foi combinado)</label><input class="input" type="date" id="fc-open" name="first_consult_on"></div>
                 <?php endif; ?>
                 <div class="form-actions u-mt-8"><button class="btn btn-sm" type="submit">Abrir a Entrada</button></div>
@@ -78,7 +78,7 @@ $enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica re
                 <?= help_tip('A confirmação D+1 vai para o Responsável da ficha. Sem Responsável, vai para o plantão da semana; sem plantão, fica sem dono e aparece para todos. Defina o Responsável na aba Resumo.') ?>
                 <?php if ($en['respOff']): ?> <span class="tag warn"><?= e($en['respOff']) ?> está desativado(a)</span><?php endif; ?>
             </p>
-            <?php if ($active): ?>
+            <?php if ($active && empty($en['avulso'])): ?>
             <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/entrada-dia')) ?>">
                 <?= csrf_field() ?>
                 <?php if ($en['escalavel']): ?>

@@ -77,6 +77,39 @@ function patient_app_on(): bool
  * help_tip() recebe texto puro (escapa sozinho). help_tip_html() recebe HTML pronto e confiável (link, negrito):
  * quem chama usa e() em tudo que vem do banco. Abre e fecha pelo JavaScript (assets/js/app.js, data-help).
  */
+/**
+ * Celular enxuto (Atualização 25): botão que mostra/esconde o que está marcado com a classe "m-sec" dentro de um
+ * contêiner "m-more-wrap". Só aparece em tela de celular (abaixo de 640 px); no computador nada muda.
+ * $open = true começa aberto (ex.: há filtro ligado lá dentro).
+ */
+function m_more_btn(string $closed, string $openText, bool $open = false): string
+{
+    return '<button type="button" class="btn btn-ghost btn-sm m-more-btn" data-m-toggle data-closed="' . e($closed) . '" data-open="' . e($openText)
+        . '" aria-expanded="' . ($open ? 'true' : 'false') . '">' . e($open ? $openText : $closed) . '</button>';
+}
+
+/**
+ * Parágrafo de explicação: no computador aparece como texto; no celular vira uma linha pequena "? Como funciona" (o texto fica no "?").
+ * $html já deve estar seguro (é o HTML do parágrafo).
+ */
+function m_note(string $html, string $class = 'muted small u-mt-n6'): string
+{
+    return '<p class="' . e($class) . ' m-hide">' . $html . '</p>'
+        . '<p class="m-only small muted m-note">' . help_tip_html($html, 'Como funciona') . ' Como funciona</p>';
+}
+
+/** Igual ao m_help(), com HTML no texto (o HTML já deve estar seguro). */
+function m_help_html(string $html): string
+{
+    return '<span class="m-only">' . help_tip_html($html) . '</span>'; // no computador o texto aparece direto (m-hide no parágrafo)
+}
+
+/** Explicação que no computador aparece como texto e no celular vira só o "?" (ao lado do título). */
+function m_help(string $text): string
+{
+    return '<span class="m-only">' . help_tip($text) . '</span>';
+}
+
 function help_tip(string $text, string $label = 'O que é isto?'): string
 {
     return help_tip_html(e($text), $label);
@@ -359,6 +392,21 @@ function money(?float $v, int $dec = 2, string $cur = 'BRL'): string
     }
     $sym = currencies()[currency_or_brl($cur)][0];
     return $sym . ' ' . number_format($v, $dec, ',', '.');
+}
+
+/**
+ * Igual ao money(), mas respeita o perfil: quem não pode ver valores (Auth::canSeeMoney()) vê "•••" no lugar do número.
+ * Use SEMPRE esta função nas telas novas com valor em R$ (regra do projeto; ver Auth::canSeeMoney()).
+ */
+function money_v(?float $v, int $dec = 2, string $cur = 'BRL', string $hidden = '•••'): string
+{
+    return \App\Core\Auth::canSeeMoney() ? money($v, $dec, $cur) : $hidden;
+}
+
+/** Igual ao money_multi(), mas respeita o perfil (ver money_v()). */
+function money_multi_v(array $byCurrency, string $empty = '-', string $hidden = '•••'): string
+{
+    return \App\Core\Auth::canSeeMoney() ? money_multi($byCurrency, $empty) : $hidden;
 }
 
 /** Vários totais de moedas diferentes numa linha: ['BRL' => 100, 'USD' => 50] => "R$ 100,00 · US$ 50,00". */

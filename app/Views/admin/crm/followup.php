@@ -31,8 +31,9 @@ $hint = [
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>Funil</h2>
-        <p class="muted small u-m-4-0-0">Quem precisa de retorno, em colunas por prazo. Arraste o cartão para <strong>Hoje</strong> ou <strong>Amanhã</strong> para reagendar; para outra data use "Reagendar para…" no cartão.</p>
+        <?php ob_start(); ?>Quem precisa de retorno, em colunas por prazo. Arraste o cartão para <strong>Hoje</strong> ou <strong>Amanhã</strong> para reagendar; para outra data use "Reagendar para…" no cartão.<?php $intro = ob_get_clean(); ?>
+        <h2>Funil <?= m_help_html($intro) ?></h2>
+        <p class="muted small u-m-4-0-0 m-hide"><?= $intro ?></p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>

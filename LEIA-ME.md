@@ -1027,6 +1027,40 @@ Antes, **todo** contato somava 1, qualquer que fosse o resultado. Mudar de etapa
 - Os **30 dias** contam desde a **entrada na etapa**, mesmo que o lead tenha respondido no meio do caminho.
 - Os dias **1, 3 e 7** foram entendidos como contados **a partir da proposta** (1 dia depois, 3 dias depois, 7 dias depois), e não como intervalos somados.
 
+### Atualização 25 (Bloco 1: Treino avulso, consultas contratadas e celular enxuto)
+**Esta atualização TEM SQL (1 arquivo).** Passo a passo, **nesta ordem**:
+1. Atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`).
+2. **phpMyAdmin** → clique no banco `nodaysoffclub` → aba **Importar** → **Escolher arquivo** → `database/atualizacao_25_consultas_contratadas.sql` → **Executar**. Faça isso **antes** de abrir o sistema. Pode importar mais de uma vez sem problema.
+3. Abra o sistema e dê **Ctrl + F5** (versão `ndo-v45`).
+Ordem dos SQL do banco, para quem ainda não fez todos: 05 → 06 → 07 → 08 → 08.1 → 09 → 09.2 → 11 → 12 → 12.1 → 12.2 → 14 → 15 → 16 → 18 → **25**. (As 13, 13.1, 13.2, 14.1, 15.1, 15.2, 17 e 19 a 24 não têm SQL.)
+*Se esquecer o SQL:* o sistema **abre normalmente**, mas avisa na tela que falta importar o arquivo e não deixa salvar a quantidade contratada.
+
+**De onde veio:** a lista do Gabriel (31/12/2026), **Etapa 1, itens 14, 15 e 18**, na ordem combinada em 01/01/2027 (**Bloco 1**).
+
+**1) Plano "Treino avulso" (item 14)**
+- Em **Planos**, o campo *Jornada do paciente* ganhou a opção **Treino avulso (só treino: sem consultas, dieta, dossiê nem Modo Babá)**. Ao salvar, o sistema marca *Plano com treino* e deixa as consultas em **0**.
+- **O que a Entrada cria** para quem entra nesse plano: grupo, welts e **Treino montado** → **Aprovação do Gabriel** (só do treino) → **liberar acesso** → **confirmar acesso**. **Não** cria 1ª consulta, consulta de retorno, formulário, dieta, dossiê nem Modo Babá.
+- O **check-in**, o **suporte** e os avisos de **renovação** continuam.
+- **Os valores, a duração e o nome do plano ainda são seus:** o Gabriel ainda vai definir os planos de 2027. Crie o plano com o valor que ele passar (ou sem valor) e mude quando quiser.
+
+**2) Consultas contratadas por paciente (item 15)**
+- Antes, a cota de consultas vinha só do **plano**. Agora cada paciente guarda **o número que ele contratou** (campo **Consultas contratadas**), e é esse número que aparece na lista ("2 de 4"), na ficha, nos filtros e no painel.
+- O campo aparece na **conversão do lead**, no **cadastro**, na **edição**, na **renovação** e na **ficha** (painel *Consultas*, formulário rápido).
+- **Em branco = usa o padrão do plano.** Ao escolher o plano o campo já vem preenchido com o padrão (só muda sozinho se você ainda não tiver digitado nada). Aceita de **0 a 60**.
+- **Mudar o padrão do plano não mexe em quem já está cadastrado.** Só vale para cadastros e renovações novos. Na ficha, quem tem número diferente do plano ganha a etiqueta *"diferente do padrão do plano (N)"*.
+- O SQL copia, para cada paciente já cadastrado, o número que o plano dele tem hoje.
+
+**3) Celular enxuto no CRM (item 18)**
+- Vale só para telas estreitas (**abaixo de 640 px**). **No computador nada mudou.**
+- **Lista, Funil, Follow-up, Perdidos, Base e ficha do lead:** aparecem primeiro os **números principais** (*Retornos atrasados/para hoje* e *Leads em aberto*) e o que é **para hoje**. O resto fica atrás de botões: **Mais números do mês**, **Filtros**, **Mais detalhes do lead**, **Outro dia ou hora**. As explicações compridas viraram um **?** ao lado do título.
+- Se um filtro estiver ligado, o bloco de filtros já abre sozinho (para você ver por que a lista está curta).
+
+**Regra para as próximas telas (combinada com o Gabriel):** toda tela nova que mostre **valor em R$** já nasce usando `money_v()` / `money_multi_v()` (em `app/helpers.php`). Quando o login por pessoa entrar, só o administrador vê o valor; as outras pessoas veem `•••`. Hoje só existe o administrador, então **nada muda na tela**; a regra fica pronta para não refazer depois. Sem login, o valor fica escondido (falha para o lado seguro).
+
+**Fique atenta (para o Gabriel conferir)**
+- Treino avulso: o Gabriel quer mesmo a **aprovação dele** só do treino antes de liberar o acesso? (Foi assim que montei.)
+- **Não passei por um MariaDB de verdade:** o SQL usa `ADD COLUMN IF NOT EXISTS` (MariaDB 10.0.2 ou mais novo, que é o do XAMPP). Se o phpMyAdmin reclamar, me mande a mensagem.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1661,6 +1695,22 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Configurar › Cobranças da proposta:** os três campos (*"Sem resposta" até decidir*, *Dias das cobranças*, *Dias na etapa até decidir*) salvam; números inválidos são barrados.
 - [ ] **Contatos antigos:** um lead com contatos antigos sem Resultado mostra **0 de 3** (esperado).
 
+### E25. Bloco 1: Treino avulso, consultas contratadas e celular enxuto
+> Antes: `git pull` (ou ZIP), **importar `database/atualizacao_25_consultas_contratadas.sql` no phpMyAdmin** e Ctrl + F5 (versão `ndo-v45`).
+- [ ] **Treino avulso:** em **Planos**, crie um plano com *Jornada do paciente = Treino avulso*. Ao salvar, *Plano com treino* fica marcado e *Consultas incluídas* vira **0**.
+- [ ] **Entrada do avulso:** cadastre um paciente nesse plano. Na aba **Jornada** só aparecem: grupo, welts, **Treino montado**, aprovação do Gabriel, liberar e confirmar acesso. **Não** aparecem 1ª consulta, formulário, dieta, dossiê, retorno nem Modo Babá.
+- [ ] **Aprovação:** marque *Treino montado* como feito: aparece a tarefa de **aprovação do Gabriel**. Depois de aprovar, surge *liberar acesso*.
+- [ ] **Consultas contratadas no cadastro:** ao escolher o plano, o campo já vem com o padrão dele. Mude para outro número e salve: a **lista** e a **ficha** mostram o **seu** número ("0 de 6").
+- [ ] **Campo em branco:** apague o número e salve: vale o padrão do plano.
+- [ ] **Número inválido:** tente 99 ou -1: o sistema **barra** com a mensagem.
+- [ ] **Mudar o plano depois:** em **Planos**, mude as *Consultas incluídas* de um plano. Quem já está cadastrado **não muda**; o paciente novo pega o número novo.
+- [ ] **Ficha:** no painel *Consultas* (aba Acompanhamento) o campo **Consultas contratadas** salva com o botão **Salvar**; a etiqueta *"diferente do padrão do plano"* aparece quando os números diferem.
+- [ ] **Renovação:** o formulário de renovar traz **Consultas contratadas** e usa o número digitado para o ciclo novo.
+- [ ] **Conversão:** converta um lead em paciente: o campo aparece, com o padrão do plano; a **tela de conferência** mostra o número antes de confirmar.
+- [ ] **Celular (390 px ou o Chrome em modo celular):** abra **CRM › Funil** (Lista). Aparecem só os 2 números principais; **Mais números do mês** e **Filtros** abrem e fecham. Repita em **Follow-up**, **Perdidos**, **Base** e numa **ficha de lead** (botões **Mais detalhes do lead** e **Outro dia ou hora**). O **?** ao lado do título mostra a explicação.
+- [ ] **Computador:** as mesmas telas continuam **iguais** (sem botões "Mais…").
+- [ ] **Sem o SQL (opcional, só para quem quiser ver o aviso):** antes do import, as telas abrem; o sistema avisa que falta o arquivo `atualizacao_25_consultas_contratadas.sql`.
+
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.
 - [ ] O painel admin no celular abre o menu pelo botão ☰ (gaveta lateral).
@@ -1681,6 +1731,7 @@ Ideal: faça no celular e depois no computador.
 > arquivos `atualizacao_01_planos.sql`, `atualizacao_02_atletas.sql`, `atualizacao_03_financeiro.sql`, `atualizacao_04_financeiro_v2.sql`, `atualizacao_05_pacientes.sql`, `atualizacao_06_importacao.sql`, `atualizacao_07_painel.sql`, `atualizacao_08_aniversarios.sql`, `atualizacao_08b_cadastro.sql`, `atualizacao_09_crm.sql`, `atualizacao_09_2_crm.sql`, `atualizacao_11_jornada.sql`, `atualizacao_12_entrada.sql`, `atualizacao_12_1_ajustes.sql`, `atualizacao_12_2_aprovacoes.sql`, `atualizacao_14_contas_a_pagar.sql`, `atualizacao_15_atletas.sql` e `atualizacao_16_crm_simples.sql`; as Atualizações 13, 13.1, 13.2, 14.1, 15.1 e 15.2 não têm SQL) é o primeiro teste a fazer.
 > Se o phpMyAdmin acusar algum erro, copie a mensagem e me envie que eu corrijo.
 > **Atualização 19 (painel mais limpo):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **103 verificações novas, 0 falhas** (menu e ficha sem o app, endereços do app fechados, cadastro sem senha, os 12 CPFs de teste conferidos pela própria regra do sistema (6 deles criando paciente de verdade pelo cadastro) e CPF repetido/inválido recusados, Entrada recolhida, "?" abrindo e fechando por clique, clique fora e Esc, 4 abas da Jornada e endereços antigos, plantão recolhido, chave em Configurações ligando e desligando, celular de 390 px com a explicação dentro da tela), **mais 118 aberturas de tela** com o app ligado e desligado (sem erro de PHP nem de console) e a repetição dos testes da Atualização 18 (**120 verificações, 0 falhas**). Não tem SQL, então não há import no MariaDB para conferir.
+> **Atualização 25 (Bloco 1: Treino avulso, consultas contratadas e celular enxuto):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **119 verificações novas, 0 falhas** (valor em R$ escondido quando não há login; plano Treino avulso salvo com consultas 0 e treino ligado; Entrada do avulso só com grupo, welts, treino, aprovação e acesso, sem consulta, formulário, dieta, dossiê nem retorno; número contratado em branco, digitado, inválido (99, 77), padrão do plano mudando sem afetar quem já existe; lista, filtros e ficha usando o número do paciente; campo rápido da ficha; renovação e conversão do lead (com a tela de conferência); plano trocado pelo JavaScript sem apagar o que foi digitado; celular de 390 px e computador de 1440 px conferidos em Lista, Funil, Follow-up, Perdidos, Base e ficha (computador sem mudança); e o sistema abrindo sem erro **com a coluna nova apagada**, avisando do SQL), **mais a repetição dos testes anteriores** (18: 108 + 13 + 7; 19: 103 + 118; 20: 201; 21: 73; 21.1: 46; 22: 89; 23 e 24: 0 falhas; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). Três testes antigos foram ajustados: o do título das telas (agora ignora o botão **?**) e dois que usavam um telefone que já pertence a um paciente de exemplo. **Não passei por um MariaDB de verdade:** o SQL novo (`ADD COLUMN IF NOT EXISTS` e um `UPDATE` com `JOIN`) só foi testado em SQLite equivalente.
 > **Atualização 24 (cobranças em Proposta enviada):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **86 verificações novas, 0 falhas** (padrões e validação da tela Configurar; Resultado obrigatório no navegador e no servidor; só "Sem resposta" soma; "Enviei informações" e "Sem interesse agora" não mexem; "Conversamos" e "Pediu para retornar" zeram, exigem a data e guardam a data combinada; prazos 1, 3 e 7 contados da proposta e depois da data combinada; "hora de decidir" por 3 sem resposta e por 31 dias na etapa (29 dias não), com o limite configurável; filtro do Funil, Lista, Follow-up e ficha concordando; mudar de etapa zera; contato antigo sem resultado não conta; outras etapas inalteradas; Mover pelo cartão avisa a sugestão; telas sem erro do PHP), **mais a repetição dos testes anteriores** (18: 108 + 13 + 7; 19: 103 + 118; 20: 199; 21: 73; 21.1: 46; 22: 89; 23: 101; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). **Não passei por um MariaDB de verdade**, mas não há SQL novo: as consultas novas usam só comandos que o sistema já usa. Não tem SQL.
 
 > **Atualização 23 (CRM: acertos da lista do Gabriel):** testada no **Chrome de verdade** sobre uma cópia do banco em SQLite: **101 verificações novas, 0 falhas** (a regra do DDD conferida em 18 formatos de telefone, incluindo `+55` sem DDD e número de fora do Brasil; lead novo, lead antigo sem DDD, lead "Não contatar" e lead só com e-mail; botão do WhatsApp na ficha e nos cartões do Funil e do Follow-up com o link certo; conversão, cadastro e edição de paciente; importação com uma linha barrada; "Mover para…" em 390, 768, 960 e 1440 px; contador do menu com três fontes largas, sem quebrar nem estourar a largura; console limpo), **mais a repetição dos testes anteriores** (18: 108 + 13 + 7; 19: 103 + 118; 20: 199; 21: 73; 21.1: 46; 22: 89; 85 aberturas de tela, com a única falha esperada de `importar/problemas.csv`). **Não passei por um MariaDB de verdade**, mas não há SQL novo. Não tem SQL.

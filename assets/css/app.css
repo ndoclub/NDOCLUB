@@ -1943,3 +1943,25 @@ a.xcard.is-hero:hover { border-color: var(--brand); filter: brightness(1.12); }
 /* Atualização 23 — CRM: botão de WhatsApp nos cartões do Funil e do Follow-up */
 .kc-wa { flex: none; min-height: 36px; padding: 0 10px; gap: 6px; font-size: 13px; }
 .kc-wa .icon, .kc-wa svg { flex: none; }
+
+
+/* ---------- Atualização 25: celular enxuto (só abaixo de 640 px; o computador não muda) ----------
+   m-only: só no celular · m-hide: some no celular · m-sec: detalhe recolhido até apertar "Mais…" (contêiner .m-more-wrap) */
+.m-only, .m-more-btn { display: none; }
+@media (max-width: 639px) {
+    .m-only { display: inline-block; }
+    .m-hide { display: none !important; }
+    .m-more-btn { display: inline-flex; margin: 0 0 12px; }
+    .m-more-wrap:not(.is-open) .m-sec { display: none !important; }
+    .m-first { order: -1; }
+    .lcards > :last-child { grid-column: auto; }
+    .pfilters.m-more-wrap .pf-row { margin-bottom: 8px; }
+    .m-more-wrap2:not(.is-open) .m-sec2 { display: none !important; }
+    .m-note { margin: 0 0 10px; }
+    .m-note .help { margin-right: 4px; }
+    .lead-grid > .m-more-btn { order: 6; align-self: flex-start; margin-top: 4px; }
+    .ltable .tbl td.c-who { order: -2; }
+    .ltable:not(.rtable) .tbl td.c-who { padding-right: 108px; }
+    .ltable .tbl td.c-fu { order: -1; }
+    .ltable .tbl .stage-pill { white-space: normal; }
+}

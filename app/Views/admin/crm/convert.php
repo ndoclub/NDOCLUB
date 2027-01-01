@@ -76,16 +76,17 @@ $otherLeads = array_values(array_filter($otherLeads, function ($d) use (&$seen) 
             <select id="plan_id" name="plan_id" required data-plan-select<?= $isLink ? '' : ' data-date-target="#renewal_date"' ?> data-price-fill="#c_amount">
                 <option value="">Escolha o plano contratado…</option>
                 <?php foreach ($plans as $pl): ?>
-                    <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= $planSel === (string) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias</option>
+                    <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-consults="<?= $pl['consultations_included'] !== null ? (int) $pl['consultations_included'] : '' ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= $planSel === (string) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias</option>
                 <?php endforeach; ?>
             </select>
             <p class="hint"><?= $lead['plan_name'] ? 'Plano de interesse do lead: ' . e($lead['plan_name']) . '. Confirme o que ele realmente contratou.' : 'O lead não tinha plano de interesse: escolha o que ele contratou.' ?></p></div>
+        <?php partial('consults-field', ['value' => old('consultations_contracted', $plan && $plan['consultations_included'] !== null ? (string) (int) $plan['consultations_included'] : '')]); ?>
         <?php if (!$isLink): ?>
             <div class="field"><label for="renewal_date">Vence em</label><input class="input" type="date" id="renewal_date" name="renewal_date" value="<?= e($v('renewal_date', $defaultRenewal)) ?>">
                 <p class="hint">Preenchido pelo plano (você pode mudar).</p></div>
             <div class="field"><label for="joined_on">Paciente desde</label><input class="input" type="date" id="joined_on" name="joined_on" max="<?= e(today()) ?>" value="<?= e($v('joined_on', today())) ?>"></div>
             <div class="field"><label for="first_consult_on">Dia da 1ª consulta</label><input class="input" type="date" id="first_consult_on" name="first_consult_on" min="<?= e(today()) ?>" value="<?= e($v('first_consult_on', '')) ?>">
-                <p class="hint">Se já foi combinado na venda. Vira o prazo da tarefa "1ª consulta" na Entrada (sem isso, o sistema sugere alguns dias depois). Planos Escalável não têm consulta.</p></div>
+                <p class="hint">Se já foi combinado na venda. Vira o prazo da tarefa "1ª consulta" na Entrada (sem isso, o sistema sugere alguns dias depois). Planos Escalável e Treino avulso não têm consulta.</p></div>
         <?php endif; ?>
         <h3 class="sub full u-m-12-0-4">Pagamento</h3>
         <p class="muted small full u-m-0-0-12">Converter lança a venda em Financeiro. O valor vem do plano; mude se o combinado foi outro. Só o admin vê.</p>

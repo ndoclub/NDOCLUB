@@ -96,6 +96,12 @@ final class PlanController
             redirect($back);
         }
         $jtype = Journey::typeOf((string) ($_POST['journey_type'] ?? 'premium'));
-        return ['name' => $name, 'days' => $days, 'price' => $price, 'consults' => $consults, 'jtype' => $jtype, 'training' => empty($_POST['with_training']) ? 0 : 1, 'active' => empty($_POST['active']) ? 0 : 1];
+        $training = empty($_POST['with_training']) ? 0 : 1;
+        if ($jtype === 'treino_avulso') {
+            // Treino avulso (Atualização 25): o produto é o treino, sem consultas. O valor, a duração e o nome continuam editáveis.
+            $training = 1;
+            $consults = 0;
+        }
+        return ['name' => $name, 'days' => $days, 'price' => $price, 'consults' => $consults, 'jtype' => $jtype, 'training' => $training, 'active' => empty($_POST['active']) ? 0 : 1];
     }
 }

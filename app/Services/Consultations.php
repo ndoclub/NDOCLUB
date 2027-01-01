@@ -4,7 +4,8 @@ namespace App\Services;
 use App\Core\DB;
 
 /**
- * Consultas realizadas (presenciais ou online). Cada plano tem uma cota (plans.consultations_included).
+ * Consultas realizadas (presenciais ou online). Cada plano tem uma cota padrão (plans.consultations_included); cada paciente tem a sua
+ * (users.consultations_contracted, Atualização 25), que nasce igual à do plano e não muda quando o padrão do plano muda.
  * O contador "x de y" vale para o plano atual: cada consulta guarda o "cycle" (quantas renovações o
  * paciente tinha quando ela foi registrada). Ao renovar, o ciclo muda e o contador recomeça do zero;
  * as consultas antigas continuam no histórico. Só o admin vê isso.
@@ -32,6 +33,78 @@ final class Consultations
             [$userId, self::cycle($userId)]
         );
     }
+
+    // ---------------------------------------------------------------- consultas CONTRATADAS por paciente (Atualização 25)
+
+    private static ?bool $hasContracted = null;
+
+    /** A coluna users.consultations_contracted existe? (sem ela, o sistema usa só a cota do plano e avisa para importar o SQL) */
+    public static function hasContracted(): bool
+    {
+        if (self::$hasContracted === null) {
+            try {
+                DB::val('SELECT consultations_contracted FROM users LIMIT 1');
+                self::$hasContracted = true;
+            } catch (\Throwable $e) {
+                self::$hasContracted = false;
+            }
+        }
+        return self::$hasContracted;
+    }
+
+    /**
+     * Trecho de SQL da cota do paciente: as consultas contratadas por ele ou, se não houver, as do plano.
+     * Usa os apelidos u (users) e pl (plans). Use SEMPRE este trecho no lugar de pl.consultations_included.
+     */
+    public static function quotaSql(): string
+    {
+        return self::hasContracted() ? 'COALESCE(u.consultations_contracted, pl.consultations_included)' : 'pl.consultations_included';
+    }
+
+    /** Cota do paciente (contratada ou, se não houver, a do plano); null = não definida. */
+    public static function quotaOf(int $userId): ?int
+    {
+        $q = DB::val('SELECT ' . self::quotaSql() . ' FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id WHERE u.id = ?', [$userId]);
+        return ($q === null || $q === false) ? null : (int) $q;
+    }
+
+    /** Lê o campo "Consultas contratadas" do formulário: null = em branco (usa o padrão do plano), número de 0 a 60, ou false = inválido. */
+    public static function parseInput($raw)
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return null;
+        }
+        if (!ctype_digit($raw) || (int) $raw > 60) {
+            return false;
+        }
+        return (int) $raw;
+    }
+
+    /** O que gravar: o digitado ou, em branco, o padrão que o plano tem agora (null se o plano não define). */
+    public static function resolve(?int $typed, ?array $plan): ?int
+    {
+        if ($typed !== null) {
+            return $typed;
+        }
+        return ($plan && $plan['consultations_included'] !== null && $plan['consultations_included'] !== '') ? (int) $plan['consultations_included'] : null;
+    }
+
+    /** Grava as consultas contratadas do paciente. Devolve false se a coluna ainda não existe (SQL da Atualização 25 não importado). */
+    public static function setContracted(int $userId, ?int $n): bool
+    {
+        if (!self::hasContracted()) {
+            return false;
+        }
+        DB::run('UPDATE users SET consultations_contracted = ? WHERE id = ?', [$n, $userId]);
+        return true;
+    }
+
+    /** Mensagem de erro do campo "Consultas contratadas". */
+    public const INPUT_ERROR = 'Consultas contratadas: use um número de 0 a 60 (ou deixe em branco para usar o padrão do plano).';
+
+    /** Aviso para mostrar quando o SQL da Atualização 25 ainda não foi importado. */
+    public const MISSING_SQL = 'Para guardar as consultas contratadas de cada paciente, importe o arquivo database/atualizacao_25_consultas_contratadas.sql no phpMyAdmin. Até lá, vale a quantidade do plano.';
 
     /** Cota do plano (null = não definida). */
     public static function quota(?int $planId): ?int

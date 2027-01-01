@@ -97,15 +97,15 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
 </div>
 <?php endif; ?>
 
-<div class="lead-grid">
+<div class="lead-grid m-more-wrap<?= ($lost || isset($_GET['perder'])) ? ' is-open' : '' ?>">
     <div class="lead-main">
         <?php if (!$won): ?>
-        <section class="panel" id="contato">
+        <section class="panel m-more-wrap2" id="contato">
             <h3><?= $inLostBoard ? 'Registrar contato (Perdidos)' : 'Registrar contato' ?></h3>
-            <?php if ($lost && !$elig): ?><p class="muted small u-mt-n6">Este lead está como "Não contatar": se ele mesmo escreveu, o contato fica registrado, sem novo lembrete.</p><?php endif; ?>
-            <?php if ($inBase): ?><p class="muted small u-mt-n6">Os contatos deste lead já terminaram (ele segue na Base para conversão): o contato fica registrado na linha do tempo, sem mudar nada. Para voltar a procurá-lo, use "Voltar para o quadro Perdidos".</p><?php endif; ?>
+            <?php if ($lost && !$elig): ?><?php ob_start(); ?>Este lead está como "Não contatar": se ele mesmo escreveu, o contato fica registrado, sem novo lembrete.<?php echo m_note(ob_get_clean()); ?><?php endif; ?>
+            <?php if ($inBase): ?><?php ob_start(); ?>Os contatos deste lead já terminaram (ele segue na Base para conversão): o contato fica registrado na linha do tempo, sem mudar nada. Para voltar a procurá-lo, use "Voltar para o quadro Perdidos".<?php echo m_note(ob_get_clean()); ?><?php endif; ?>
             <?php if ($inLostBoard): ?>
-            <p class="muted small u-mt-n6">Contato dos <strong><?= (int) $rec['days'] ?> dias</strong>. Depois de salvar, o próximo contato fica marcado sozinho para <?= e(isset($recDays[$rec['attempt']]) ? ($recDays[$rec['attempt']] - $recDays[$rec['attempt'] - 1]) . ' dias depois de hoje' : 'nenhuma data: este é o último, e os contatos terminam') ?>.</p>
+            <?php ob_start(); ?>Contato dos <strong><?= (int) $rec['days'] ?> dias</strong>. Depois de salvar, o próximo contato fica marcado sozinho para <?= e(isset($recDays[$rec['attempt']]) ? ($recDays[$rec['attempt']] - $recDays[$rec['attempt'] - 1]) . ' dias depois de hoje' : 'nenhuma data: este é o último, e os contatos terminam') ?>.<?php echo m_note(ob_get_clean()); ?>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/perdido-contato')) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="back" value="<?= e('/admin/crm/' . $id) ?>">
@@ -124,11 +124,12 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
                 <div class="form-actions"><button class="btn" type="submit">Salvar contato</button></div>
             </form>
             <?php else: ?>
-            <?php if ($chase): ?><p class="muted small u-mt-n6">Nesta etapa o <strong>Resultado</strong> do contato é obrigatório e faz a conta das cobranças: <strong>Sem resposta</strong> soma 1; <strong>Conversamos</strong> e <strong>Pediu para retornar depois</strong> zeram; <strong>Enviei informações</strong> não muda. Agora: <strong><?= e($chase['text']) ?></strong><?= $chase['days'] > 0 ? ' · ' . (int) $chase['days'] . ($chase['days'] === 1 ? ' dia' : ' dias') . ' nesta etapa' : '' ?>.<?= $chase['due'] ? ' <span class="chase-warn">' . e($chase['hint']) . '</span>' : '' ?></p><?php endif; ?>
+            <?php if ($chase): ?><?php ob_start(); ?>Nesta etapa o <strong>Resultado</strong> do contato é obrigatório e faz a conta das cobranças: <strong>Sem resposta</strong> soma 1; <strong>Conversamos</strong> e <strong>Pediu para retornar depois</strong> zeram; <strong>Enviei informações</strong> não muda. Agora: <strong><?= e($chase['text']) ?></strong><?= $chase['days'] > 0 ? ' · ' . (int) $chase['days'] . ($chase['days'] === 1 ? ' dia' : ' dias') . ' nesta etapa' : '' ?>.<?= $chase['due'] ? ' <span class="chase-warn">' . e($chase['hint']) . '</span>' : '' ?><?php echo m_note(ob_get_clean()); ?><?php endif; ?>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/contato')) ?>"<?= !empty($chasePlan) ? ' data-chase-plan="' . e(json_encode($chasePlan, JSON_UNESCAPED_UNICODE)) . '" data-stage-current="' . (int) $lead['stage_id'] . '"' : '' ?>>
                 <?= csrf_field() ?>
                 <div class="form-grid lc-grid">
-                    <div class="field"><label for="happened_date">Quando</label>
+                    <div class="field full m-only"><?= m_more_btn('Outro dia ou hora', 'Esconder dia e hora') ?></div>
+                    <div class="field m-sec2"><label for="happened_date">Quando</label>
                         <div class="row u-gap-8"><input class="input" type="date" id="happened_date" name="happened_date" max="<?= e(today()) ?>" value="<?= e(old('happened_date', today())) ?>">
                             <input class="input" type="time" id="happened_time" name="happened_time" aria-label="Hora" value="<?= e(old('happened_time', date('H:i'))) ?>"></div></div>
                     <div class="field"><label for="c_result">Resultado</label>
@@ -178,8 +179,8 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
                 <p class="hint">Lead marcado como "Não contatar": não dá para agendar retorno. Libere o contato em "Contato" para voltar a agendar.</p>
                 <?php if ($curNext): ?><p class="small muted">Retorno atual: <?= e(fmt_date($curNext)) ?>.</p><?php endif; ?>
             <?php else: ?>
-            <p class="muted small u-mt-n6">Marca o próximo retorno <strong>sem registrar um contato</strong>: escolha em quantos dias (ou a data).
-                <?php if ($curNext): ?>Retorno atual: <strong><?= e(fmt_date($curNext)) ?></strong><?= $nextAct !== '' ? ' · ' . e($nextAct) : '' ?>.<?php endif; ?></p>
+            <?php ob_start(); ?>Marca o próximo retorno <strong>sem registrar um contato</strong>: escolha em quantos dias (ou a data).
+                <?php if ($curNext): ?>Retorno atual: <strong><?= e(fmt_date($curNext)) ?></strong><?= $nextAct !== '' ? ' · ' . e($nextAct) : '' ?>.<?php endif; ?><?php echo m_note(ob_get_clean()); ?>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/retorno')) ?>">
                 <?= csrf_field() ?>
                 <div class="form-grid lc-grid">
@@ -203,11 +204,11 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
 
         <section class="panel" id="linha-do-tempo">
             <h3>Linha do tempo</h3>
-            <p class="muted small u-mt-n6">Tudo o que aconteceu com este lead. Os registros não podem ser editados nem apagados: se algo estiver errado, registre um novo contato corrigindo.</p>
+            <?php ob_start(); ?>Tudo o que aconteceu com este lead. Os registros não podem ser editados nem apagados: se algo estiver errado, registre um novo contato corrigindo.<?php echo m_note(ob_get_clean()); ?>
             <ol class="tl">
-            <?php foreach ($events as $e): [$ic, $title] = $kinds[$e['kind']] ?? ['list', 'Registro'];
+            <?php foreach ($events as $ei => $e): [$ic, $title] = $kinds[$e['kind']] ?? ['list', 'Registro'];
                 if ($e['kind'] === 'contact' && $e['channel'] && isset(Leads::CHANNELS[$e['channel']])) { $title = 'Contato · ' . Leads::CHANNELS[$e['channel']]; } ?>
-                <li class="tl-item tl-<?= e($e['kind']) ?>">
+                <li class="tl-item tl-<?= e($e['kind']) ?><?= $ei >= 3 ? ' m-sec' : '' ?>">
                     <span class="tl-dot" aria-hidden="true"><?= icon($ic, 16) ?></span>
                     <div class="tl-body">
                         <div class="tl-head"><strong><?= e($title) ?></strong>
@@ -279,7 +280,7 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
             <?php endif; ?>
         </section>
 
-        <section class="panel">
+        <section class="panel m-sec">
             <h3>Dados</h3>
             <dl class="dl">
                 <dt>WhatsApp</dt><dd><?= $lead['phone'] ? e($lead['phone']) : '<span class="muted">-</span>' ?><?php if ($noDdd): ?> <span class="st st-warn" title="Sem o DDD o botão do WhatsApp não funciona. Use Editar dados e escreva o número completo.">sem DDD</span><?php endif; ?></dd>
@@ -294,7 +295,7 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
         </section>
 
         <?php if (!$won): ?>
-        <section class="panel">
+        <section class="panel m-sec">
             <h3>Contato</h3>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/nao-contatar')) ?>" class="side-form first"<?= $dnc ? '' : ' data-confirm="Marcar como Não contatar? O retorno agendado será cancelado e este lead sai do follow-up."' ?>>
                 <?= csrf_field() ?>
@@ -305,7 +306,7 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
         <?php endif; ?>
 
         <?php if ($open): ?>
-        <section class="panel" id="perder">
+        <section class="panel m-sec" id="perder">
             <h3>Marcar como Perdeu</h3>
             <details class="lead-more"<?= isset($_GET['perder']) ? ' open' : '' ?>>
                 <summary>Registrar a perda deste lead</summary>
@@ -327,7 +328,7 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
         <?php endif; ?>
 
         <?php if ($lost): ?>
-        <section class="panel" id="reabrir">
+        <section class="panel m-sec" id="reabrir">
             <h3>Reabrir lead</h3>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/reabrir')) ?>" class="side-form first">
                 <?= csrf_field() ?>
@@ -343,7 +344,7 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
         </section>
         <?php endif; ?>
 
-        <section class="panel">
+        <section class="panel m-sec">
             <h3>Privacidade (LGPD)</h3>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/excluir')) ?>" data-confirm="Excluir DEFINITIVAMENTE este lead e toda a linha do tempo? Não dá para desfazer.">
                 <?= csrf_field() ?>
@@ -353,4 +354,5 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
             </form>
         </section>
     </aside>
+    <?= m_more_btn('Mais detalhes do lead', 'Menos detalhes', $lost || isset($_GET['perder'])) ?>
 </div>

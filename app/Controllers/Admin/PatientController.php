@@ -233,7 +233,7 @@ final class PatientController
                        u.cpf, u.addr_street, u.addr_city,
                        pl.name AS plan_name, COALESCE(bl.price, pl.price) AS plan_value,
                        CASE WHEN bl.price IS NOT NULL THEN bl.currency ELSE 'BRL' END AS plan_currency,
-                       pl.consultations_included AS quota,
+                       " . Consultations::quotaSql() . " AS quota,
                        rs.name AS responsible_name, rs.active AS responsible_active,
                        ap.is_athlete, ap.competes, ap.has_coach, ap.coach_name, ap.event_name, ap.event_date,
                        " . Consultations::DONE_SQL . " AS done_count
@@ -435,6 +435,28 @@ final class PatientController
         redirect(self::ficha($id, 'acompanhamento', 'consultas'));
     }
 
+    /** Muda as consultas contratadas de UM paciente (aba Acompanhamento, parte Consultas). Em branco = volta ao padrão do plano. */
+    public function setContractedConsults(int $id): void
+    {
+        $p = $this->find($id);
+        $typed = Consultations::parseInput($_POST['consultations_contracted'] ?? '');
+        if ($typed === false) {
+            flash('err', Consultations::INPUT_ERROR);
+            redirect(self::ficha($id, 'acompanhamento', 'consultas'));
+        }
+        $plan = !empty($p['plan_id']) ? DB::one('SELECT * FROM plans WHERE id = ?', [(int) $p['plan_id']]) : null;
+        $old = Consultations::quotaOf($id);
+        $n = Consultations::resolve($typed, $plan);
+        if (!Consultations::setContracted($id, $n)) {
+            flash('err', Consultations::MISSING_SQL);
+            redirect(self::ficha($id, 'acompanhamento', 'consultas'));
+        }
+        Audit::log((int) Auth::id(), 'consultation_contracted', 'user', $id, ($old === null ? 'sem cota' : $old) . ' -> ' . ($n === null ? 'sem cota' : $n) . ' consultas contratadas');
+        Journey::syncUser($id); // as datas de retorno e da última consulta seguem a cota nova
+        flash('ok', $n === null ? 'Consultas contratadas: sem quantidade definida (o plano não define).' : 'Consultas contratadas: ' . $n . '.');
+        redirect(self::ficha($id, 'acompanhamento', 'consultas'));
+    }
+
     /** Apaga uma consulta registrada por engano. */
     public function removeConsultation(int $id): void
     {
@@ -497,6 +519,7 @@ final class PatientController
         $customCur = currency_or_brl($_POST['plan_currency'] ?? 'BRL');
         $plan = $planId ? DB::one('SELECT * FROM plans WHERE id = ? AND active = 1', [$planId]) : null;
         $respId = (int) ($_POST['responsible_id'] ?? 0);
+        $consTyped = Consultations::parseInput($_POST['consultations_contracted'] ?? ''); // Atualização 25
 
         // Pagamento (opcional): "method" ausente ou "none" = só cadastrar. Vazio = esqueceu de escolher.
         $method = array_key_exists('method', $_POST) ? trim((string) $_POST['method']) : 'none';
@@ -511,6 +534,9 @@ final class PatientController
         }
         if ($custom === false) {
             $errors[] = 'Valor vendido inválido. Use números, por exemplo 450,00.';
+        }
+        if ($consTyped === false) {
+            $errors[] = Consultations::INPUT_ERROR;
         }
         if (mb_strlen($name) < 2) {
             $errors[] = 'Informe o nome.';
@@ -580,13 +606,17 @@ final class PatientController
         if ($storeCustom && $plan && $plan['price'] !== null && $customCur === 'BRL' && abs($custom - (float) $plan['price']) < 0.005) {
             $storeCustom = false;
         }
-        $id = DB::tx(function () use ($appOn, $pd, $name, $email, $password, $phone, $goal, $renewal, $joined, $birth, $optin, $plan, $custom, $customCur, $storeCustom, $pay, $amount, $payCur, $respId) {
+        $consSaved = true;
+        $id = DB::tx(function () use ($appOn, $pd, $name, $email, $password, $phone, $goal, $renewal, $joined, $birth, $optin, $plan, $custom, $customCur, $storeCustom, $pay, $amount, $payCur, $respId, $consTyped, &$consSaved) {
             $id = DB::insert(
                 "INSERT INTO users (role, name, email, password_hash, phone, goal, status, renewal_date, joined_on, birth_date, msg_optin, msg_optin_at, plan_id, responsible_id, must_change_password, app_access, created_at)
                  VALUES ('patient', ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
                 [$name, $email, password_hash($password, PASSWORD_DEFAULT), $phone ?: null, $goal ?: null, $renewal ?: null, $joined, $birth !== '' ? $birth : null, $optin ? 1 : 0, $optin ? now() : null, $plan ? (int) $plan['id'] : null, $respId > 0 ? $respId : null, $appOn ? 1 : 0, now()]
             );
             DB::run('UPDATE users SET ' . implode(' = ?, ', PersonalData::COLUMNS) . ' = ? WHERE id = ?', array_merge(PersonalData::dbValues($pd), [$id]));
+            if ($plan) {
+                $consSaved = Consultations::setContracted((int) $id, Consultations::resolve($consTyped, $plan)); // consultas contratadas (antes da Entrada, que já usa a cota)
+            }
             if ($storeCustom) {
                 Plans::setCustomPrice($id, $custom, $customCur, 'manual');
             }
@@ -624,6 +654,9 @@ final class PatientController
         }
         if ($appOn) {
             $_SESSION['_creds'] = ['name' => $name, 'email' => $email, 'password' => $password];
+        }
+        if (!$consSaved) {
+            flash('err', Consultations::MISSING_SQL);
         }
         flash('ok', 'Paciente criado.' . ($pay ? ' Pagamento e parcelas registrados em Financeiro.' : '') . $entryMsg . ($appOn ? ' Envie o acesso pelo WhatsApp (mensagem pronta abaixo).' : ''));
         redirect('/admin/pacientes/' . $id);
@@ -712,6 +745,7 @@ final class PatientController
             'p' => $p,
             'plans' => $this->plansFor($p),
             'planRow' => $planRow,
+            'consQuota' => Consultations::quotaOf($id),
             'customPrice' => Plans::customPrice($id),
             'priceInfo' => Plans::priceInfoFor($id),
             'respChoices' => Responsibles::choices(!empty($p['responsible_id']) ? (int) $p['responsible_id'] : null),
@@ -747,7 +781,7 @@ final class PatientController
         $priceInfo = Plans::priceInfoFor($id);
         $suggest = Plans::renewalSuggestion($id);
         $lastMethod = $payments ? (string) $payments[0]['method'] : 'pix';
-        $consSummary = Consultations::summary(Consultations::done($id), $planRow['consultations_included'] ?? null);
+        $consSummary = Consultations::summary(Consultations::done($id), Consultations::quotaOf($id));
         $aba = is_string($_GET['aba'] ?? null) ? $_GET['aba'] : 'resumo';
         if (!isset(self::abas()[$aba])) {
             $aba = 'resumo';
@@ -814,8 +848,13 @@ final class PatientController
         $respId = (int) ($_POST['responsible_id'] ?? 0);
         $custom = parse_money((string) ($_POST['plan_price'] ?? ''));
         $customCur = currency_or_brl($_POST['plan_currency'] ?? 'BRL');
+        $consSent = array_key_exists('consultations_contracted', $_POST); // aba antiga, aberta antes da Atualização 25, não manda o campo: não mexe
+        $consTyped = Consultations::parseInput($_POST['consultations_contracted'] ?? '');
 
         $errors = [];
+        if ($consSent && $consTyped === false) {
+            $errors[] = Consultations::INPUT_ERROR;
+        }
         if ($respId > 0 && $respId !== (int) ($p['responsible_id'] ?? 0) && !Responsibles::isActive($respId)) {
             $errors[] = 'Responsável inválido ou desativado.';
         }
@@ -866,6 +905,11 @@ final class PatientController
             'UPDATE users SET name = ?, email = ?, phone = ?, goal = ?, status = ?, renewal_date = ?, joined_on = ?, birth_date = ?, plan_id = ?, responsible_id = ? WHERE id = ?',
             [$name, $email, $phone ?: null, $goal ?: null, $status, $renewal ?: null, $joined !== '' ? $joined : null, $birth !== '' ? $birth : null, $planId ?: null, $respId > 0 ? $respId : null, $id]
         );
+        $consOk = true;
+        if ($consSent) {
+            $planNow = $planId ? DB::one('SELECT * FROM plans WHERE id = ?', [$planId]) : null;
+            $consOk = Consultations::setContracted($id, Consultations::resolve($consTyped === false ? null : $consTyped, $planNow));
+        }
         // Só mexe nos dados pessoais se o formulário os enviou (uma aba antiga, aberta antes da atualização, não apaga nada)
         $sentPd = false;
         foreach (PersonalData::COLUMNS as $k) {
@@ -887,6 +931,9 @@ final class PatientController
         }
         Journey::syncUser($id);
         Audit::log((int) Auth::id(), 'patient_update', 'user', $id, $p['name']);
+        if (!$consOk) {
+            flash('err', Consultations::MISSING_SQL);
+        }
         flash('ok', 'Dados salvos.');
         redirect('/admin/pacientes/' . $id);
     }
@@ -914,6 +961,12 @@ final class PatientController
                 redirect(self::ficha($id, 'plano'));
             }
         }
+        $consSent = array_key_exists('consultations_contracted', $_POST);
+        $consTyped = Consultations::parseInput($_POST['consultations_contracted'] ?? '');
+        if ($consSent && $consTyped === false) {
+            flash('err', Consultations::INPUT_ERROR);
+            redirect(self::ficha($id, 'plano'));
+        }
         $amount = parse_money((string) ($_POST['amount'] ?? ''));
         if ($amount === false) {
             flash('err', 'Valor da renovação inválido. Use números, por exemplo 450,00.');
@@ -938,6 +991,11 @@ final class PatientController
         if ($changedPlan) {
             DB::run('UPDATE users SET plan_id = ? WHERE id = ?', [$planId, $id]); // renovou em outro plano (subiu ou trocou)
         }
+        // Consultas contratadas da renovação (Atualização 25): gravadas ANTES de renovar, porque a Jornada do ciclo novo já usa a cota
+        $consOk = true;
+        if ($consSent) {
+            $consOk = Consultations::setContracted($id, Consultations::resolve($consTyped === false ? null : $consTyped, $planId ? DB::one('SELECT * FROM plans WHERE id = ?', [$planId]) : null));
+        }
         $new = Renewal::renew($id, $days, (int) Auth::id(), $amount, $planId, $pay, $cur);
         Journey::onRenewed($id, (int) Auth::id(), $new); // linha do tempo da Jornada; quem tinha saído volta para os ativos
         $detail = '+' . $days . ' dias' . ($planName ? ' (' . $planName . ')' : '') . ', até ' . $new . ($changedPlan ? ' · plano: ' . ($oldPlanName !== '' ? $oldPlanName : 'sem plano') . ' → ' . $planName : '');
@@ -948,6 +1006,9 @@ final class PatientController
             }
         }
         Audit::log((int) Auth::id(), 'renewal', 'user', $id, $detail);
+        if (!$consOk) {
+            flash('err', Consultations::MISSING_SQL);
+        }
         flash('ok', 'Renovado até ' . fmt_date($new) . '.' . ($pay ? ' Pagamento e parcelas registrados em Financeiro.' : '') . ($wasExited ? ' O paciente voltou para os ativos.' : ''));
         redirect(self::ficha($id, 'plano'));
     }

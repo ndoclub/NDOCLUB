@@ -34,7 +34,38 @@ final class Journey
         'smart'     => 'Smart (consultas a cada 60 dias)',
         'escalavel' => 'Escalável (sem consultas)',
         'mensal'    => 'Mensal (1 consulta, sem dossiê)',
+        'treino_avulso' => 'Treino avulso (só treino: sem consultas, dieta, dossiê nem Modo Babá)',
     ];
+
+    /** Tipos com consultas de retorno, última consulta e dossiê (o Mensal tem só 1 consulta; Escalável e Treino avulso, nenhuma). */
+    public const CONSULT_TYPES = ['premium', 'smart'];
+
+    /** Tipos sem Modo Babá (Escalável até a Etapa 3 do Gabriel; Treino avulso nunca). */
+    public const NO_BABA_TYPES = ['escalavel', 'treino_avulso'];
+
+    /** Tipos sem "1ª consulta" na Entrada. */
+    public const NO_FIRST_CONSULT_TYPES = ['escalavel', 'treino_avulso'];
+
+    /** O tipo passa pelo Modo Babá na Entrada? */
+    public static function hasBaba(string $type): bool
+    {
+        return !in_array($type, self::NO_BABA_TYPES, true);
+    }
+
+    /** O tipo tem "1ª consulta" na Entrada? */
+    public static function hasFirstConsult(string $type): bool
+    {
+        return !in_array($type, self::NO_FIRST_CONSULT_TYPES, true);
+    }
+
+    /** Etapas que o Gabriel confere em cada pedido de aprovação (o da Entrada muda no Treino avulso: só há treino). */
+    public static function approvalSteps(string $code, string $type): array
+    {
+        if ($code === 'entrada_aprovar' && $type === 'treino_avulso') {
+            return ['entrada_treino'];
+        }
+        return self::APPROVALS[$code]['steps'] ?? [];
+    }
 
     /** Resposta dada na última consulta. */
     public const ANSWERS = [
@@ -68,10 +99,10 @@ final class Journey
         'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma.', 'grupo'],
         'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. O dia já vem da conversão do lead (ou de "Dia da 1ª consulta" na ficha). Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
         'entrada_plano'    => ['Plano montado', 'Quem monta é definido em Ajustes; sem nome fixo, quem da equipe estiver disponível pega (use "Passar…"). Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
-        'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
+        'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (no Treino avulso, depois da abertura da Entrada; fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
         'entrada_form'     => ['Formulário do paciente (Escalável)', 'Enviar o formulário e receber de volta. Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
         'entrada_dieta'    => ['Dieta montada (Escalável)', 'Pronta em até 2 dias úteis depois do formulário. Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
-        'entrada_aprovar'  => ['Aprovação do Gabriel (plano ou dieta)', 'O Gabriel confere o que foi montado e aprova, ou pede ajuste. Só depois o plano é liberado. Use a aba Aprovação da Jornada.', 'aprovar'],
+        'entrada_aprovar'  => ['Aprovação do Gabriel (plano, dieta ou treino)', 'O Gabriel confere o que foi montado e aprova, ou pede ajuste. Só depois o plano é liberado. No Treino avulso, ele aprova o treino. Use a aba Aprovação da Jornada.', 'aprovar'],
         'entrada_liberar'  => ['Liberar o plano no WebDiet e avisar no grupo', 'Mandar também as orientações de suplementação e os materiais. O dia da liberação calcula a confirmação D+1 (e, depois, o Modo Babá e o 1º check-in).', 'consulta'],
         'aprovar_treino'   => ['Aprovação do Gabriel: treino', 'O Gabriel confere o treino montado e aprova, ou pede ajuste. Só depois o treino é liberado ao paciente. Use a aba Aprovação da Jornada.', 'aprovar'],
         'aprovar_dossie'   => ['Aprovação do Gabriel: dossiê', 'O Gabriel confere o dossiê (Gamma) antes da última consulta e aprova, ou pede ajuste. Use a aba Aprovação da Jornada.', 'aprovar'],
@@ -364,7 +395,7 @@ final class Journey
         $users = DB::all(
             "SELECT u.id, u.name, u.status, u.renewal_date, u.plan_id, u.exit_reason, u.exited_on, u.recontact_on,
                     u.responsible_id, CASE WHEN rs.active = 1 THEN rs.name ELSE NULL END AS resp_name,
-                    pl.name AS plan_name, pl.duration_days AS dur, pl.consultations_included AS cota, pl.journey_type AS jtype,
+                    pl.name AS plan_name, pl.duration_days AS dur, " . Consultations::quotaSql() . " AS cota, pl.journey_type AS jtype,
                     pl.with_training AS with_training, u.birth_date, u.phone, COALESCE(ap.is_athlete, 0) AS is_athlete,
                     (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
                FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id LEFT JOIN responsibles rs ON rs.id = u.responsible_id
@@ -429,7 +460,7 @@ final class Journey
         $dur = (int) $u['dur'];
         $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
         $answer = $cyc['answer'] ?? null;
-        $withConsults = in_array($type, ['premium', 'smart'], true) && $cota !== null && $cota >= 1;
+        $withConsults = in_array($type, self::CONSULT_TYPES, true) && $cota !== null && $cota >= 1;
         $heldN = count($heldInCycle);
 
         if ($withConsults && $answer === null && $heldN < $cota) {
@@ -478,7 +509,7 @@ final class Journey
     {
         $type = self::typeOf($u['jtype'] ?? null);
         $cota = ($u['cota'] === null || $u['cota'] === '') ? null : (int) $u['cota'];
-        if (!in_array($type, ['premium', 'smart'], true) || $cota === null || $cota < 3 || empty($u['renewal_date'])) {
+        if (!in_array($type, self::CONSULT_TYPES, true) || $cota === null || $cota < 3 || empty($u['renewal_date'])) {
             return null;
         }
         $held = count($heldDates);
@@ -525,6 +556,11 @@ final class Journey
             } else {
                 $add('entrada_form', self::addDays($E, $cfg['d_agenda']));
             }
+        } elseif ($type === 'treino_avulso') {
+            // Treino avulso: sem consulta nem dieta. O treino é montado até 2 dias úteis depois da abertura da Entrada;
+            // depois vêm a aprovação do Gabriel, a liberação e a confirmação D+1 (como nos outros planos)
+            $approval = 'entrada_treino';
+            $add('entrada_treino', self::addBusinessDays($E, 2));
         } else {
             $first = null;
             foreach ($heldDates as $h) {
@@ -570,13 +606,16 @@ final class Journey
      *  - valor da renovação: há uma proposta esperando ("waiting"); se o Gabriel pediu ajuste, a equipe recebe a tarefa de ajustar.
      * $cur = tarefas do ciclo atual, por código. Interruptores em Jornada > Ajustes.
      */
-    public static function approvalWant(array $cfg, ?array $cyc, array $cur): array
+    public static function approvalWant(array $cfg, ?array $cyc, array $cur, string $type = 'premium'): array
     {
         $out = [];
         $approver = (string) ($cfg['who']['aprovar'] ?? '');
         foreach (['aprovar_treino' => ['entrada_treino', 'treino'], 'aprovar_dossie' => ['dossie', 'dossie']] as $code => [$step, $sw]) {
             if (empty($cfg['apr'][$sw])) {
                 continue;
+            }
+            if ($code === 'aprovar_treino' && $type === 'treino_avulso') {
+                continue; // no Treino avulso a aprovação do treino é a própria "Aprovação do Gabriel" da Entrada
             }
             $s = $cur[$step] ?? null;
             if (!$s || $s['status'] !== 'done' || empty($s['done_at'])) {
@@ -674,7 +713,7 @@ final class Journey
                 }
             }
         }
-        $want = array_merge($want, self::approvalWant($cfg, $cyc, $cur));
+        $want = array_merge($want, self::approvalWant($cfg, $cyc, $cur, self::typeOf($u['jtype'] ?? null)));
         // Modo Babá, check-in, contato da rotina, aniversário e escalonamento (13)
         $want = array_merge($want, JourneyCare::wanted($u, $cfg, $cyc, $mine, $cur, $replyEvents, $today));
         $horizon = self::addDays($today, self::HORIZON_DAYS);
@@ -878,7 +917,7 @@ final class Journey
             $babaTxt = '';
             $cfg = self::cfg();
             $pu = self::patientRow((int) $t['user_id']);
-            if (!empty($cfg['care']['baba']) && $pu && self::typeOf($pu['jtype'] ?? null) !== 'escalavel') {
+            if (!empty($cfg['care']['baba']) && $pu && self::hasBaba(self::typeOf($pu['jtype'] ?? null))) {
                 $s0 = JourneyCare::babaStart(today());
                 $babaTxt = ' O Modo Babá começa em ' . fmt_date($s0) . ' (' . (JourneyCare::dow($s0) === 2 ? 'terça' : 'sexta') . '-feira): contatos na terça e na sexta, por 4 semanas.';
             }
@@ -951,7 +990,7 @@ final class Journey
     {
         return DB::one(
             "SELECT u.id, u.name, u.status, u.renewal_date, u.plan_id, u.exit_reason, u.responsible_id,
-                    pl.duration_days AS dur, pl.consultations_included AS cota, pl.journey_type AS jtype,
+                    pl.duration_days AS dur, " . Consultations::quotaSql() . " AS cota, pl.journey_type AS jtype,
                     (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
                FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id WHERE u.id = ? AND u.role = 'patient'",
             [$userId]
@@ -1164,11 +1203,11 @@ final class Journey
         if ($cyc && !empty($cyc['entry_on'])) {
             return ['err' => 'A Entrada deste paciente já foi aberta neste plano.'];
         }
-        // "Dia da 1ª consulta" (já combinado na conversão do lead ou no cadastro): o Escalável não tem consulta
+        // "Dia da 1ª consulta" (já combinado na conversão do lead ou no cadastro): o Escalável e o Treino avulso não têm consulta
         $firstConsult = trim($firstConsult);
         $fields = ['entry_on' => today(), 'entry_kind' => $kind];
         $warn = '';
-        if ($firstConsult !== '' && self::typeOf($u['jtype'] ?? null) !== 'escalavel') {
+        if ($firstConsult !== '' && self::hasFirstConsult(self::typeOf($u['jtype'] ?? null))) {
             if (Payments::validDate($firstConsult) && $firstConsult >= self::addDays(today(), -30) && $firstConsult <= self::addDays(today(), 400)) {
                 $fields['first_consult_on'] = $firstConsult;
             } else {
@@ -1318,7 +1357,7 @@ final class Journey
     public static function nextConsult(int $userId): ?array
     {
         $u = DB::one(
-            "SELECT u.id, u.status, u.renewal_date, u.plan_id, pl.duration_days AS dur, pl.consultations_included AS cota, pl.journey_type AS jtype,
+            "SELECT u.id, u.status, u.renewal_date, u.plan_id, pl.duration_days AS dur, " . Consultations::quotaSql() . " AS cota, pl.journey_type AS jtype,
                     (SELECT COUNT(*) FROM renewals rn WHERE rn.user_id = u.id) AS cyc
                FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id WHERE u.id = ? AND u.role = 'patient'",
             [$userId]
@@ -1336,7 +1375,7 @@ final class Journey
             return ['kind' => $kind, 'label' => $label, 'date' => $date, 'source' => $source, 'late' => $days !== null && $days < 0, 'days' => $days !== null && $days < 0 ? -$days : 0];
         };
         // 1ª consulta da Entrada ainda sem registro
-        if ($cyc && !empty($cyc['entry_on']) && $type !== 'escalavel') {
+        if ($cyc && !empty($cyc['entry_on']) && self::hasFirstConsult($type)) {
             $E = substr((string) $cyc['entry_on'], 0, 10);
             $firstHeld = false;
             foreach ($held as $h) {
@@ -1350,7 +1389,7 @@ final class Journey
                 return $mk('first', '1ª consulta', $sched ?? self::addDays($E, self::cfg()['d_agenda']), $sched ? 'marcada' : 'prevista');
             }
         }
-        if (!in_array($type, ['premium', 'smart'], true) || $cota === null || $cota < 1 || count($held) >= $cota) {
+        if (!in_array($type, self::CONSULT_TYPES, true) || $cota === null || $cota < 1 || count($held) >= $cota) {
             return null;
         }
         $nr = self::nextReturn($u, $held);
@@ -1448,14 +1487,16 @@ final class Journey
             $r['what'] = $def['what'];
             $r['built_on'] = null;
             $r['built_by'] = null;
-            if ($def['steps']) {
-                $stIn = implode(',', array_fill(0, count($def['steps']), '?'));
+            $steps = self::approvalSteps($code, self::typeOf($r['jtype'] ?? null));
+            if ($steps) {
+                $stIn = implode(',', array_fill(0, count($steps), '?'));
                 $step = DB::one(
                     "SELECT t.code, t.done_at, t.assignee FROM journey_tasks t WHERE t.user_id = ? AND t.cycle = ? AND t.code IN ($stIn) AND t.status = 'done' ORDER BY t.done_at DESC LIMIT 1",
-                    array_merge([(int) $r['user_id'], (int) $r['cycle']], $def['steps'])
+                    array_merge([(int) $r['user_id'], (int) $r['cycle']], $steps)
                 );
                 if ($code === 'entrada_aprovar') {
-                    $r['what'] = ($step['code'] ?? '') === 'entrada_dieta' ? 'dieta' : 'plano';
+                    $sc = $step['code'] ?? '';
+                    $r['what'] = $sc === 'entrada_dieta' ? 'dieta' : ($sc === 'entrada_treino' ? 'treino' : 'plano');
                 }
                 $r['built_on'] = $step['done_at'] ?? null;
                 $r['built_by'] = $step['assignee'] ?? null;
@@ -1511,7 +1552,8 @@ final class Journey
             self::syncUser($uid);
             return ['ok' => 'Ajuste pedido: a equipe recebeu a tarefa de enviar um valor novo.', 'user_id' => $uid];
         }
-        $steps = self::APPROVALS[$t['code']]['steps'];
+        $pu = self::patientRow($uid);
+        $steps = self::approvalSteps((string) $t['code'], self::typeOf($pu['jtype'] ?? null));
         $in = implode(',', array_fill(0, count($steps), '?'));
         $step = DB::one("SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code IN ($in) AND status = 'done' ORDER BY done_at DESC, id DESC LIMIT 1", array_merge([$uid, $cycle], $steps));
         if (!$step) {
@@ -2058,7 +2100,7 @@ final class Journey
         $held = array_map(fn($r) => (string) $r['held_on'], DB::all('SELECT held_on FROM consultations WHERE user_id = ? AND cycle = ? ORDER BY held_on, id', [$userId, $cycle]));
         $type = self::typeOf($u['jtype'] ?? null);
         $cota = ($u && $u['cota'] !== null && $u['cota'] !== '') ? (int) $u['cota'] : null;
-        $withConsults = in_array($type, ['premium', 'smart'], true) && $cota !== null && $cota >= 1;
+        $withConsults = in_array($type, self::CONSULT_TYPES, true) && $cota !== null && $cota >= 1;
         $R = $u && !empty($u['renewal_date']) ? substr((string) $u['renewal_date'], 0, 10) : null;
         $lc = ($withConsults && $u) ? self::lastConsult($cyc, $R, (int) $u['dur'], $cota, $held) : ['date' => null, 'source' => null];
         $allTasks = DB::all('SELECT * FROM journey_tasks WHERE user_id = ? AND cycle = ? ORDER BY due_on, id', [$userId, $cycle]);
@@ -2152,7 +2194,7 @@ final class Journey
                 'first_consult_on' => $cyc['first_consult_on'] ?? null, 'form_on' => $cyc['form_on'] ?? null,
                 'tasks' => $entryTasks, 'done' => $entryDone, 'total' => $entryTotal,
                 'finished' => isset($entryByCode['entrada_acesso']) && $entryByCode['entrada_acesso']['status'] === 'done',
-                'escalavel' => $type === 'escalavel', 'resp' => ($respRow && (int) $respRow['active'] === 1) ? $respRow['name'] : null,
+                'escalavel' => $type === 'escalavel', 'avulso' => $type === 'treino_avulso', 'hasFirst' => self::hasFirstConsult($type), 'resp' => ($respRow && (int) $respRow['active'] === 1) ? $respRow['name'] : null,
                 'respOff' => ($respRow && (int) $respRow['active'] !== 1) ? $respRow['name'] : null,
             ],
         ];

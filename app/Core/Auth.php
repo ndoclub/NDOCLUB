@@ -56,6 +56,17 @@ final class Auth
     }
 
     /**
+     * Pode ver valores em R$ (preço de plano, receita, parcelas, financeiro)? Hoje só o administrador vê; como todos entram como
+     * administrador, na prática tudo aparece. REGRA DO PROJETO (Gabriel, 01/01/2027): toda tela nova com valor em R$ usa money_v()
+     * (ou chama esta função) em vez de money(), para que, quando o login por pessoa entrar (Atualização 10), esconder o valor
+     * de quem não pode seja só mudar esta regra, sem refazer tela nenhuma.
+     */
+    public static function canSeeMoney(): bool
+    {
+        return self::isAdmin();
+    }
+
+    /**
      * Pode usar o Contas a pagar? Hoje só o administrador. A Equipe e os perfis (Atualização 10) mudam apenas esta regra
      * (e, se quiserem, separam quem vê as categorias sensíveis em Bills::sensitiveVisible()).
      */

@@ -41,7 +41,7 @@ $ficha = url(\App\Controllers\Admin\PatientController::ficha($id));
                 <select id="plan_id" name="plan_id" data-plan-select data-price-target="#plan_price">
                     <option value="">Sem plano definido</option>
                     <?php foreach ($plans as $pl): ?>
-                        <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= (int) ($p['plan_id'] ?? 0) === (int) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias<?= !$pl['active'] ? ' (desativado)' : '' ?></option>
+                        <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-consults="<?= $pl['consultations_included'] !== null ? (int) $pl['consultations_included'] : '' ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= (int) ($p['plan_id'] ?? 0) === (int) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias<?= !$pl['active'] ? ' (desativado)' : '' ?></option>
                     <?php endforeach; ?>
                 </select></div>
             <?php partial('price-field', [
@@ -52,6 +52,7 @@ $ficha = url(\App\Controllers\Admin\PatientController::ficha($id));
                     ? 'Mantendo o valor antigo até renovar; depois passa para ' . ($priceInfo['planPrice'] !== null ? money($priceInfo['planPrice']) : 'o valor do plano') . '. Só o admin vê. Não muda vendas já registradas.'
                     : 'Em branco = valor do plano' . ($planRow && $planRow['price'] !== null ? ' (' . money((float) $planRow['price']) . ')' : '') . '. Só se for diferente (ou em dólar/euro). Só o admin vê. Vale para a previsão e para a próxima renovação; não muda vendas já registradas (veja em Plano e financeiro > Pagamentos).',
             ]); ?>
+            <?php partial('consults-field', ['value' => old('consultations_contracted', $consQuota !== null ? (string) (int) $consQuota : '')]); ?>
             <div class="field"><label for="renewal_date">Vence em</label><input class="input" type="date" id="renewal_date" name="renewal_date" value="<?= e(substr((string) $p['renewal_date'], 0, 10)) ?>"></div>
             <div class="field"><label for="joined_on">Paciente desde</label><input class="input" type="date" id="joined_on" name="joined_on" max="<?= e(today()) ?>" value="<?= e(substr((string) ($p['joined_on'] ?? ''), 0, 10)) ?>">
                 <p class="hint">Dia em que começou o acompanhamento (o painel conta novos pacientes por esta data). Vazio = data do cadastro.</p></div>

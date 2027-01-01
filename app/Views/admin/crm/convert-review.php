@@ -36,6 +36,8 @@ $parts = Payments::schedule($c['amount'], (int) $pay['installments'], $pay['firs
             <?php else: ?><strong><?= e($c['name']) ?></strong> <span class="muted">· <?= e($c['email']) ?></span><?= $c['phone'] ? '<span class="muted"> · ' . e($c['phone']) . '</span>' : '' ?><br><span class="small muted">Novo paciente, com acesso ao app (senha provisória gerada ao confirmar).</span><?php endif; ?></dd>
         <dt>Plano contratado</dt>
         <dd><strong><?= e($plan['name']) ?></strong> <span class="muted">· <?= (int) $plan['duration_days'] ?> dias</span></dd>
+        <?php if ($c['consults'] !== null): ?><dt>Consultas contratadas</dt>
+        <dd><strong class="num"><?= (int) $c['consults'] ?></strong><?php if ($plan['consultations_included'] === null || (int) $plan['consultations_included'] !== (int) $c['consults']): ?> <span class="tag">diferente do padrão do plano<?= $plan['consultations_included'] !== null ? ' (' . (int) $plan['consultations_included'] . ')' : '' ?></span><?php endif; ?></dd><?php endif; ?>
         <dt>Vencimento</dt>
         <dd><?= $renewal ? e(fmt_date($renewal)) : '<span class="muted">sem data</span>' ?><?php if ($isLink): ?> <span class="small muted">(soma <?= (int) $plan['duration_days'] ?> dias ao vencimento atual)</span><?php endif; ?></dd>
         <?php if (!$isLink && !empty($c['first_consult_on'])): ?><dt>1ª consulta</dt>

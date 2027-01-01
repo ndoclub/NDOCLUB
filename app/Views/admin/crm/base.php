@@ -26,12 +26,14 @@ $backHere = current_path();
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>Base para conversão</h2>
-        <p class="muted small u-m-4-0-0">Lista para campanhas (desconto, promoção): todo <strong>lead</strong> que Perdeu entra aqui na hora, mesmo enquanto ainda recebe os contatos do quadro Perdidos, e todo <strong>paciente inativo</strong> (quem saiu e não renovou) entra sozinho e sai quando volta a ser ativo. Quem pediu para não ser contatado (Não contatar) fica fora.</p>
+        <?php ob_start(); ?>Lista para campanhas (desconto, promoção): todo <strong>lead</strong> que Perdeu entra aqui na hora, mesmo enquanto ainda recebe os contatos do quadro Perdidos, e todo <strong>paciente inativo</strong> (quem saiu e não renovou) entra sozinho e sai quando volta a ser ativo. Quem pediu para não ser contatado (Não contatar) fica fora.<?php $intro = ob_get_clean(); ?>
+        <h2>Base para conversão <?= m_help_html($intro) ?></h2>
+        <p class="muted small u-m-4-0-0 m-hide"><?= $intro ?></p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/perdidos')) ?>"><?= icon('refresh', 18) ?> Voltar ao quadro Perdidos</a>
 </div>
 
+<div class="m-more-wrap">
 <div class="pcards lcards" role="list" aria-label="Indicadores da base">
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/base')) ?>">
         <span class="pic"><?= icon('users', 22) ?></span>
@@ -45,13 +47,13 @@ $backHere = current_path();
         <span class="plbl">Pacientes inativos</span>
         <span class="trend flat">saíram e não renovaram</span>
     </a>
-    <a class="pcard" role="listitem" href="<?= e(url('/admin/crm/perdidos')) ?>">
+    <a class="pcard m-sec" role="listitem" href="<?= e(url('/admin/crm/perdidos')) ?>">
         <span class="pic"><?= icon('clock', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['board'] ?></span>
         <span class="plbl">Ainda no quadro Perdidos</span>
         <span class="trend flat">com contato a fazer (já estão na Base)</span>
     </a>
-    <div class="pcard" role="listitem" title="Leads que já foram perdidos e hoje estão em aberto ou viraram paciente">
+    <div class="pcard m-sec" role="listitem" title="Leads que já foram perdidos e hoje estão em aberto ou viraram paciente">
         <span class="pic"><?= icon('trophy', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['recovered'] ?></span>
         <span class="plbl">Recuperados</span>
@@ -59,7 +61,9 @@ $backHere = current_path();
     </div>
 </div>
 
-<form class="pfilters pf-wide" method="get" action="<?= e(url('/admin/crm/base')) ?>">
+<?= m_more_btn('Mais números', 'Menos números') ?>
+</div>
+<form class="pfilters pf-wide m-more-wrap<?= $hasFilters ? ' is-open' : '' ?>" method="get" action="<?= e(url('/admin/crm/base')) ?>">
     <input type="hidden" name="f" value="<?= e($f['f']) ?>">
     <input type="hidden" name="pp" value="<?= (int) $perPage ?>">
     <div class="pf-row">
@@ -70,34 +74,35 @@ $backHere = current_path();
         </div>
         <?php if (!$pac): ?>
         <label class="sr-only" for="temp">Temperatura</label>
-        <select id="temp" name="temp" data-autosubmit>
+        <select id="temp" name="temp" class="m-sec" data-autosubmit>
             <option value="">Temperatura</option>
             <?php foreach (Leads::TEMPS as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['temp'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <label class="sr-only" for="reason">Motivo da perda</label>
-        <select id="reason" name="reason" data-autosubmit>
+        <select id="reason" name="reason" class="m-sec" data-autosubmit>
             <option value="">Motivo da perda</option>
             <?php foreach ($reasons as $rs): ?><option value="<?= (int) $rs['id'] ?>"<?= $f['reason'] === (string) $rs['id'] ? ' selected' : '' ?>><?= e($rs['name']) ?><?= $rs['active'] ? '' : ' (desativado)' ?></option><?php endforeach; ?>
         </select>
         <?php if (!$dnc): ?>
         <label class="sr-only" for="cad">Quadro Perdidos</label>
-        <select id="cad" name="cad" data-autosubmit>
+        <select id="cad" name="cad" class="m-sec" data-autosubmit>
             <?php foreach ($cadLabels as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['cad'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <?php endif; ?>
         <?php else: ?>
         <label class="sr-only" for="reason">Motivo da saída</label>
-        <select id="reason" name="reason" data-autosubmit>
+        <select id="reason" name="reason" class="m-sec" data-autosubmit>
             <option value="">Motivo da saída</option>
             <?php foreach ($exitReasons as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['reason'] === (string) $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <?php endif; ?>
         <label class="sr-only" for="ord">Ordenar por</label>
-        <select id="ord" name="ord" data-autosubmit>
+        <select id="ord" name="ord" class="m-sec" data-autosubmit>
             <?php foreach (Leads::lostSorts() as $k => $label): if ($pac) { $label = ['lostnew' => 'Saída recente', 'lost' => 'Saída antiga'][$k] ?? $label; } ?><option value="<?= e($k) ?>"<?= $f['ord'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
+    <?= m_more_btn('Filtros', 'Menos filtros', $hasFilters) ?>
 </form>
 
 <div class="chips quick quick-wrap" role="group" aria-label="Atalhos">
@@ -170,14 +175,14 @@ $backHere = current_path();
                             <span><span class="who-name"><?= e($r['name']) ?></span><br><span class="small muted who-mail" title="<?= e($contact) ?>"><?= e($contact) ?></span></span></a>
                     </td>
                     <td data-label="Motivo da perda"><?= $r['reason_name'] ? e($r['reason_name']) : '<span class="muted">-</span>' ?><?php if ($r['lost_note']): ?><br><span class="small muted" title="<?= e($r['lost_note']) ?>"><?= e(mb_strimwidth((string) $r['lost_note'], 0, 40, '…')) ?></span><?php endif; ?></td>
-                    <td data-label="Perdeu em"><?= e(fmt_date($r['lost_at'])) ?><br><span class="small muted"><?= e(Leads::agoText($r['lost_at'])) ?></span></td>
-                    <td data-label="Temperatura"><span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span></td>
+                    <td data-label="Perdeu em" class="m-hide"><?= e(fmt_date($r['lost_at'])) ?><br><span class="small muted"><?= e(Leads::agoText($r['lost_at'])) ?></span></td>
+                    <td data-label="Temperatura" class="m-hide"><span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span></td>
                     <td data-label="Quadro Perdidos"><?php $rs = Leads::recoveryState($r);
                         if ($rs['key'] === 'done'): ?><span class="small"><strong>Contatos concluídos</strong></span>
                         <?php elseif ($rs['key'] === 'dnc'): ?><span class="small muted">Fora do quadro</span>
                         <?php elseif ($rs['key'] === 'unscheduled'): ?><span class="small muted">Sem contato programado</span>
                         <?php else: $late = !empty($r['next_on']) && $r['next_on'] < today(); ?><span class="small<?= $late ? ' is-late' : '' ?>"><strong><?= (int) $rs['attempt'] ?>º contato</strong> · <?= e(substr(fmt_date($r['next_on']), 0, 5)) ?></span><?= $late ? '<br><span class="small muted">atrasado</span>' : ($rs['key'] === 'ready' ? '<br><span class="small muted">para hoje</span>' : '') ?><?php endif; ?></td>
-                    <td data-label="Último contato" class="c-fu"><?php if ($r['last_result']): ?>
+                    <td data-label="Último contato" class="c-fu m-hide"><?php if ($r['last_result']): ?>
                             <span class="small<?= $r['last_result'] === 'talked' ? ' is-talked' : '' ?>"><strong><?= $r['last_result'] === 'talked' ? 'Consegui falar' : 'Não consegui falar' ?></strong></span><?php if ($r['last_contact_at']): ?><span class="small muted"> · <?= e(substr(fmt_date($r['last_contact_at']), 0, 5)) ?></span><?php endif; ?>
                             <?php if ($r['last_note']): ?><br><span class="small muted" title="<?= e($r['last_note']) ?>"><?= e(mb_strimwidth((string) $r['last_note'], 0, 50, '…')) ?></span><?php endif; ?>
                         <?php else: ?><span class="muted">Sem contato registrado</span><?php endif; ?></td>

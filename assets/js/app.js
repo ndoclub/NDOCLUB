@@ -142,6 +142,12 @@
                 amount.value = pv ? pv : '';
             }
         }
+        // Atualização 25: "Consultas contratadas" acompanha o padrão do plano, enquanto a pessoa não digitar
+        var form = sel.form;
+        var consField = form ? form.querySelector('[data-consults-field]') : null;
+        if (consField && !consField.getAttribute('data-touched')) {
+            consField.value = opt.getAttribute('data-consults') || '';
+        }
         var priceSel = sel.getAttribute('data-price-target');
         if (priceSel) {
             var price = document.querySelector(priceSel);
@@ -207,7 +213,7 @@
     }
     document.addEventListener('input', function (ev) {
         var t = ev.target;
-        if (t && t.hasAttribute && (t.hasAttribute('data-pay-due') || t.hasAttribute('data-pay-fee') || t.hasAttribute('data-pay-amount'))) {
+        if (t && t.hasAttribute && (t.hasAttribute('data-pay-due') || t.hasAttribute('data-pay-fee') || t.hasAttribute('data-pay-amount') || t.hasAttribute('data-consults-field'))) {
             t.setAttribute('data-touched', '1');
         }
     });
@@ -701,4 +707,18 @@
         if (stage) { stage.addEventListener('change', apply); }
         apply();
     })();
+})();
+
+
+// Atualização 25: botão "Mais…" do celular (mostra/esconde o que tem a classe m-sec dentro de .m-more-wrap)
+(function () {
+    document.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('[data-m-toggle]') : null;
+        if (!b) { return; }
+        var wrap = b.closest('.m-more-wrap, .m-more-wrap2');
+        if (!wrap) { return; }
+        var open = wrap.classList.toggle('is-open');
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.textContent = open ? (b.getAttribute('data-open') || 'Menos') : (b.getAttribute('data-closed') || 'Mais');
+    });
 })();

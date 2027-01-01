@@ -17,13 +17,14 @@ $last = count($columns) - 1;
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>Perdidos</h2>
-        <p class="muted small u-m-4-0-0">Quem Perdeu continua sendo lembrado: contato aos <?= e(implode(', ', array_slice($days, 0, -1))) ?><?= count($days) > 1 ? ' e ' : '' ?><?= (int) end($days) ?> dias. Registre o contato (consegui falar ou não) e o cartão passa para a coluna seguinte. Depois do último, os contatos terminam. Quem Perdeu já está na Base para conversão (lista para campanhas), mesmo antes de terminar os contatos.</p>
+        <?php ob_start(); ?>Quem Perdeu continua sendo lembrado: contato aos <?= e(implode(', ', array_slice($days, 0, -1))) ?><?= count($days) > 1 ? ' e ' : '' ?><?= (int) end($days) ?> dias. Registre o contato (consegui falar ou não) e o cartão passa para a coluna seguinte. Depois do último, os contatos terminam. Quem Perdeu já está na Base para conversão (lista para campanhas), mesmo antes de terminar os contatos.<?php $intro = ob_get_clean(); ?>
+        <h2>Perdidos <?= m_help_html($intro) ?></h2>
+        <p class="muted small u-m-4-0-0 m-hide"><?= $intro ?></p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/configurar')) ?>"><?= icon('gear', 18) ?> Prazos: <?= e(implode(', ', $days)) ?> dias</a>
 </div>
 
-<form class="pfilters kb-filters" method="get" action="<?= e(url('/admin/crm/perdidos')) ?>">
+<form class="pfilters kb-filters m-more-wrap<?= ($f['temp'] !== '' || $f['reason'] !== '') ? ' is-open' : '' ?>" method="get" action="<?= e(url('/admin/crm/perdidos')) ?>">
     <input type="hidden" name="f" value="<?= e($f['f']) ?>">
     <div class="pf-row">
         <div class="pf-search">
@@ -32,17 +33,18 @@ $last = count($columns) - 1;
             <input class="input" type="search" id="q" name="q" value="<?= e($f['q']) ?>" placeholder="Nome, WhatsApp, e-mail ou Instagram">
         </div>
         <label class="sr-only" for="temp">Temperatura</label>
-        <select id="temp" name="temp" data-autosubmit>
+        <select id="temp" name="temp" class="m-sec" data-autosubmit>
             <option value="">Temperatura</option>
             <?php foreach (Leads::TEMPS as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['temp'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <label class="sr-only" for="reason">Motivo da perda</label>
-        <select id="reason" name="reason" data-autosubmit>
+        <select id="reason" name="reason" class="m-sec" data-autosubmit>
             <option value="">Motivo da perda</option>
             <?php foreach ($reasons as $rs): ?><option value="<?= (int) $rs['id'] ?>"<?= $f['reason'] === (string) $rs['id'] ? ' selected' : '' ?>><?= e($rs['name']) ?><?= $rs['active'] ? '' : ' (desativado)' ?></option><?php endforeach; ?>
         </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
+    <?= m_more_btn('Filtros', 'Menos filtros', $f['temp'] !== '' || $f['reason'] !== '') ?>
 </form>
 
 <div class="chips quick" role="group" aria-label="Atalhos">

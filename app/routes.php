@@ -100,6 +100,7 @@ $router->post('/admin/importar/descartar', 'Admin\ImportController@discard', $A)
 $router->get('/admin/importar/resultado', 'Admin\ImportController@result', $A);
 
 $router->post('/admin/pacientes/{id}/consultas', 'Admin\PatientController@addConsultation', $A);
+$router->post('/admin/pacientes/{id}/consultas-contratadas', 'Admin\PatientController@setContractedConsults', $A);
 $router->post('/admin/consultas/{id}/apagar', 'Admin\PatientController@removeConsultation', $A);
 
 $router->get('/admin/planos', 'Admin\PlanController@index', $A);

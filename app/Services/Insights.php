@@ -381,7 +381,7 @@ final class Insights
     {
         $today = today();
         $quotaRows = DB::all(
-            'SELECT u.id, u.responsible_id, pl.consultations_included AS quota, ' . Consultations::DONE_SQL . " AS done
+            'SELECT u.id, u.responsible_id, ' . Consultations::quotaSql() . ' AS quota, ' . Consultations::DONE_SQL . " AS done
                FROM users u LEFT JOIN plans pl ON pl.id = u.plan_id
               WHERE u.role = 'patient' AND u.status = 'active' AND u.renewal_date >= ?",
             [$today]

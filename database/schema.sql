@@ -39,6 +39,7 @@ CREATE TABLE users (
   addr_state VARCHAR(40) NULL,
   addr_country VARCHAR(60) NULL,
   plan_id INT UNSIGNED NULL,
+  consultations_contracted TINYINT UNSIGNED NULL,
   responsible_id INT UNSIGNED NULL,
   must_change_password TINYINT(1) NOT NULL DEFAULT 1,
   app_access TINYINT(1) NOT NULL DEFAULT 1,
@@ -390,7 +391,7 @@ CREATE TABLE measurements (
 -- ---------------------------------------------------------------------
 -- Responsáveis ("modo babá": cada estagiária cuida de alguns pacientes) e consultas presenciais.
 -- Responsáveis não são apagados, só desativados. Só o admin vê isso (nunca o paciente).
--- Consultas: cada plano tem uma cota (plans.consultations_included). A coluna "cycle" é o número de
+-- Consultas: cada plano tem uma cota padrão (plans.consultations_included) e cada paciente tem a sua (users.consultations_contracted, Atualização 25). A coluna "cycle" é o número de
 -- renovações que o paciente tinha quando a consulta foi registrada; ao renovar, o contador "x de y" recomeça.
 -- ---------------------------------------------------------------------
 CREATE TABLE responsibles (

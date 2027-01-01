@@ -5,6 +5,7 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Core\View;
 use App\Services\Audit;
+use App\Services\Consultations;
 use App\Services\LeadConversion;
 use App\Services\Leads;
 use App\Services\PersonalData;
@@ -21,7 +22,7 @@ final class LeadConversionController
 {
     /** Campos que o resumo repete escondidos, para a confirmação conferir tudo de novo. */
     private const KEEP = [
-        'modo', 'ok_dup', 'patient_id', 'name', 'email', 'phone', 'goal', 'birth_date', 'joined_on', 'renewal_date', 'first_consult_on', 'plan_id',
+        'modo', 'ok_dup', 'patient_id', 'name', 'email', 'phone', 'goal', 'birth_date', 'joined_on', 'renewal_date', 'first_consult_on', 'plan_id', 'consultations_contracted',
         'plan_price', 'plan_currency', 'method', 'installments', 'card_brand', 'fee_pct', 'first_due', 'first_paid', 'received_brl',
     ];
 
@@ -87,6 +88,13 @@ final class LeadConversionController
             $err[] = 'Escolha o plano contratado.';
         }
         $c['plan'] = $plan;
+        // Atualização 25: consultas contratadas (em branco = o padrão do plano de agora)
+        $consTyped = Consultations::parseInput($_POST['consultations_contracted'] ?? '');
+        if ($consTyped === false) {
+            $err[] = Consultations::INPUT_ERROR;
+            $consTyped = null;
+        }
+        $c['consults'] = Consultations::resolve($consTyped, $plan);
         // Atualização 16: a conversão não pergunta mais o responsável pelo paciente (o paciente mantém o que já tinha)
         $c['responsible_id'] = null;
 

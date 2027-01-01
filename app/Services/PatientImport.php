@@ -1136,6 +1136,9 @@ final class PatientImport
                             $d['renewal'], $d['joined'] ?? today(), $d['birth'] ?? null, $d['plan_id'], $d['responsible_id'], now()]
                     );
                     DB::run('UPDATE users SET ' . implode(' = ?, ', PersonalData::COLUMNS) . ' = ? WHERE id = ?', array_merge(PersonalData::dbValues($d['pd']), [$id]));
+                    if (!empty($d['plan_id'])) {
+                        Consultations::setContracted((int) $id, Consultations::quota((int) $d['plan_id'])); // Atualização 25: as contratadas nascem iguais ao padrão do plano
+                    }
                     if ($d['store_custom'] && $d['custom'] !== null) {
                         Plans::setCustomPrice($id, $d['custom'], $d['custom_cur'], 'manual');
                     }

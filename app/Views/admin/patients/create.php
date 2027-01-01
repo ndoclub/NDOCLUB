@@ -23,10 +23,11 @@
             <select id="plan_id" name="plan_id" data-plan-select data-date-target="#renewal_date" data-price-fill="#c_amount">
                 <option value="">Sem plano definido</option>
                 <?php foreach ($plans as $pl): ?>
-                    <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= (string) old('plan_id') === (string) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias</option>
+                    <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-consults="<?= $pl['consultations_included'] !== null ? (int) $pl['consultations_included'] : '' ?>" data-price="<?= $pl['price'] !== null ? e(number_format((float) $pl['price'], 2, ',', '')) : '' ?>"<?= (string) old('plan_id') === (string) $pl['id'] ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias</option>
                 <?php endforeach; ?>
             </select>
             <p class="hint">Ao escolher, a data de vencimento é preenchida sozinha (você pode mudar).</p></div>
+        <?php partial('consults-field', ['value' => old('consultations_contracted', '')]); ?>
         <div class="field"><label for="renewal_date">Vence em</label><input class="input" type="date" id="renewal_date" name="renewal_date" value="<?= e(old('renewal_date', $defaultRenewal)) ?>"></div>
         <div class="field"><label for="joined_on">Paciente desde</label><input class="input" type="date" id="joined_on" name="joined_on" max="<?= e(today()) ?>" value="<?= e(old('joined_on', today())) ?>">
             <p class="hint">Dia em que começou o acompanhamento. O painel usa para contar novos pacientes. Se ele já é antigo, coloque a data real.</p></div>
@@ -43,7 +44,7 @@
         <div class="field full"><label class="checkbox"><input type="checkbox" name="open_entry" value="1"<?= (!empty($GLOBALS['NDO_OLD']) ? !empty(old('open_entry')) : true) ? ' checked' : '' ?>><span>Abrir a Entrada (paciente novo)</span></label>
             <p class="hint">Cria as tarefas do checklist de entrada para a equipe: grupo no WhatsApp, Welts, 1ª consulta, plano, aprovação do Gabriel, liberação e confirmação D+1. Desmarque só se o paciente já é antigo e está sendo cadastrado agora.</p></div>
         <div class="field"><label for="first_consult_on">Dia da 1ª consulta</label><input class="input" type="date" id="first_consult_on" name="first_consult_on" min="<?= e(today()) ?>" value="<?= e(old('first_consult_on')) ?>">
-            <p class="hint">Se já foi combinado. Só vale com a Entrada aberta (planos Escalável não têm consulta).</p></div>
+            <p class="hint">Se já foi combinado. Só vale com a Entrada aberta (planos Escalável e Treino avulso não têm consulta).</p></div>
         <h3 class="sub full u-m-12-0-4">Pagamento</h3>
         <p class="muted small full u-m-0-0-12">Já registra a venda em Financeiro. Para o valor, o sistema usa o do plano; mude se este paciente combinou outro valor. Só o admin vê.</p>
         <?php

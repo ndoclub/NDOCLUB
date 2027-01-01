@@ -11,7 +11,7 @@ $hasFilters = $f['q'] !== '' || $f['temp'] !== '' || $f['source'] !== '' || $f['
 $moreOn = ($f['p'] !== '' || $f['ord'] !== 'new');
 $won = $f['f'] === 'won';
 // valores dos indicadores (sem casas decimais quando o valor é redondo)
-$mny = fn(float $v, string $currency = 'BRL') => money($v, fmod($v, 1.0) == 0.0 ? 0 : 2, $currency);
+$mny = fn(float $v, string $currency = 'BRL') => money_v($v, fmod($v, 1.0) == 0.0 ? 0 : 2, $currency); // money_v: já pronto para esconder o valor por perfil (Atualização 25)
 $contracted = [];
 foreach ($ind['contracted'] as $curCode => $v) { $contracted[] = $mny((float) $v, $curCode); }
 $rate = $ind['rate'] === null ? '-' : rtrim(rtrim(number_format((float) $ind['rate'], 1, ',', ''), '0'), ',') . '%';
@@ -33,37 +33,38 @@ if (isset($dueChips[$f['f']])) {
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>Funil</h2>
-        <p class="muted small u-m-4-0-0">Quem ainda não é paciente: de onde veio, em que etapa está e quando falar de novo.</p>
+        <h2>Funil <?= m_help('Quem ainda não é paciente: de onde veio, em que etapa está e quando falar de novo.') ?></h2>
+        <p class="muted small u-m-4-0-0 m-hide">Quem ainda não é paciente: de onde veio, em que etapa está e quando falar de novo.</p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>
 <?php partial('crm-views', ['active' => 'leads']); ?>
 
+<div class="m-more-wrap">
 <div class="pcards lcards" role="list" aria-label="Indicadores">
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm')) ?>">
         <span class="pic"><?= icon('users', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['open'] ?></span>
         <span class="plbl">Leads em aberto</span>
     </a>
-    <div class="pcard" role="listitem">
+    <div class="pcard m-sec" role="listitem">
         <span class="pic"><?= icon('calendar', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['new_month'] ?></span>
         <span class="plbl">Novos no mês</span>
     </div>
-    <a class="pcard" role="listitem" href="<?= e(url('/admin/crm?f=hot')) ?>">
+    <a class="pcard m-sec" role="listitem" href="<?= e(url('/admin/crm?f=hot')) ?>">
         <span class="pic"><?= icon('star', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['hot'] ?></span>
         <span class="plbl">Leads quentes</span>
     </a>
-    <a class="pcard" role="listitem" href="<?= e(url('/admin/crm?f=late')) ?>">
+    <a class="pcard m-first" role="listitem" href="<?= e(url('/admin/crm?f=late')) ?>">
         <span class="pic"><?= icon('clock', 22) ?></span>
         <span class="pbig num"><?= (int) $counts['late'] ?></span>
         <span class="plbl">Retornos atrasados</span>
         <span class="trend flat"><?= (int) $counts['today'] > 0 ? (int) $counts['today'] . ' para hoje' : 'nenhum para hoje' ?></span>
     </a>
 </div>
-<div class="pcards lcards lcards-biz" role="list" aria-label="Resultados comerciais do mês">
+<div class="pcards lcards lcards-biz m-sec" role="list" aria-label="Resultados comerciais do mês">
     <a class="pcard" role="listitem" href="<?= e(url('/admin/crm?f=won')) ?>">
         <span class="pic"><?= icon('trophy', 22) ?></span>
         <span class="pbig num"><?= (int) $ind['converted'] ?></span>
@@ -83,7 +84,9 @@ if (isset($dueChips[$f['f']])) {
         <span class="trend flat"><?= $ind['contracts'] > 0 ? (int) $ind['contracts'] . ($ind['contracts'] === 1 ? ' contrato no mês' : ' contratos no mês') : 'nenhuma conversão neste mês' ?></span>
     </div>
 </div>
-<form class="pfilters" method="get" action="<?= e(url('/admin/crm')) ?>">
+<?= m_more_btn('Mais números do mês', 'Menos números') ?>
+</div>
+<form class="pfilters m-more-wrap<?= $hasFilters ? ' is-open' : '' ?>" method="get" action="<?= e(url('/admin/crm')) ?>">
     <input type="hidden" name="f" value="<?= e($f['f']) ?>">
     <input type="hidden" name="pp" value="<?= (int) $perPage ?>">
     <div class="pf-row">
@@ -93,23 +96,24 @@ if (isset($dueChips[$f['f']])) {
             <input class="input" type="search" id="q" name="q" value="<?= e($f['q']) ?>" placeholder="Nome, WhatsApp, e-mail ou Instagram">
         </div>
         <label class="sr-only" for="temp">Temperatura</label>
-        <select id="temp" name="temp" data-autosubmit>
+        <select id="temp" name="temp" class="m-sec" data-autosubmit>
             <option value="">Temperatura</option>
             <?php foreach (Leads::TEMPS as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['temp'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <label class="sr-only" for="source">Origem</label>
-        <select id="source" name="source" data-autosubmit>
+        <select id="source" name="source" class="m-sec" data-autosubmit>
             <option value="">Origem</option>
             <?php foreach ($sources as $s): ?><option value="<?= (int) $s['id'] ?>"<?= $f['source'] === (string) $s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?><?= $s['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?>
         </select>
         <label class="sr-only" for="stage">Etapa</label>
-        <select id="stage" name="stage" data-autosubmit>
+        <select id="stage" name="stage" class="m-sec" data-autosubmit>
             <option value="">Etapa</option>
             <?php foreach ($stages as $st): if ($st['kind'] !== 'open') { continue; } ?><option value="<?= (int) $st['id'] ?>"<?= $f['stage'] === (string) $st['id'] ? ' selected' : '' ?>><?= e($st['name']) ?></option><?php endforeach; ?>
         </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
-    <details class="pf-more"<?= $moreOn ? ' open' : '' ?>>
+    <?= m_more_btn('Filtros', 'Menos filtros', $hasFilters) ?>
+    <details class="pf-more m-sec"<?= $moreOn ? ' open' : '' ?>>
         <summary><?= icon('filter', 16) ?> Mais filtros<?= $moreOn ? ' <span class="pf-dot" title="Há filtros ligados aqui dentro"></span>' : '' ?></summary>
         <div class="pf-more-grid lf-more">
             <div>
@@ -158,7 +162,7 @@ if (isset($dueChips[$f['f']])) {
                             <span><span class="who-name"><?= e($r['name']) ?></span><br><span class="small muted who-mail" title="<?= e($contact) ?>"><?= e($contact) ?></span></span></a>
                     </td>
                     <td data-label="Temperatura"><span class="temp temp-<?= e($r['temperature']) ?>"><?= e(Leads::TEMPS[$r['temperature']] ?? $r['temperature']) ?></span></td>
-                    <td data-label="Origem"><?= $r['source_name'] ? e($r['source_name']) : '<span class="muted">-</span>' ?></td>
+                    <td data-label="Origem" class="m-hide"><?= $r['source_name'] ? e($r['source_name']) : '<span class="muted">-</span>' ?></td>
                     <td data-label="Etapa"><span class="plan-pill stage-pill"><?= e($r['stage_name']) ?></span><?php if ($ch): ?><br><span class="chase<?= $ch['due'] ? ' chase-due' : '' ?>" title="<?= e($ch['hint'] !== '' ? $ch['hint'] : 'Quantas vezes você já cobrou o retorno desta proposta.') ?>"><?= e($ch['text']) ?></span><?php endif; ?></td>
                     <td data-label="Último contato"><?php if ($r['last_contact_at']): ?><?= e(fmt_date($r['last_contact_at'])) ?><br><span class="small muted"><?= e(Leads::agoText($r['last_contact_at'])) ?></span><?php else: ?><span class="muted">Nunca</span><?php endif; ?></td>
                     <?php if ($won): ?>

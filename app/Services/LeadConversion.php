@@ -54,6 +54,7 @@ final class LeadConversion
                     ]
                 );
                 DB::run('UPDATE users SET ' . implode(' = ?, ', PersonalData::COLUMNS) . ' = ? WHERE id = ?', array_merge(PersonalData::dbValues($c['pd']), [$uid]));
+                Consultations::setContracted((int) $uid, $c['consults'] ?? Consultations::quota($planId)); // Atualização 25: antes da Entrada, que já usa a cota
                 if ($c['store_custom']) {
                     Plans::setCustomPrice($uid, $amount, $currency, 'manual');
                 }
@@ -68,6 +69,7 @@ final class LeadConversion
                 $uid = (int) $c['patient_id'];
                 DB::run('UPDATE users SET plan_id = ?, responsible_id = COALESCE(?, responsible_id) WHERE id = ?', [$planId, $resp, $uid]);
                 DB::run('UPDATE users SET lead_id = ? WHERE id = ? AND lead_id IS NULL', [$id, $uid]);
+                Consultations::setContracted($uid, $c['consults'] ?? Consultations::quota($planId)); // Atualização 25: a renovação já usa a cota nova
                 if ($c['store_custom']) {
                     Plans::setCustomPrice($uid, $amount, $currency, 'manual');
                 }

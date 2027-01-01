@@ -395,7 +395,7 @@ final class JourneyCare
         $entry = (bool) ($cyc && !empty($cyc['entry_on']));
         $acc = $entry ? self::doneDate($cur['entrada_acesso'] ?? null) : null;
         $rel = $entry ? self::doneDate($cur['entrada_liberar'] ?? null) : null;
-        $S = ($entry && $type !== 'escalavel' && $acc !== null) ? self::babaStart($acc) : null;
+        $S = ($entry && Journey::hasBaba($type) && $acc !== null) ? self::babaStart($acc) : null;
         $mode = null;
         $base = null;
         $forward = true;
@@ -435,9 +435,9 @@ final class JourneyCare
                 if ($d < self::add($x['S'], self::BABA_DAYS)) {
                     return false; // ainda no Modo Babá
                 }
-            } elseif ($x['type'] === 'escalavel') {
+            } elseif (!Journey::hasBaba($x['type'])) {
                 if ($x['rel'] === null || $d <= $x['rel']) {
-                    return false; // o Escalável não tem Modo Babá: o contato da sexta vale depois da liberação do plano
+                    return false; // Escalável e Treino avulso não têm Modo Babá: o contato da sexta vale depois da liberação do plano
                 }
             } elseif (!empty($cfg['care']['baba']) || $x['rel'] === null || $d <= $x['rel']) {
                 return false; // Modo Babá ligado e ainda sem confirmação de acesso (ou sem liberação)
@@ -561,8 +561,8 @@ final class JourneyCare
             'silence' => ['since' => null, 'days' => 0, 'level' => 0, 'who' => null],
         ];
         // Modo Babá
-        if ($x['type'] === 'escalavel') {
-            $out['baba']['why'] = 'O plano Escalável não passa pelo Modo Babá.';
+        if (!Journey::hasBaba($x['type'])) {
+            $out['baba']['why'] = $x['type'] === 'treino_avulso' ? 'O Treino avulso não passa pelo Modo Babá.' : 'O plano Escalável não passa pelo Modo Babá.';
         } elseif (!$x['entry']) {
             $out['baba']['why'] = 'O Modo Babá é da entrada (paciente novo ou que voltou). Quem já era paciente ou renovou segue direto na rotina.';
         } elseif ($x['S'] === null) {

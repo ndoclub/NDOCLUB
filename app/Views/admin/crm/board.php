@@ -19,14 +19,15 @@ $backHere = current_path();
 ?>
 <div class="page-head ppage-head">
     <div>
-        <h2>Funil</h2>
-        <p class="muted small u-m-4-0-0">Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou em Perdeu (escolha o motivo e pronto: ele vai para o quadro Perdidos). Para ver por prazo de retorno, use o botão Follow-up (Ver como).</p>
+        <?php ob_start(); ?>Quem ainda não é paciente, em colunas por etapa do funil. Arraste o cartão para a etapa em que o lead está agora; no fim, solte em Ganhou (virou paciente) ou em Perdeu (escolha o motivo e pronto: ele vai para o quadro Perdidos). Para ver por prazo de retorno, use o botão Follow-up (Ver como).<?php $intro = ob_get_clean(); ?>
+        <h2>Funil <?= m_help_html($intro) ?></h2>
+        <p class="muted small u-m-4-0-0 m-hide"><?= $intro ?></p>
     </div>
     <a class="btn btn-sm" href="<?= e(url('/admin/crm/novo')) ?>"><?= icon('plus', 18) ?> Novo lead</a>
 </div>
 <?php partial('crm-views', ['active' => 'board']); ?>
 
-<form class="pfilters kb-filters" method="get" action="<?= e(url('/admin/crm/quadro')) ?>">
+<form class="pfilters kb-filters m-more-wrap<?= ($f['temp'] !== '' || $f['source'] !== '') ? ' is-open' : '' ?>" method="get" action="<?= e(url('/admin/crm/quadro')) ?>">
     <input type="hidden" name="f" value="<?= e($f['f']) ?>">
     <div class="pf-row">
         <div class="pf-search">
@@ -35,17 +36,18 @@ $backHere = current_path();
             <input class="input" type="search" id="q" name="q" value="<?= e($f['q']) ?>" placeholder="Nome, WhatsApp, e-mail ou Instagram">
         </div>
         <label class="sr-only" for="temp">Temperatura</label>
-        <select id="temp" name="temp" data-autosubmit>
+        <select id="temp" name="temp" class="m-sec" data-autosubmit>
             <option value="">Temperatura</option>
             <?php foreach (Leads::TEMPS as $k => $label): ?><option value="<?= e($k) ?>"<?= $f['temp'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
         <label class="sr-only" for="source">Origem</label>
-        <select id="source" name="source" data-autosubmit>
+        <select id="source" name="source" class="m-sec" data-autosubmit>
             <option value="">Origem</option>
             <?php foreach ($sources as $s): ?><option value="<?= (int) $s['id'] ?>"<?= $f['source'] === (string) $s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?><?= $s['active'] ? '' : ' (desativada)' ?></option><?php endforeach; ?>
         </select>
         <button class="btn btn-sm pf-go" type="submit" aria-label="Buscar" title="Buscar"><?= icon('search', 18) ?><span class="pf-go-t">Buscar</span></button>
     </div>
+    <?= m_more_btn('Filtros', 'Menos filtros', $f['temp'] !== '' || $f['source'] !== '') ?>
 </form>
 
 <div class="chips quick" role="group" aria-label="Atalhos">

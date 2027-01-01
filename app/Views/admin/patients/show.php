@@ -172,10 +172,11 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
                     <select id="renew_plan" name="plan_id" data-plan-select data-price-fill="#amount">
                         <?php foreach ($plans as $pl): $isCur = $planRow && (int) $pl['id'] === (int) $planRow['id']; ?>
                             <?php $optPrice = $isCur ? ($sugAmount !== null ? number_format((float) $sugAmount, 2, ',', '') : '') : ($pl['price'] !== null ? number_format((float) $pl['price'], 2, ',', '') : ''); ?>
-                            <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-price="<?= e($optPrice) ?>"<?= $isCur || (!$planRow && $pl === $plans[0]) ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias<?= $isCur ? ' (plano atual)' : '' ?><?= !$pl['active'] ? ' (desativado)' : '' ?></option>
+                            <option value="<?= (int) $pl['id'] ?>" data-days="<?= (int) $pl['duration_days'] ?>" data-consults="<?php $cq = $isCur ? $consSummary['quota'] : $pl['consultations_included']; echo $cq !== null ? (int) $cq : ''; ?>" data-price="<?= e($optPrice) ?>"<?= $isCur || (!$planRow && $pl === $plans[0]) ? ' selected' : '' ?>><?= e($pl['name']) ?> · <?= (int) $pl['duration_days'] ?> dias<?= $isCur ? ' (plano atual)' : '' ?><?= !$pl['active'] ? ' (desativado)' : '' ?></option>
                         <?php endforeach; ?>
                     </select>
                     <p class="hint">Se o paciente subiu ou trocou de plano, escolha o novo: o plano dele muda junto com a renovação.</p></div>
+                <?php partial('consults-field', ['id' => 'renew_consults', 'value' => $consSummary['quota'] !== null ? (string) (int) $consSummary['quota'] : '', 'hint' => 'Quantas consultas o paciente contratou neste novo período. Vem preenchido com as consultas atuais (ou com o padrão do plano, se você trocar o plano); mude se o combinado foi outro. Em branco = o padrão do plano.']); ?>
                 <?php partial('payment-fields', [
                     'idp' => 'r_', 'amountName' => 'amount', 'amountId' => 'amount', 'amountLabel' => 'Valor total vendido',
                     'amountValue' => $sugAmount !== null ? number_format($sugAmount, 2, ',', '') : '', 'amountPlaceholder' => 'Ex.: 1200,00',
@@ -229,6 +230,15 @@ $defDue = $defMethod === 'cartao' ? date('Y-m-d', strtotime('+30 day')) : today(
             <p class="u-m-0-0-12"><strong class="num u-fs-26"><?= (int) $consSummary['done'] ?> de <?= (int) $consSummary['quota'] ?></strong>
                 <span class="muted small">consultas feitas do plano atual (<?= e($planRow['name']) ?>)</span>
                 <?= $consSummary['full'] ? '<span class="tag ok">cota completa</span>' : '<span class="tag">restam ' . (int) $consSummary['left'] . '</span>' ?></p>
+        <?php endif; ?>
+        <?php if ($planRow): $planCons = $planRow['consultations_included'] !== null ? (int) $planRow['consultations_included'] : null; ?>
+        <form class="jr-inline u-mb-10" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/consultas-contratadas')) ?>">
+            <?= csrf_field() ?>
+            <div class="field"><label for="cons-contracted">Consultas contratadas <?= help_tip('Quantas consultas ESTE paciente contratou. Nasce igual ao padrão do plano' . ($planCons !== null ? ' (' . $planCons . ')' : '') . ' e não muda se o padrão do plano mudar depois. Mudou o combinado? Altere aqui: o "x de y" e as datas das consultas seguem o número novo. Em branco = volta ao padrão do plano.') ?></label>
+                <input class="input" type="number" id="cons-contracted" name="consultations_contracted" min="0" max="60" inputmode="numeric" value="<?= $consSummary['quota'] !== null ? (int) $consSummary['quota'] : '' ?>" placeholder="Padrão do plano"></div>
+            <button class="btn btn-ghost btn-sm" type="submit">Salvar</button>
+            <?php if ($consSummary['quota'] !== null && $planCons !== null && $consSummary['quota'] !== $planCons): ?><span class="tag">diferente do padrão do plano (<?= (int) $planCons ?>)</span><?php endif; ?>
+        </form>
         <?php endif; ?>
         <?php if (!empty($nextConsult)): $nc = $nextConsult; ?>
         <div class="next-consult<?= $nc['late'] ? ' is-late' : '' ?>">
