@@ -78,20 +78,22 @@ $enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica re
                 <?= help_tip('A confirmação D+1 vai para o Responsável da ficha. Sem Responsável, vai para o plantão da semana; sem plantão, fica sem dono e aparece para todos. Defina o Responsável na aba Resumo.') ?>
                 <?php if ($en['respOff']): ?> <span class="tag warn"><?= e($en['respOff']) ?> está desativado(a)</span><?php endif; ?>
             </p>
-            <?php if ($active && empty($en['avulso'])): ?>
+            <?php if ($active): ?>
             <form class="jr-inline" method="post" action="<?= e(url('/admin/pacientes/' . $id . '/jornada/entrada-dia')) ?>">
                 <?= csrf_field() ?>
-                <?php if ($en['escalavel']): ?>
+                <?php if ($en['escalavel'] || !empty($en['avulso'])): ?>
                     <input type="hidden" name="kind" value="form">
-                    <div class="field"><label for="en-on">Formulário recebido em</label><input class="input" type="date" id="en-on" name="on" max="<?= e(today()) ?>" value="<?= e((string) ($en['form_on'] ?? '')) ?>"></div>
+                    <div class="field"><label for="en-on"><?= !empty($en['avulso']) ? 'Formulário de treino recebido em' : 'Formulário recebido em' ?></label><input class="input" type="date" id="en-on" name="on" max="<?= e(today()) ?>" value="<?= e((string) ($en['form_on'] ?? '')) ?>"></div>
                 <?php else: ?>
                     <input type="hidden" name="kind" value="consulta">
                     <div class="field"><label for="en-on">Dia da 1ª consulta</label><input class="input" type="date" id="en-on" name="on" value="<?= e((string) ($en['first_consult_on'] ?? '')) ?>"></div>
                 <?php endif; ?>
                 <button class="btn btn-sm" type="submit">Salvar</button>
-                <?= help_tip($en['escalavel']
+                <?= help_tip(!empty($en['avulso'])
+                    ? 'Treino avulso: a equipe monta o treino em até 2 dias úteis depois do formulário de treino. Em branco, a tarefa do formulário continua aberta.'
+                    : ($en['escalavel']
                     ? 'Escalável: a equipe monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
-                    : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.') ?>
+                    : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.')) ?>
             </form>
             <?php endif; ?>
             <?php if ($en['tasks']) { $taskBlock($en['tasks'], PatientController::ficha($id, 'jornada', 'entrada'), 'Etapas concluídas'); } ?>

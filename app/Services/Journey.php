@@ -99,12 +99,12 @@ final class Journey
         'recontato_pausa'   => ['Recontato da pausa', 'O paciente pediu uma pausa. Ver se quer voltar.', 'contato'],
         'mensal_msg'        => ['Mensagem do Mensal: perguntar se quer entrar em um plano', 'O plano mensal está acabando e o paciente ainda não fechou um plano.', 'contato'],
         // Entrada (paciente novo ou que voltou)
-        'entrada_grupo'    => ['Criar o grupo VIP no WhatsApp e mandar as boas-vindas', 'Nome padrão: ACOMPANHAMENTO PREMIUM – Nome do paciente. Membros: paciente, número comercial e número de suporte. Nas boas-vindas: o que acontece até a consulta, como funciona o suporte e o horário de atendimento.', 'grupo'],
-        'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma.', 'grupo'],
+        'entrada_grupo'    => ['Criar o grupo VIP no WhatsApp e mandar as boas-vindas', 'Nome padrão: ACOMPANHAMENTO PREMIUM – Nome do paciente. Membros: paciente, número comercial e número de suporte. Nas boas-vindas: o que acontece até a consulta, como funciona o suporte e o horário de atendimento. Treino avulso: grupo só de treino (nome sugerido: ACOMPANHAMENTO TREINO – Nome do paciente), sem falar de consulta nem de dieta.', 'grupo'],
+        'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma. Treino avulso: cadastrar com o modelo próprio de treino.', 'grupo'],
         'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. O dia já vem da conversão do lead (ou de "Dia da 1ª consulta" na ficha). Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
         'entrada_plano'    => ['Plano montado', 'Quem monta é definido em Ajustes; sem nome fixo, quem da equipe estiver disponível pega (use "Passar…"). Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
-        'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (no Treino avulso, depois da abertura da Entrada; fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
-        'entrada_form'     => ['Formulário do paciente (Escalável)', 'Enviar o formulário e receber de volta. Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
+        'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (no Treino avulso, depois do formulário de treino; fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
+        'entrada_form'     => ['Formulário do paciente (Escalável e Treino avulso)', 'Enviar o formulário e receber de volta (no Treino avulso, o formulário de treino). Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
         'entrada_dieta'    => ['Dieta montada (Escalável)', 'Pronta em até 2 dias úteis depois do formulário. Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
         'entrada_aprovar'  => ['Aprovação do Gabriel', 'O Gabriel confere o que foi montado (plano ou dieta; no Treino avulso, só o treino) e aprova, ou pede ajuste. Só depois o plano é liberado. Use a aba Aprovação da Jornada.', 'aprovar'],
         'entrada_liberar'  => ['Liberar o plano no WebDiet e avisar no grupo', 'Mandar também as orientações de suplementação e os materiais. O dia da liberação calcula a confirmação D+1 (e, depois, o Modo Babá e o 1º check-in).', 'consulta'],
@@ -551,20 +551,18 @@ final class Journey
         $add('entrada_welts', $d1);
 
         $approval = 'entrada_plano';
-        if ($type === 'escalavel') {
-            $approval = 'entrada_dieta';
+        if ($type === 'escalavel' || $type === 'avulso') {
+            // Escalável: formulário -> dieta. Treino avulso: formulário de treino -> treino (sem consulta e sem dieta).
+            // Nos dois, o prazo da montagem é de 2 dias úteis depois que o formulário chegou.
+            $made = $type === 'avulso' ? 'entrada_treino' : 'entrada_dieta';
+            $approval = $made;
             if (!empty($cyc['form_on'])) {
                 $f = substr((string) $cyc['form_on'], 0, 10);
                 $done['entrada_form'] = 'Formulário recebido em ' . fmt_date($f) . '.';
-                $add('entrada_dieta', self::addBusinessDays($f, 2));
+                $add($made, self::addBusinessDays($f, 2));
             } else {
                 $add('entrada_form', self::addDays($E, $cfg['d_agenda']));
             }
-        } elseif ($type === 'avulso') {
-            // Treino avulso: sem consulta nem dieta. O treino é montado até 2 dias úteis depois da abertura da Entrada;
-            // depois vêm a aprovação do Gabriel, a liberação e a confirmação D+1 (como nos outros planos)
-            $approval = 'entrada_treino';
-            $add('entrada_treino', self::addBusinessDays($E, 2));
         } else {
             $first = null;
             foreach ($heldDates as $h) {
