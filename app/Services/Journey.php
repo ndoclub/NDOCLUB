@@ -28,23 +28,27 @@ use App\Core\DB;
  */
 final class Journey
 {
-    /** Tipos de jornada do plano. Smart é igual ao Premium (o intervalo entre consultas sai de duração ÷ consultas). */
+    /**
+     * Tipos de jornada do plano. Smart é igual ao Premium (o intervalo entre consultas sai de duração ÷ consultas).
+     * ATENÇÃO: o código (a chave) é gravado em plans.journey_type, que é VARCHAR(10): no máximo 10 letras.
+     * Acima disso o MariaDB corta o texto sem avisar e o tipo vira Premium (foi o que aconteceu com 'treino_avulso').
+     */
     public const TYPES = [
         'premium'   => 'Premium (consultas e dossiê)',
         'smart'     => 'Smart (consultas a cada 60 dias)',
         'escalavel' => 'Escalável (sem consultas)',
         'mensal'    => 'Mensal (1 consulta, sem dossiê)',
-        'treino_avulso' => 'Treino avulso (só treino: sem consultas, dieta, dossiê nem Modo Babá)',
+        'avulso'    => 'Treino avulso (só treino: sem consultas, dieta, dossiê nem Modo Babá)',
     ];
 
     /** Tipos com consultas de retorno, última consulta e dossiê (o Mensal tem só 1 consulta; Escalável e Treino avulso, nenhuma). */
     public const CONSULT_TYPES = ['premium', 'smart'];
 
     /** Tipos sem Modo Babá (Escalável até a Etapa 3 do Gabriel; Treino avulso nunca). */
-    public const NO_BABA_TYPES = ['escalavel', 'treino_avulso'];
+    public const NO_BABA_TYPES = ['escalavel', 'avulso'];
 
     /** Tipos sem "1ª consulta" na Entrada. */
-    public const NO_FIRST_CONSULT_TYPES = ['escalavel', 'treino_avulso'];
+    public const NO_FIRST_CONSULT_TYPES = ['escalavel', 'avulso'];
 
     /** O tipo passa pelo Modo Babá na Entrada? */
     public static function hasBaba(string $type): bool
@@ -61,7 +65,7 @@ final class Journey
     /** Etapas que o Gabriel confere em cada pedido de aprovação (o da Entrada muda no Treino avulso: só há treino). */
     public static function approvalSteps(string $code, string $type): array
     {
-        if ($code === 'entrada_aprovar' && $type === 'treino_avulso') {
+        if ($code === 'entrada_aprovar' && $type === 'avulso') {
             return ['entrada_treino'];
         }
         return self::APPROVALS[$code]['steps'] ?? [];
@@ -556,7 +560,7 @@ final class Journey
             } else {
                 $add('entrada_form', self::addDays($E, $cfg['d_agenda']));
             }
-        } elseif ($type === 'treino_avulso') {
+        } elseif ($type === 'avulso') {
             // Treino avulso: sem consulta nem dieta. O treino é montado até 2 dias úteis depois da abertura da Entrada;
             // depois vêm a aprovação do Gabriel, a liberação e a confirmação D+1 (como nos outros planos)
             $approval = 'entrada_treino';
@@ -614,7 +618,7 @@ final class Journey
             if (empty($cfg['apr'][$sw])) {
                 continue;
             }
-            if ($code === 'aprovar_treino' && $type === 'treino_avulso') {
+            if ($code === 'aprovar_treino' && $type === 'avulso') {
                 continue; // no Treino avulso a aprovação do treino é a própria "Aprovação do Gabriel" da Entrada
             }
             $s = $cur[$step] ?? null;
@@ -2194,7 +2198,7 @@ final class Journey
                 'first_consult_on' => $cyc['first_consult_on'] ?? null, 'form_on' => $cyc['form_on'] ?? null,
                 'tasks' => $entryTasks, 'done' => $entryDone, 'total' => $entryTotal,
                 'finished' => isset($entryByCode['entrada_acesso']) && $entryByCode['entrada_acesso']['status'] === 'done',
-                'escalavel' => $type === 'escalavel', 'avulso' => $type === 'treino_avulso', 'hasFirst' => self::hasFirstConsult($type), 'resp' => ($respRow && (int) $respRow['active'] === 1) ? $respRow['name'] : null,
+                'escalavel' => $type === 'escalavel', 'avulso' => $type === 'avulso', 'hasFirst' => self::hasFirstConsult($type), 'resp' => ($respRow && (int) $respRow['active'] === 1) ? $respRow['name'] : null,
                 'respOff' => ($respRow && (int) $respRow['active'] !== 1) ? $respRow['name'] : null,
             ],
         ];

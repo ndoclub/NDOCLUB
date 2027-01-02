@@ -562,7 +562,7 @@ final class JourneyCare
         ];
         // Modo Babá
         if (!Journey::hasBaba($x['type'])) {
-            $out['baba']['why'] = $x['type'] === 'treino_avulso' ? 'O Treino avulso não passa pelo Modo Babá.' : 'O plano Escalável não passa pelo Modo Babá.';
+            $out['baba']['why'] = $x['type'] === 'avulso' ? 'O Treino avulso não passa pelo Modo Babá.' : 'O plano Escalável não passa pelo Modo Babá.';
         } elseif (!$x['entry']) {
             $out['baba']['why'] = 'O Modo Babá é da entrada (paciente novo ou que voltou). Quem já era paciente ou renovou segue direto na rotina.';
         } elseif ($x['S'] === null) {
