@@ -90,10 +90,10 @@ $enFold = $en['open'] && $en['finished']; // Entrada concluída: o bloco fica re
                 <?php endif; ?>
                 <button class="btn btn-sm" type="submit">Salvar</button>
                 <?= help_tip(!empty($en['avulso'])
-                    ? 'Treino avulso: a equipe monta o treino em até 2 dias úteis depois do formulário de treino. Em branco, a tarefa do formulário continua aberta.'
+                    ? 'Treino avulso: o Gabriel monta e libera o treino em até 2 dias úteis depois do formulário de treino (sem aprovação). Em branco, a tarefa do formulário continua aberta.'
                     : ($en['escalavel']
-                    ? 'Escalável: a equipe monta a dieta em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
-                    : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), o plano é cobrado em 1 dia útil' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis' : '') . ', e então o Gabriel aprova.')) ?>
+                    ? 'Escalável: a equipe monta, o Gabriel aprova e a dieta é liberada em até 2 dias úteis depois do formulário. Em branco, a tarefa do formulário continua aberta.'
+                    : 'O dia já vem da conversão do lead; mudou? Altere aqui (ou use "Adiar para…" na tarefa). Quando a consulta é registrada (aba Acompanhamento, parte Consultas), a dieta é cobrada em 1 dia útil (montar, aprovar e liberar)' . ($planRow && !empty($planRow['with_training']) ? ' e o treino em 2 dias úteis (montar e liberar, sem aprovação)' : '') . '.')) ?>
             </form>
             <?php endif; ?>
             <?php if ($en['tasks']) { $taskBlock($en['tasks'], PatientController::ficha($id, 'jornada', 'entrada'), 'Etapas concluídas'); } ?>

@@ -393,8 +393,11 @@ final class JourneyCare
         $type = Journey::typeOf($u['jtype'] ?? null);
         $planStart = $plan ? self::add($R, -(int) ($u['dur'] ?? 0)) : null;
         $entry = (bool) ($cyc && !empty($cyc['entry_on']));
-        $acc = $entry ? self::doneDate($cur['entrada_acesso'] ?? null) : null;
-        $rel = $entry ? self::doneDate($cur['entrada_liberar'] ?? null) : null;
+        // Atualização 25.6: no Treino avulso só existe a sequência do treino; nos outros planos valem a liberação e o acesso da dieta
+        $cAcc = $type === 'avulso' ? 'treino_acesso' : 'entrada_acesso';
+        $cRel = $type === 'avulso' ? 'treino_liberar' : 'entrada_liberar';
+        $acc = $entry ? self::doneDate($cur[$cAcc] ?? null) : null;
+        $rel = $entry ? self::doneDate($cur[$cRel] ?? null) : null;
         $S = ($entry && Journey::hasBaba($type) && $acc !== null) ? self::babaStart($acc) : null;
         $mode = null;
         $base = null;

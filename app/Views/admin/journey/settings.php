@@ -54,12 +54,12 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
             <div class="field"><label for="who_contato">Contatos de renovação, retornos de consulta e recontato</label><input class="input" id="who_contato" name="who_contato" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_contato', $cfg['who']['contato'])) ?>"></div>
             <div class="field"><label for="who_suporte">Sair do grupo, aniversário e 4º dia sem resposta</label><input class="input" id="who_suporte" name="who_suporte" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_suporte', $cfg['who']['suporte'])) ?>"></div>
             <div class="field"><label for="who_grupo">Grupo no WhatsApp e Welts (Entrada)</label><input class="input" id="who_grupo" name="who_grupo" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_grupo', $cfg['who']['grupo'])) ?>"></div>
-            <div class="field"><label for="who_consulta">Consultas e liberar o plano (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>"></div>
-            <div class="field"><label for="who_plano">Montar o plano e a dieta (Entrada)</label><input class="input" id="who_plano" name="who_plano" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_plano', $cfg['who']['plano'])) ?>">
+            <div class="field"><label for="who_consulta">Consultas e liberar a dieta (Entrada)</label><input class="input" id="who_consulta" name="who_consulta" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_consulta', $cfg['who']['consulta'])) ?>"></div>
+            <div class="field"><label for="who_plano">Montar a dieta (Entrada)</label><input class="input" id="who_plano" name="who_plano" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_plano', $cfg['who']['plano'])) ?>">
                 <p class="hint">Quem estiver disponível pode pegar: use "Passar…" na tarefa.</p></div>
-            <div class="field"><label for="who_treino">Montar o treino (Entrada, plano com treino)</label><input class="input" id="who_treino" name="who_treino" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_treino', $cfg['who']['treino'])) ?>">
-                <p class="hint">Em branco, vale o mesmo nome das consultas. Se for o próprio aprovador, o sistema não pede aprovação (ninguém aprova o que ele mesmo fez).</p></div>
-            <div class="field"><label for="who_aprovar">Quem aprova (plano, dieta, treino, dossiê e valor)</label><input class="input" id="who_aprovar" name="who_aprovar" list="team-names" maxlength="40" value="<?= e($v('who_aprovar', $cfg['who']['aprovar'])) ?>" required>
+            <div class="field"><label for="who_treino">Montar e liberar o treino (Entrada; Treino avulso e plano com treino)</label><input class="input" id="who_treino" name="who_treino" list="team-names" maxlength="40" placeholder="A equipe toda" value="<?= e($v('who_treino', $cfg['who']['treino'])) ?>">
+                <p class="hint">Em branco, vale o mesmo nome das consultas. O treino não passa por aprovação: só o Gabriel monta.</p></div>
+            <div class="field"><label for="who_aprovar">Quem aprova (dieta, dossiê e valor da renovação)</label><input class="input" id="who_aprovar" name="who_aprovar" list="team-names" maxlength="40" value="<?= e($v('who_aprovar', $cfg['who']['aprovar'])) ?>" required>
                 <p class="hint">Fica na aba Aprovação da Jornada.</p></div>
         </div>
         <p class="hint">A <strong>confirmação D+1</strong>, o Modo Babá, o check-in e o contato da sexta não têm nome fixo: vão para o Responsável da ficha do paciente (atleta também); sem ele, para o plantão da semana (definido na própria Jornada); sem plantão, ficam sem responsável e aparecem para todos.</p>
@@ -67,11 +67,11 @@ $refShown = $cfg['ck_ref'] !== '' ? $cfg['ck_ref'] : \App\Services\JourneyCare::
 
     <div class="panel">
         <h3>Aprovações do <?= e($cfg['who']['aprovar']) ?></h3>
-        <p class="muted small u-mt-0">O plano e a dieta da Entrada <strong>sempre</strong> passam pela aprovação. Aqui você escolhe o que mais precisa de aprovação antes de ir para o paciente. A equipe conclui a etapa, o pedido aparece na aba Aprovação da Jornada e, aprovado, segue; com ajuste pedido, volta para quem fez. Ao ligar um item, o que já estava pronto antes não pede aprovação.</p>
+        <p class="muted small u-mt-0">A dieta da Entrada <strong>sempre</strong> passa pela aprovação. Aqui você escolhe o que mais precisa de aprovação antes de ir para o paciente. A equipe conclui a etapa, o pedido aparece na aba Aprovação da Jornada e, aprovado, segue; com ajuste pedido, volta para quem fez. Ao ligar um item, o que já estava pronto antes não pede aprovação.</p>
         <input type="hidden" name="apr_present" value="1">
         <div class="form-grid">
-            <div class="field"><label class="checkbox"><input type="checkbox" name="apr_treino" value="1"<?= $apr('treino') ? ' checked' : '' ?>><span>Treino montado</span></label>
-                <p class="hint">Quando alguém (que não seja o aprovador) conclui o treino do plano com treino.</p></div>
+            <div class="field"><p class="u-m-0"><strong>Treino</strong>: <span class="muted">não passa por aprovação.</span></p>
+                <p class="hint">Só o Gabriel monta o treino. A sequência é montar, liberar e avisar no grupo, e confirmar o acesso (D+1).</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="apr_dossie" value="1"<?= $apr('dossie') ? ' checked' : '' ?>><span>Dossiê pronto (Gamma)</span></label>
                 <p class="hint">Quando o dossiê é concluído, antes da última consulta.</p></div>
             <div class="field"><label class="checkbox"><input type="checkbox" name="apr_reajuste" value="1"<?= $apr('reajuste') ? ' checked' : '' ?>><span>Valor da renovação</span></label>

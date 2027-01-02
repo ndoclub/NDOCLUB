@@ -31,9 +31,9 @@ $lvlTag = [1 => 'warn', 2 => 'orange', 3 => 'bad'];
 // Atualização 19: a explicação de cada aba fica atrás do "?" ao lado do título (em vez de um parágrafo em cada aba).
 $helpByTab = [
     'tarefas' => 'O que cada pessoa da equipe precisa fazer, no prazo. O sistema só lembra; as mensagens você manda pelo WhatsApp. O que venceu antes de <strong>' . e(fmt_date($cfg['start'])) . '</strong> (início da Jornada) aparece na ficha como "anterior ao sistema" e não conta como atraso. Dá para mudar em Ajustes.',
-    'novos' => '<strong>Entrada:</strong> pacientes novos (ou que voltaram), do pagamento até a liberação do plano e a confirmação de acesso; o mais antigo primeiro. <strong>Modo Babá:</strong> as 4 semanas de contato, 8 contatos na terça e na sexta, depois da confirmação do acesso. Quem renova e quem é do Escalável não entra no Modo Babá. A aba Tarefas mostra cada contato só 7 dias antes ("Em breve" aqui).',
+    'novos' => '<strong>Entrada:</strong> pacientes novos (ou que voltaram), do pagamento até a liberação e a confirmação de acesso da dieta e, quando tem, do treino; o mais antigo primeiro. <strong>Modo Babá:</strong> as 4 semanas de contato, 8 contatos na terça e na sexta, depois da confirmação do acesso. Quem renova e quem é do Escalável não entra no Modo Babá. A aba Tarefas mostra cada contato só 7 dias antes ("Em breve" aqui).',
     'semresposta' => 'Pacientes cujo último contato ficou sem resposta. A conta começa no primeiro "Sem resposta" e termina quando alguém registra que o paciente respondeu: <strong>4 dias</strong> (' . e($cfg['who']['suporte']) . '), <strong>7 dias</strong> (' . e($cfg['who']['laranja']) . ', às quintas-feiras) e <strong>14 dias</strong> (' . e($cfg['who']['vermelho']) . ').',
-    'aprovacao' => 'O que a equipe preparou e está esperando o ' . e($cfg['who']['aprovar']) . ': plano e dieta (sempre), treino, dossiê e valor da renovação (liga e desliga em Ajustes).',
+    'aprovacao' => 'O que a equipe preparou e está esperando o ' . e($cfg['who']['aprovar']) . ': a dieta (sempre), o dossiê e o valor da renovação (o dossiê e o valor ligam e desligam em Ajustes). O treino não passa por aprovação.',
 ];
 ?>
 <div class="page-head ppage-head">
@@ -219,7 +219,7 @@ $helpByTab = [
 
 <?php elseif ($aba === 'aprovacao'): ?>
     <?php if (!$approvals): ?>
-        <div class="panel"><p class="muted u-m-0">Nada esperando aprovação agora. O pedido aparece aqui quando alguém conclui "Plano montado", "Dieta montada", "Treino montado" ou "Dossiê pronto", ou envia um valor de renovação.</p></div>
+        <div class="panel"><p class="muted u-m-0">Nada esperando aprovação agora. O pedido aparece aqui quando alguém conclui "Montar a dieta" ou "Dossiê pronto", ou envia um valor de renovação.</p></div>
     <?php else: ?>
         <div class="jr-list">
         <?php foreach ($approvals as $r): $pid = (int) $r['user_id']; $tid = (int) $r['id']; $dd = days_until(substr((string) $r['due_on'], 0, 10)); ?>

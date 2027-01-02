@@ -1118,6 +1118,41 @@ a tela **volta para essa lista**, já com o aviso verde ("Contato registrado. Pr
 - O resto do sistema continua dizendo "quadro Perdidos" nos textos e avisos (o nome ainda começa com "Perdidos", então ninguém se perde).
 - **Não mudou:** os prazos (15, 30, 45, 60 e 75 dias), a entrada do lead perdido na Base, o número vermelho no menu e o alerta do Painel. A aba **Follow-up** continua só com leads **em aberto** (decisão da Josiane em 02/01: não misturar os perdidos ali, para não confundir).
 
+### Atualização 25.6 (Jornada: dieta e treino em sequências separadas, com os títulos do Gabriel)
+**Esta atualização NÃO tem SQL.** Atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5**.
+
+**O pedido do Gabriel (02/01, 11h26):** os títulos das tarefas da Entrada têm de dizer se é **dieta** ou **treino**, cada um com a sua sequência.
+
+| | Treino (só o Gabriel monta, **sem aprovação**) | Dieta (a equipe monta, o Gabriel aprova) |
+|---|---|---|
+| 1 | **Montar o treino** | **Montar a dieta** |
+| 2 | **Liberar o treino e avisar no grupo** (tarefa nova) | **Aprovar a dieta** |
+| 3 | **Confirmar o acesso ao treino (D+1)** (tarefa nova) | **Liberar a dieta e avisar no grupo** |
+| 4 | | **Confirmar o acesso à dieta (D+1)** |
+
+**Quem tem o quê:**
+- **Premium, Smart e Mensal sem treino:** só a sequência da **dieta**.
+- **Premium com treino:** as **duas sequências, separadas** (antes faltava liberar o treino). Uma não espera a outra. O Modo Babá segue a dieta e começa depois de confirmar o acesso à dieta, sem esperar o treino.
+- **Treino avulso:** só a sequência do **treino** (grupo, Welts, formulário de treino, montar, liberar, confirmar o acesso). Nenhum título fala de dieta, plano, WebDiet ou suplementação. **Não tem aprovação** (na 25.3 eu tinha colocado uma "Aprovação do Gabriel" do treino, vinda da tabela do PDF; a mensagem nova dele manda tirar).
+- **Escalável:** igual a antes (formulário → dieta), agora com os títulos novos. *Assumi:* montar, aprovar e liberar a dieta no mesmo prazo de 2 dias úteis depois do formulário (o Gabriel só falou de "depois da consulta").
+
+**Prazos (agora um prazo só para cada sequência):**
+- **Dieta:** montar, aprovar e liberar em até **1 dia útil depois da 1ª consulta**.
+- **Treino:** montar e liberar em até **2 dias úteis depois da 1ª consulta** (no Treino avulso, depois do formulário de treino).
+- Fim de semana não conta. A confirmação **D+1** vale 1 dia depois de liberar.
+- **Passou do prazo sem liberar:** a etapa que está aberta fica **atrasada** e a aba **Entrada** (Jornada) mostra **onde parou** ("Liberar a dieta e avisar no grupo", por exemplo), com o número de atrasadas.
+
+**A Entrada só termina** quando a confirmação de acesso da dieta **e** (se tem) a do treino estão feitas. Enquanto falta uma das duas, o paciente continua em "Entrada em andamento".
+
+**O que mudou em Jornada › Ajustes:** saiu o botão *"Treino montado"* das aprovações (o treino não passa por aprovação). Os textos de *quem faz* foram renomeados (*Montar a dieta*, *Montar e liberar o treino*). O campo *Quem aprova* vale para dieta, dossiê e valor da renovação.
+
+**Quem já estava na Entrada:**
+- Pedido antigo *"Aprovação do Gabriel: treino"* que estava aberto **deixa de valer** sozinho.
+- Quem já tinha o treino montado ganha a tarefa **Liberar o treino e avisar no grupo**.
+- Quem já tinha confirmado o acesso da dieta mas tem treino por liberar volta para "Entrada em andamento" até confirmar o treino.
+
+**Teste automático novo:** `e256` (95 verificações, 0 falhas), mais a repetição das suítes anteriores no modo rigoroso (o `e25` foi ajustado ao fluxo sem aprovação do treino).
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1786,6 +1821,17 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Menu:** em **CRM**, o segundo item agora se chama **Perdidos: retomar** (uma linha só, inclusive quando tem o número vermelho).
 - [ ] **Tela:** o título do quadro é **Perdidos: retomar contato**; os prazos e as colunas continuam iguais.
 - [ ] **Follow-up:** continua só com leads em aberto (nenhum perdido aparece ali).
+
+### E25.6. Jornada: dieta e treino em sequências separadas
+> Antes: `git pull` (ou ZIP) e Ctrl + F5. Sem SQL. Use pacientes **novos** para testar.
+- [ ] **Premium com treino:** cadastre um paciente e registre a 1ª consulta na ficha. Na Entrada nascem **Montar a dieta** (prazo: 1 dia útil) e **Montar o treino** (prazo: 2 dias úteis). Nenhum título antigo ("Plano montado", "Treino montado", "Liberar o plano") aparece.
+- [ ] **Treino:** conclua *Montar o treino*: abre **Liberar o treino e avisar no grupo** (não abre aprovação). Conclua: abre **Confirmar o acesso ao treino (D+1)**.
+- [ ] **Dieta:** conclua *Montar a dieta*: abre **Aprovar a dieta** (aba Aprovação da Jornada pede para aprovar a **dieta**). Aprove: abre **Liberar a dieta e avisar no grupo**. Conclua: abre **Confirmar o acesso à dieta (D+1)**.
+- [ ] **Uma sequência não espera a outra:** faça a dieta inteira e deixe o treino; o paciente continua em **Entrada em andamento** até o acesso ao treino ser confirmado.
+- [ ] **Atraso:** deixe uma etapa passar do prazo; na aba **Entrada** da Jornada o paciente aparece com atrasadas e com o nome da etapa onde parou.
+- [ ] **Treino avulso:** plano do tipo Treino avulso; informe o dia do formulário de treino. Nascem só **Montar o treino**, **Liberar o treino e avisar no grupo** e **Confirmar o acesso ao treino (D+1)**. **Nenhuma** aprovação, consulta, dieta, dossiê ou Modo Babá. Depois de liberar, entram o check-in e o contato da sexta.
+- [ ] **Sem treino:** Premium sem treino tem só a sequência da dieta (nada de tarefa de treino).
+- [ ] **Ajustes:** em *Jornada › Ajustes* não há mais o botão de aprovação do treino.
 
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.

@@ -362,7 +362,7 @@ final class JourneyController
         }
         $who = [];
         foreach (['dossie' => 'Dossiê', 'ultima' => 'Última consulta', 'contato' => 'Contatos e agendamento', 'suporte' => 'Suporte',
-                  'grupo' => 'Grupo e Welts', 'aprovar' => 'Quem aprova', 'consulta' => 'Consultas e liberação do plano', 'plano' => 'Plano e dieta', 'treino' => 'Montar o treino'] as $k => $label) {
+                  'grupo' => 'Grupo e Welts', 'aprovar' => 'Quem aprova', 'consulta' => 'Consultas e liberação da dieta', 'plano' => 'Montar a dieta', 'treino' => 'Montar e liberar o treino'] as $k => $label) {
             if (!array_key_exists('who_' . $k, $_POST) && isset($cur['who'][$k])) {
                 $who[$k] = $cur['who'][$k];
                 continue;
@@ -398,7 +398,7 @@ final class JourneyController
         // aprovações do Gabriel (12.2): interruptores; ao ligar um, o que já estava pronto não pede aprovação (vale daqui para frente)
         if (array_key_exists('apr_present', $_POST)) {
             $turnedOn = false;
-            foreach (['treino', 'dossie', 'reajuste'] as $sw) {
+            foreach (['dossie', 'reajuste'] as $sw) {
                 $on = isset($_POST['apr_' . $sw]);
                 if ($on && empty($cur['apr'][$sw])) {
                     $turnedOn = true;

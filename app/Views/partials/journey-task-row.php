@@ -24,7 +24,7 @@ $team = $team ?? [];
 $bulk = !empty($bulk);
 $manual = (int) ($t['assignee_manual'] ?? 0) === 1;
 $careKind = JourneyCare::kind((string) $t['code']); // bb, ck, cm, ct, ni, es (Atualização 13) ou null
-$wa = (!empty($t['phone']) && (in_array($t['code'], ['contato_renovacao', 'mensal_msg', 'recontato_pausa', 'entrada_acesso', 'entrada_consulta'], true) || Journey::isRetorno((string) $t['code']) || $careKind !== null)) ? wa_phone_url((string) $t['phone'], $careKind === 'ni' && !empty($t['patient']) ? Birthdays::message((string) $t['patient']) : '') : null;
+$wa = (!empty($t['phone']) && (in_array($t['code'], ['contato_renovacao', 'mensal_msg', 'recontato_pausa', 'entrada_acesso', 'treino_acesso', 'entrada_consulta'], true) || Journey::isRetorno((string) $t['code']) || $careKind !== null)) ? wa_phone_url((string) $t['phone'], $careKind === 'ni' && !empty($t['patient']) ? Birthdays::message((string) $t['patient']) : '') : null;
 $isReply = JourneyCare::isReplyCode((string) $t['code']);
 $canPostpone = $st === 'pending' && $t['code'] !== 'atualizar_plano';
 $dueKept = $st === 'pending' && (int) ($t['due_manual'] ?? 0) === 1;

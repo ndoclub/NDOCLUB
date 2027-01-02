@@ -109,7 +109,7 @@ final class AthleteWeeks
             if (!$cyc || empty($cyc['entry_on'])) {
                 return false;
             }
-            return (int) DB::val("SELECT COUNT(*) FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code = 'entrada_liberar' AND status = 'done'", [$userId, $cycle]) === 0;
+            return (int) DB::val("SELECT COUNT(*) FROM journey_tasks WHERE user_id = ? AND cycle = ? AND code IN ('entrada_liberar', 'treino_liberar') AND status = 'done'", [$userId, $cycle]) === 0;
         } catch (\Throwable $e) {
             return false; // Jornada não instalada: sem Entrada
         }

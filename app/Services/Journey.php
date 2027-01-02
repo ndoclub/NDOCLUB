@@ -62,12 +62,26 @@ final class Journey
         return !in_array($type, self::NO_FIRST_CONSULT_TYPES, true);
     }
 
-    /** Etapas que o Gabriel confere em cada pedido de aprovação (o da Entrada muda no Treino avulso: só há treino). */
+    /**
+     * A Entrada terminou? Dieta: acesso à dieta confirmado. Treino (Treino avulso ou plano com treino): acesso ao treino confirmado também.
+     * $byCode = tarefas da Entrada do ciclo por código. Quem tem a tarefa de montar o treino aberta ou feita precisa fechar a sequência do treino.
+     */
+    public static function entryFinished(array $byCode, string $type): bool
+    {
+        $ok = fn(string $c): bool => isset($byCode[$c]) && $byCode[$c]['status'] === 'done';
+        if ($type === 'avulso') {
+            return $ok('treino_acesso');
+        }
+        if (!$ok('entrada_acesso')) {
+            return false;
+        }
+        $tr = $byCode['entrada_treino'] ?? null;
+        return !($tr && in_array($tr['status'], ['done', 'pending'], true)) || $ok('treino_acesso');
+    }
+
+    /** Etapas que o Gabriel confere em cada pedido de aprovação (desde a 25.6 o da Entrada é só da dieta: o treino não passa por aprovação). */
     public static function approvalSteps(string $code, string $type): array
     {
-        if ($code === 'entrada_aprovar' && $type === 'avulso') {
-            return ['entrada_treino'];
-        }
         return self::APPROVALS[$code]['steps'] ?? [];
     }
 
@@ -102,28 +116,30 @@ final class Journey
         'entrada_grupo'    => ['Criar o grupo VIP no WhatsApp e mandar as boas-vindas', 'Nome padrão: ACOMPANHAMENTO PREMIUM – Nome do paciente. Membros: paciente, número comercial e número de suporte. Nas boas-vindas: o que acontece até a consulta, como funciona o suporte e o horário de atendimento. Treino avulso: grupo só de treino (nome sugerido: ACOMPANHAMENTO TREINO – Nome do paciente), sem falar de consulta nem de dieta.', 'grupo'],
         'entrada_welts'    => ['Cadastrar no Welts (check-in)', 'Enquanto o check-in não migra para a plataforma. Treino avulso: cadastrar com o modelo próprio de treino.', 'grupo'],
         'entrada_consulta' => ['1ª consulta', 'Avaliação, estratégia e suplementação; o paciente sai com a próxima consulta marcada. O dia já vem da conversão do lead (ou de "Dia da 1ª consulta" na ficha). Fecha sozinha quando a consulta é registrada na ficha (aba Acompanhamento, parte Consultas).', 'consulta'],
-        'entrada_plano'    => ['Plano montado', 'Quem monta é definido em Ajustes; sem nome fixo, quem da equipe estiver disponível pega (use "Passar…"). Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada). Prazo: 1 dia útil depois da consulta.', 'plano'],
-        'entrada_treino'   => ['Treino montado (plano com treino)', 'Pronto em até 2 dias úteis depois da consulta (no Treino avulso, depois do formulário de treino; fim de semana não conta). Quem monta é definido em Ajustes; se não for o Gabriel, ele aprova depois (aba Aprovação da Jornada).', 'treino'],
+        'entrada_plano'    => ['Montar a dieta', 'Quem monta é definido em Ajustes; sem nome fixo, quem da equipe estiver disponível pega (use "Passar…"). Prazo: montar, aprovar e liberar em até 1 dia útil depois da 1ª consulta (fim de semana não conta). Depois de concluir, o Gabriel recebe o pedido de aprovação (aba Aprovação da Jornada).', 'plano'],
+        'entrada_treino'   => ['Montar o treino', 'Só o Gabriel monta, e o treino não passa por aprovação. Prazo: montar e liberar em até 2 dias úteis depois da 1ª consulta (no Treino avulso, depois do formulário de treino; fim de semana não conta).', 'treino'],
         'entrada_form'     => ['Formulário do paciente (Escalável e Treino avulso)', 'Enviar o formulário e receber de volta (no Treino avulso, o formulário de treino). Informe o dia em que chegou: a tarefa fecha sozinha.', 'plano'],
-        'entrada_dieta'    => ['Dieta montada (Escalável)', 'Pronta em até 2 dias úteis depois do formulário. Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
-        'entrada_aprovar'  => ['Aprovação do Gabriel', 'O Gabriel confere o que foi montado (plano ou dieta; no Treino avulso, só o treino) e aprova, ou pede ajuste. Só depois o plano é liberado. Use a aba Aprovação da Jornada.', 'aprovar'],
-        'entrada_liberar'  => ['Liberar o plano no WebDiet e avisar no grupo', 'Mandar também as orientações de suplementação e os materiais. O dia da liberação calcula a confirmação D+1 (e, depois, o Modo Babá e o 1º check-in).', 'consulta'],
-        'aprovar_treino'   => ['Aprovação do Gabriel: treino', 'O Gabriel confere o treino montado e aprova, ou pede ajuste. Só depois o treino é liberado ao paciente. Use a aba Aprovação da Jornada.', 'aprovar'],
+        'entrada_dieta'    => ['Montar a dieta', 'Escalável: montar, aprovar e liberar em até 2 dias úteis depois do formulário (fim de semana não conta). Depois de concluir, o Gabriel aprova (aba Aprovação da Jornada).', 'plano'],
+        'entrada_aprovar'  => ['Aprovar a dieta', 'O Gabriel confere a dieta montada e aprova, ou pede ajuste. Só depois a dieta é liberada. O prazo é o mesmo da dieta (1 dia útil depois da consulta). Use a aba Aprovação da Jornada.', 'aprovar'],
+        'entrada_liberar'  => ['Liberar a dieta e avisar no grupo', 'Liberar no WebDiet e mandar também as orientações de suplementação e os materiais. O dia da liberação calcula a confirmação D+1 (e, depois, o Modo Babá e o 1º check-in).', 'consulta'],
+        'aprovar_treino'   => ['Aprovação do Gabriel: treino', 'Pedido antigo: desde a Atualização 25.6 o treino não passa mais por aprovação (só o Gabriel monta).', 'aprovar'],
         'aprovar_dossie'   => ['Aprovação do Gabriel: dossiê', 'O Gabriel confere o dossiê (Gamma) antes da última consulta e aprova, ou pede ajuste. Use a aba Aprovação da Jornada.', 'aprovar'],
         'aprovar_reajuste' => ['Aprovação do Gabriel: valor da renovação', 'O Gabriel confere o valor proposto para a renovação e aprova, ou pede ajuste. Só depois o valor é oferecido ao paciente. Use a aba Aprovação da Jornada.', 'aprovar'],
         'valor_ajustar'    => ['Ajustar o valor da renovação (pedido do Gabriel)', 'O Gabriel pediu ajuste no valor proposto. Abra "Valor na renovação" na ficha (aba Jornada) e envie um valor novo para aprovação.', 'contato'],
-        'entrada_acesso'   => ['Confirmar o acesso (D+1)', 'Perguntar se conseguiu acessar, abrir e ver o plano e se ficou alguma dúvida. Sem resposta em 24h, novo contato. Não conseguiu acessar: resolver no mesmo dia.', 'cuidador'],
+        'entrada_acesso'   => ['Confirmar o acesso à dieta (D+1)', 'Perguntar se conseguiu acessar, abrir e ver a dieta e se ficou alguma dúvida. Sem resposta em 24h, novo contato. Não conseguiu acessar: resolver no mesmo dia.', 'cuidador'],
+        'treino_liberar'   => ['Liberar o treino e avisar no grupo', 'Liberar o treino para o paciente e avisar no grupo. O dia da liberação calcula a confirmação D+1 do treino. O prazo é o mesmo do treino montado (2 dias úteis).', 'treino'],
+        'treino_acesso'    => ['Confirmar o acesso ao treino (D+1)', 'Perguntar se conseguiu acessar e abrir o treino e se ficou alguma dúvida. Sem resposta em 24h, novo contato. Não conseguiu acessar: resolver no mesmo dia.', 'cuidador'],
     ];
 
     /** As tarefas da Entrada, na ordem em que aparecem no checklist. */
-    public const ENTRY_CODES = ['entrada_grupo', 'entrada_welts', 'entrada_consulta', 'entrada_plano', 'entrada_treino', 'aprovar_treino', 'entrada_form', 'entrada_dieta', 'entrada_aprovar', 'entrada_liberar', 'entrada_acesso'];
+    public const ENTRY_CODES = ['entrada_grupo', 'entrada_welts', 'entrada_consulta', 'entrada_form', 'entrada_plano', 'entrada_dieta', 'entrada_aprovar', 'entrada_liberar', 'entrada_acesso', 'entrada_treino', 'treino_liberar', 'treino_acesso', 'aprovar_treino'];
 
     /**
      * Aprovações do Gabriel (Atualização 12.2): código da tarefa de aprovação => etapas que ele confere, interruptor dos Ajustes
      * (null = sempre vale) e nome curto do que é aprovado. O pedido nasce quando a etapa é concluída por alguém que não é o próprio aprovador.
      */
     public const APPROVALS = [
-        'entrada_aprovar'  => ['steps' => ['entrada_plano', 'entrada_dieta'], 'switch' => null,        'what' => 'plano'],
+        'entrada_aprovar'  => ['steps' => ['entrada_plano', 'entrada_dieta'], 'switch' => null,        'what' => 'dieta'],
         'aprovar_treino'   => ['steps' => ['entrada_treino'],               'switch' => 'treino',    'what' => 'treino'],
         'aprovar_dossie'   => ['steps' => ['dossie'],                       'switch' => 'dossie',    'what' => 'dossiê'],
         'aprovar_reajuste' => ['steps' => [],                               'switch' => 'reajuste',  'what' => 'valor da renovação'],
@@ -550,20 +566,31 @@ final class Journey
         $add('entrada_grupo', $d1);
         $add('entrada_welts', $d1);
 
-        $approval = 'entrada_plano';
+        // Atualização 25.6: DIETA e TREINO são sequências separadas, cada uma com um prazo só para todas as suas etapas.
+        //  Dieta: montar -> o Gabriel aprova -> liberar e avisar no grupo -> confirmar o acesso (D+1). Prazo: 1 dia útil depois da 1ª consulta.
+        //  Treino (só o Gabriel monta, sem aprovação): montar -> liberar e avisar no grupo -> confirmar o acesso (D+1). Prazo: 2 dias úteis
+        //  depois da 1ª consulta (no Treino avulso, depois do formulário de treino). Escalável: dieta em 2 dias úteis depois do formulário.
+        //  Passou do prazo sem liberar: a etapa que está aberta fica atrasada e mostra onde parou.
+        $dietDl = null;
+        $trainDl = null;
+        $dietCode = $type === 'escalavel' ? 'entrada_dieta' : 'entrada_plano';
+        $hasTrain = $type === 'avulso';
         if ($type === 'escalavel' || $type === 'avulso') {
-            // Escalável: formulário -> dieta. Treino avulso: formulário de treino -> treino (sem consulta e sem dieta).
-            // Nos dois, o prazo da montagem é de 2 dias úteis depois que o formulário chegou.
-            $made = $type === 'avulso' ? 'entrada_treino' : 'entrada_dieta';
-            $approval = $made;
+            // Escalável: formulário -> dieta. Treino avulso: formulário de treino -> treino (sem consulta, dieta, aprovação nem dossiê).
+            // Nos dois, o prazo é de 2 dias úteis depois que o formulário chegou.
             if (!empty($cyc['form_on'])) {
                 $f = substr((string) $cyc['form_on'], 0, 10);
                 $done['entrada_form'] = 'Formulário recebido em ' . fmt_date($f) . '.';
-                $add($made, self::addBusinessDays($f, 2));
+                if ($type === 'avulso') {
+                    $trainDl = self::addBusinessDays($f, 2);
+                } else {
+                    $dietDl = self::addBusinessDays($f, 2);
+                }
             } else {
                 $add('entrada_form', self::addDays($E, $cfg['d_agenda']));
             }
         } else {
+            $hasTrain = !empty($u['with_training']);
             $first = null;
             foreach ($heldDates as $h) {
                 if (substr((string) $h, 0, 10) >= $E) {
@@ -573,9 +600,9 @@ final class Journey
             }
             if ($first !== null) {
                 $done['entrada_consulta'] = 'Consulta registrada em ' . fmt_date($first) . '.';
-                $add('entrada_plano', self::addBusinessDays($first, 1));
-                if (!empty($u['with_training'])) {
-                    $add('entrada_treino', self::addBusinessDays($first, 2));
+                $dietDl = self::addBusinessDays($first, 1);
+                if ($hasTrain) {
+                    $trainDl = self::addBusinessDays($first, 2);
                 }
             } else {
                 // o dia da 1ª consulta já vem da conversão do lead (ou da ficha); sem ele, o prazo é uma sugestão
@@ -583,15 +610,32 @@ final class Journey
                 $add('entrada_consulta', $sched ?? self::addDays($E, $cfg['d_agenda']));
             }
         }
-        // Plano (ou dieta) montado -> o Gabriel aprova -> libera -> confirmação D+1
-        if (isset($doneOn[$approval])) {
-            $add('entrada_aprovar', self::addBusinessDays($doneOn[$approval], 0));
+        if ($type !== 'avulso') {
+            if ($dietDl !== null) {
+                $add($dietCode, $dietDl);
+            }
+            if (isset($doneOn[$dietCode])) {
+                $dl = $dietDl ?? self::addBusinessDays($doneOn[$dietCode], 0);
+                $add('entrada_aprovar', $dl);
+                if (isset($doneOn['entrada_aprovar'])) {
+                    $add('entrada_liberar', $dl);
+                    if (isset($doneOn['entrada_liberar'])) {
+                        $add('entrada_acesso', self::addDays($doneOn['entrada_liberar'], 1));
+                    }
+                }
+            }
         }
-        if (isset($doneOn['entrada_aprovar'])) {
-            $add('entrada_liberar', self::addBusinessDays($doneOn['entrada_aprovar'], 0));
-        }
-        if (isset($doneOn['entrada_liberar'])) {
-            $add('entrada_acesso', self::addDays($doneOn['entrada_liberar'], 1));
+        if ($hasTrain) {
+            if ($trainDl !== null) {
+                $add('entrada_treino', $trainDl);
+            }
+            if (isset($doneOn['entrada_treino'])) {
+                $dl = $trainDl ?? self::addBusinessDays($doneOn['entrada_treino'], 0);
+                $add('treino_liberar', $dl);
+                if (isset($doneOn['treino_liberar'])) {
+                    $add('treino_acesso', self::addDays($doneOn['treino_liberar'], 1));
+                }
+            }
         }
         return ['want' => $want, 'done' => $done];
     }
@@ -604,7 +648,7 @@ final class Journey
 
     /**
      * Pedidos de aprovação que deveriam estar abertos agora (Atualização 12.2): código => [prazo, só nasce perto do prazo?, sem "anterior"].
-     *  - treino e dossiê: a etapa foi concluída por alguém que não é o próprio aprovador (o Gabriel não aprova o que ele mesmo fez);
+     *  - dossiê: a etapa foi concluída por alguém que não é o próprio aprovador (o Gabriel não aprova o que ele mesmo fez). O treino não passa mais por aprovação (25.6);
      *  - valor da renovação: há uma proposta esperando ("waiting"); se o Gabriel pediu ajuste, a equipe recebe a tarefa de ajustar.
      * $cur = tarefas do ciclo atual, por código. Interruptores em Jornada > Ajustes.
      */
@@ -616,8 +660,8 @@ final class Journey
             if (empty($cfg['apr'][$sw])) {
                 continue;
             }
-            if ($code === 'aprovar_treino' && $type === 'avulso') {
-                continue; // no Treino avulso a aprovação do treino é a própria "Aprovação do Gabriel" da Entrada
+            if ($code === 'aprovar_treino') {
+                continue; // Atualização 25.6: o treino não passa por aprovação (só o Gabriel monta); pedidos antigos deixam de valer
             }
             $s = $cur[$step] ?? null;
             if (!$s || $s['status'] !== 'done' || empty($s['done_at'])) {
@@ -904,9 +948,11 @@ final class Journey
         self::log((int) $t['user_id'], (int) $t['cycle'], $t['code'], 'tarefa', 'Concluída: ' . (self::meta((string) $t['code'])[0]) . ($note !== '' ? ' (' . $note . ')' : ''), $by);
         $extra = '';
         if ($t['code'] === 'entrada_liberar') {
-            $extra = ' A confirmação D+1 foi marcada para ' . fmt_date(self::addDays(today(), 1)) . '.';
+            $extra = ' A confirmação D+1 da dieta foi marcada para ' . fmt_date(self::addDays(today(), 1)) . '.';
+        } elseif ($t['code'] === 'treino_liberar') {
+            $extra = ' A confirmação D+1 do treino foi marcada para ' . fmt_date(self::addDays(today(), 1)) . '.';
         } elseif ($t['code'] === 'entrada_aprovar') {
-            $extra = ' Aprovado: a tarefa de liberar o plano já foi criada.';
+            $extra = ' Aprovado: a tarefa de liberar a dieta já foi criada.';
         } elseif ($t['code'] === 'aprovar_reajuste') {
             $ap = self::approvedValue((int) $t['user_id']);
             if ($ap) {
@@ -915,16 +961,25 @@ final class Journey
             }
         } elseif (self::isApproval((string) $t['code'])) {
             $extra = ' Aprovado.';
-        } elseif ($t['code'] === 'entrada_acesso') {
+        } elseif ($t['code'] === 'entrada_acesso' || $t['code'] === 'treino_acesso') {
             $babaTxt = '';
             $cfg = self::cfg();
             $pu = self::patientRow((int) $t['user_id']);
-            if (!empty($cfg['care']['baba']) && $pu && self::hasBaba(self::typeOf($pu['jtype'] ?? null))) {
+            $ptype = self::typeOf($pu['jtype'] ?? null);
+            if ($t['code'] === 'entrada_acesso' && !empty($cfg['care']['baba']) && $pu && self::hasBaba($ptype)) {
                 $s0 = JourneyCare::babaStart(today());
                 $babaTxt = ' O Modo Babá começa em ' . fmt_date($s0) . ' (' . (JourneyCare::dow($s0) === 2 ? 'terça' : 'sexta') . '-feira): contatos na terça e na sexta, por 4 semanas.';
             }
-            self::log((int) $t['user_id'], (int) $t['cycle'], null, 'entrada', 'Entrada concluída: acesso confirmado.' . $babaTxt, $by);
-            $extra = ' A Entrada deste paciente está completa.' . $babaTxt;
+            $byCode = [];
+            foreach (DB::all('SELECT code, status FROM journey_tasks WHERE user_id = ? AND cycle = ?', [(int) $t['user_id'], (int) $t['cycle']]) as $er) {
+                $byCode[$er['code']] = $er;
+            }
+            if (self::entryFinished($byCode, $ptype)) {
+                self::log((int) $t['user_id'], (int) $t['cycle'], null, 'entrada', 'Entrada concluída: acesso confirmado.' . $babaTxt, $by);
+                $extra = ' A Entrada deste paciente está completa.' . $babaTxt;
+            } else {
+                $extra = ' ' . ($t['code'] === 'entrada_acesso' ? 'A dieta está liberada e confirmada; ainda falta a sequência do treino.' : 'O treino está liberado e confirmado; ainda falta a sequência da dieta.') . $babaTxt;
+            }
         } elseif ($reply === 'yes') {
             $extra = ' Registrado: o paciente respondeu.';
         } elseif ($reply === 'no') {
@@ -1498,7 +1553,7 @@ final class Journey
                 );
                 if ($code === 'entrada_aprovar') {
                     $sc = $step['code'] ?? '';
-                    $r['what'] = $sc === 'entrada_dieta' ? 'dieta' : ($sc === 'entrada_treino' ? 'treino' : 'plano');
+                    $r['what'] = 'dieta'; // desde a 25.6 o pedido da Entrada é sempre da dieta (o treino não passa por aprovação)
                 }
                 $r['built_on'] = $step['done_at'] ?? null;
                 $r['built_by'] = $step['assignee'] ?? null;
@@ -1969,8 +2024,8 @@ final class Journey
                     $mine[$t['code']] = $t;
                 }
             }
-            if (isset($mine['entrada_acesso']) && $mine['entrada_acesso']['status'] === 'done') {
-                continue; // Entrada completa
+            if (self::entryFinished($mine, self::typeOf($u['jtype'] ?? null))) {
+                continue; // Entrada completa (dieta e, se tem, treino)
             }
             $done = 0;
             $total = 0;
@@ -2195,7 +2250,7 @@ final class Journey
                 'open' => !empty($cyc['entry_on']), 'on' => $cyc['entry_on'] ?? null, 'kind' => $cyc['entry_kind'] ?? null,
                 'first_consult_on' => $cyc['first_consult_on'] ?? null, 'form_on' => $cyc['form_on'] ?? null,
                 'tasks' => $entryTasks, 'done' => $entryDone, 'total' => $entryTotal,
-                'finished' => isset($entryByCode['entrada_acesso']) && $entryByCode['entrada_acesso']['status'] === 'done',
+                'finished' => self::entryFinished($entryByCode, $type),
                 'escalavel' => $type === 'escalavel', 'avulso' => $type === 'avulso', 'hasFirst' => self::hasFirstConsult($type), 'resp' => ($respRow && (int) $respRow['active'] === 1) ? $respRow['name'] : null,
                 'respOff' => ($respRow && (int) $respRow['active'] !== 1) ? $respRow['name'] : null,
             ],
