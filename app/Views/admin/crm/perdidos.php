@@ -18,7 +18,7 @@ $last = count($columns) - 1;
 <div class="page-head ppage-head">
     <div>
         <?php ob_start(); ?>Quem Perdeu continua sendo lembrado: contato aos <?= e(implode(', ', array_slice($days, 0, -1))) ?><?= count($days) > 1 ? ' e ' : '' ?><?= (int) end($days) ?> dias. Registre o contato (consegui falar ou não) e o cartão passa para a coluna seguinte. Depois do último, os contatos terminam. Quem Perdeu já está na Base para conversão (lista para campanhas), mesmo antes de terminar os contatos.<?php $intro = ob_get_clean(); ?>
-        <h2>Perdidos <?= m_help_html($intro) ?></h2>
+        <h2>Perdidos: retomar contato <?= m_help_html($intro) ?></h2>
         <p class="muted small u-m-4-0-0 m-hide"><?= $intro ?></p>
     </div>
     <a class="btn btn-ghost btn-sm" href="<?= e(url('/admin/crm/configurar')) ?>"><?= icon('gear', 18) ?> Prazos: <?= e(implode(', ', $days)) ?> dias</a>

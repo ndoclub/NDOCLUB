@@ -47,7 +47,7 @@ final class LeadRecoveryController
         $f['f'] = in_array($f['f'], ['late', 'today'], true) ? $f['f'] : '';
         $b = Leads::lostBoard($f);
         View::render('admin/crm/perdidos', [
-            'title' => 'Perdidos',
+            'title' => 'Perdidos: retomar contato',
             'wide' => true,
             'columns' => $b['columns'], 'total' => $b['total'], 'done' => $b['done'], 'f' => $f,
             'counts' => Leads::lostCounts(),

@@ -1107,6 +1107,17 @@ a tela **volta para essa lista**, já com o aviso verde ("Contato registrado. Pr
 
 **Teste automático novo:** `e254` (22 verificações, 0 falhas), mais a repetição das suítes anteriores no modo rigoroso.
 
+### Atualização 25.5 (CRM: novo nome da aba "Perdidos")
+**Esta atualização NÃO tem SQL.** Atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5**.
+
+**O pedido:** deixar claro, no nome da aba, que ali o time **retoma o contato** com quem Perdeu. A Josiane e o Gabriel tinham pensado em "Follow-up infinito"; **não usei "infinito"** porque os contatos **terminam aos 75 dias** (regra do Gabriel, item 11 da lista: "depois fica só na base") e o nome prometeria o contrário.
+
+**O que mudou (só nomes, nenhuma regra):**
+- No **menu lateral** (CRM): **Perdidos: retomar** (o nome completo quebrava em duas linhas quando aparecia o número vermelho, o mesmo problema do item 17 do Gabriel; o nome curto cabe até com número de 3 dígitos).
+- No **título da tela**, no cabeçalho do celular e na aba do navegador: **Perdidos: retomar contato**.
+- O resto do sistema continua dizendo "quadro Perdidos" nos textos e avisos (o nome ainda começa com "Perdidos", então ninguém se perde).
+- **Não mudou:** os prazos (15, 30, 45, 60 e 75 dias), a entrada do lead perdido na Base, o número vermelho no menu e o alerta do Painel. A aba **Follow-up** continua só com leads **em aberto** (decisão da Josiane em 02/01: não misturar os perdidos ali, para não confundir).
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1769,6 +1780,12 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Agendar retorno:** na ficha, agende um retorno: volta para a tela de onde veio.
 - [ ] **Endereço direto:** digite o endereço da ficha no navegador (sem passar por uma lista) e registre o contato: fica na ficha.
 - [ ] **Erro no formulário:** deixe o resumo em branco e salve: fica na ficha com a mensagem de erro.
+
+### E25.5. CRM: nome da aba Perdidos
+> Antes: `git pull` (ou ZIP) e Ctrl + F5. Sem SQL.
+- [ ] **Menu:** em **CRM**, o segundo item agora se chama **Perdidos: retomar** (uma linha só, inclusive quando tem o número vermelho).
+- [ ] **Tela:** o título do quadro é **Perdidos: retomar contato**; os prazos e as colunas continuam iguais.
+- [ ] **Follow-up:** continua só com leads em aberto (nenhum perdido aparece ali).
 
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.

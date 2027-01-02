@@ -17,7 +17,7 @@ $navModules = [
     ]],
     ['CRM', 'filter', [
         [\App\Services\Leads::homeUrl(), 'Funil', $is('/admin/crm') && !$is('/admin/crm/perdidos') && !$is('/admin/crm/base') && !$is('/admin/crm/configurar'), (int) $crmAtt['due']],
-        ['/admin/crm/perdidos', 'Perdidos', $is('/admin/crm/perdidos'), (int) $crmAtt['lost_due']],
+        ['/admin/crm/perdidos', 'Perdidos: retomar', $is('/admin/crm/perdidos'), (int) $crmAtt['lost_due']],
         ['/admin/crm/base', 'Base para conversão', $is('/admin/crm/base'), 0],
         ['/admin/crm/configurar', 'Configurar', $is('/admin/crm/configurar'), 0],
     ]],
