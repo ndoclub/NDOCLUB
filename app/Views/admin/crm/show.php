@@ -25,7 +25,7 @@ $noDdd = !empty($lead['phone']) && !phone_has_ddd((string) $lead['phone']);
 ?>
 <div class="page-head lead-head">
     <div class="lead-title">
-        <a class="small back-link" href="<?= e(url('/admin/crm')) ?>">← Voltar para o Funil</a>
+        <a class="small back-link" href="<?= e(url(!empty($from) ? $from['to'] : '/admin/crm')) ?>">← Voltar para <?= !empty($from) ? e($from['label']) : 'o Funil' ?></a>
         <h2><?= e($lead['name']) ?></h2>
         <div class="lead-tags">
             <span class="temp temp-<?= e($lead['temperature']) ?>"><?= e(Leads::TEMPS[$lead['temperature']] ?? $lead['temperature']) ?></span>
@@ -108,7 +108,7 @@ $suggestLost = $open && !empty($chase) && $lastContactResult === 'not_interested
             <?php ob_start(); ?>Contato dos <strong><?= (int) $rec['days'] ?> dias</strong>. Depois de salvar, o próximo contato fica marcado sozinho para <?= e(isset($recDays[$rec['attempt']]) ? ($recDays[$rec['attempt']] - $recDays[$rec['attempt'] - 1]) . ' dias depois de hoje' : 'nenhuma data: este é o último, e os contatos terminam') ?>.<?php echo m_note(ob_get_clean()); ?>
             <form method="post" action="<?= e(url('/admin/crm/' . $id . '/perdido-contato')) ?>">
                 <?= csrf_field() ?>
-                <input type="hidden" name="back" value="<?= e('/admin/crm/' . $id) ?>">
+                <input type="hidden" name="back" value="<?= e(!empty($from) ? $from['to'] : '/admin/crm/' . $id) ?>">
                 <fieldset class="dlg-field">
                     <legend>Conseguiu falar com o lead?</legend>
                     <label class="checkbox mb"><input type="radio" name="spoke" value="1" required><span>Consegui falar</span></label>

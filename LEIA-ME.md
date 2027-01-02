@@ -1087,6 +1087,26 @@ Depois da liberação entram o **check-in** e o **contato da semana (sexta)**, a
 
 **Regra para o futuro:** o código de qualquer tipo novo de jornada tem de ter **no máximo 10 letras**. Isso está escrito no `app/Services/Journey.php` e o teste automático avisa se alguém esquecer.
 
+### Atualização 25.4 (CRM: depois de registrar o contato, a tela volta para onde você estava)
+**Esta atualização NÃO tem SQL.** Atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5**.
+
+**O problema:** você abria o lead a partir do **Funil**, registrava o contato e o sistema deixava você **na ficha do lead**. Para continuar, era preciso voltar ao Funil "na mão".
+
+**O que mudou:** o sistema agora lembra de onde você veio (**Funil, Follow-up, Lista, Perdidos ou Base**, com os mesmos filtros e a mesma busca que estavam na tela). Depois de:
+- **Registrar o contato** (lead em aberto);
+- **"Consegui falar?"** (lead perdido, no quadro Perdidos);
+- **Agendar o retorno**;
+
+a tela **volta para essa lista**, já com o aviso verde ("Contato registrado. Próximo retorno em ..."). O link do alto da ficha também muda: em vez de sempre dizer *"Voltar para o Funil"*, diz *"Voltar para o Follow-up"*, *"Voltar para os Perdidos"* etc.
+
+**O que continua igual:**
+- Se você abrir a ficha por um endereço direto (sem vir de uma lista), o sistema fica na ficha, como antes.
+- Se o formulário der **erro** (por exemplo, faltou o resumo), você **continua na ficha** com a mensagem, para corrigir.
+- Na etapa com cobranças (Proposta enviada/Negociação), quando o resultado é **"Sem interesse agora"**, a tela **fica na ficha**, porque é lá que aparece o aviso para marcar como **Perdeu**.
+- O endereço de volta só aceita telas do CRM (nada de endereço de fora do sistema).
+
+**Teste automático novo:** `e254` (22 verificações, 0 falhas), mais a repetição das suítes anteriores no modo rigoroso.
+
 ### Acessos para teste
 | Perfil | E-mail | Senha |
 |---|---|---|
@@ -1739,6 +1759,16 @@ Ideal: faça no celular e depois no computador.
 - [ ] **Computador:** as mesmas telas continuam **iguais** (sem botões "Mais…").
 - [ ] **Onde o celular enxuto aparece:** só nas telas do **CRM** (Lista, Funil, Follow-up, Perdidos, Base e ficha do lead) e só em tela **estreita (menos de 640 px)**. No celular, confira que o navegador **não** está em "Versão para computador". No computador: **F12**, depois **Ctrl + Shift + M** (modo celular), escolha um iPhone e dê **Ctrl + F5**. Pacientes, Jornada e Painel ainda **não** foram enxugados.
 - [ ] **Sem o SQL (opcional, só para quem quiser ver o aviso):** antes do import, as telas abrem; o sistema avisa que falta o arquivo `atualizacao_25_consultas_contratadas.sql`.
+
+### E25.4. CRM: voltar para a tela de origem
+> Antes: `git pull` (ou ZIP) e Ctrl + F5. Sem SQL.
+- [ ] **Funil:** em **CRM › Funil**, abra um lead, registre um contato (resumo + próximo retorno) e salve. A tela **volta para o Funil**, com o aviso "Contato registrado".
+- [ ] **Link do alto:** na ficha aberta a partir do Funil, o link diz **← Voltar para o Funil**; a partir do Follow-up, **← Voltar para o Follow-up**; a partir da Lista, **← Voltar para a Lista**.
+- [ ] **Lista com busca/filtro:** busque um nome na Lista, abra o lead e registre o contato: a tela volta para a Lista **ainda com a busca**.
+- [ ] **Perdidos:** em **CRM › Perdidos**, abra um lead e use **Consegui falar?**: a tela volta para o quadro **Perdidos**.
+- [ ] **Agendar retorno:** na ficha, agende um retorno: volta para a tela de onde veio.
+- [ ] **Endereço direto:** digite o endereço da ficha no navegador (sem passar por uma lista) e registre o contato: fica na ficha.
+- [ ] **Erro no formulário:** deixe o resumo em branco e salve: fica na ficha com a mensagem de erro.
 
 ### F. Celular e aparência
 - [ ] Nenhuma tela tem rolagem horizontal; botões grandes o bastante para o polegar; barra inferior (Início, Feed, Treino, Ranking, Loja) sempre visível.

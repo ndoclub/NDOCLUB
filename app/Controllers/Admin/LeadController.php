@@ -5,6 +5,7 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Core\View;
 use App\Services\Audit;
+use App\Services\CrmReturn;
 use App\Services\LeadConversion;
 use App\Services\Leads;
 use App\Services\Settings;
@@ -336,9 +337,11 @@ final class LeadController
             flash('err', 'Lead não encontrado.');
             redirect('/admin/crm');
         }
+        CrmReturn::remember($id);
         View::render('admin/crm/show', [
             'title' => $lead['name'],
             'lead' => $lead,
+            'from' => CrmReturn::get($id),
             'events' => Leads::timeline($id),
             'stages' => Leads::stages(true, (int) $lead['stage_id']),
             'reasons' => Leads::lostReasons(),
@@ -412,7 +415,7 @@ final class LeadController
             Audit::log((int) Auth::id(), 'lead_contact', 'lead', $id, $lead['name'] . ' (perdido)');
             $fresh = Leads::find($id);
             flash('ok', 'Contato registrado' . ($fresh && $fresh['status'] === 'lost' && !empty($fresh['next_on']) && ($fresh['recovery_status'] ?? '') !== 'done' ? '. Próximo contato em ' . fmt_date($fresh['next_on']) . '.' : '.'));
-            redirect($back);
+            redirect(CrmReturn::consume($id, $back));
         }
 
         // Próximo retorno: uma data, ou "em N dias". Lead "Não contatar" não recebe novo retorno.
@@ -456,7 +459,9 @@ final class LeadController
             }
         }
         flash('ok', $msg);
-        redirect($back);
+        // Atualização 25.4: volta para a tela de onde veio (Funil, Follow-up, Lista...). Só "Sem interesse agora" fica na ficha,
+        // porque a faixa "Marcar como Perdeu" aparece lá.
+        redirect($chaseContact && $result === 'not_interested' ? $back : CrmReturn::consume($id, $back));
     }
 
     /** Agendar (ou remover) o próximo retorno sem registrar contato. */
@@ -501,7 +506,7 @@ final class LeadController
         Leads::schedule($lead, $nextOn, $type, null, $note, (int) Auth::id());
         Audit::log((int) Auth::id(), 'lead_schedule', 'lead', $id, $lead['name'] . ' -> ' . $nextOn);
         flash('ok', 'Retorno agendado para ' . fmt_date($nextOn) . '.');
-        redirect($back);
+        redirect(CrmReturn::consume($id, $back));
     }
 
     /**
