@@ -1061,7 +1061,7 @@ Ordem dos SQL do banco, para quem ainda não fez todos: 05 → 06 → 07 → 08 
 - Treino avulso: o Gabriel quer mesmo a **aprovação dele** só do treino antes de liberar o acesso? (Foi assim que montei.)
 - **Não passei por um MariaDB de verdade:** o SQL usa `ADD COLUMN IF NOT EXISTS` (MariaDB 10.0.2 ou mais novo, que é o do XAMPP). Se o phpMyAdmin reclamar, me mande a mensagem.
 
-### Atualização 25.1 (correção: o Treino avulso virava Premium ao salvar)
+### Atualização 25.1 e 25.2 (correção: o Treino avulso virava Premium ao salvar)
 **Esta correção NÃO tem SQL.** Atualize os arquivos (`git pull`, ou o ZIP por cima; ele **não** traz o `config/config.php`) e dê **Ctrl + F5**. O SQL da Atualização 25 (consultas contratadas) continua valendo e **não precisa ser importado de novo**.
 
 **O que aconteceu:** o Gabriel criou um plano do tipo Treino avulso, salvou, abriu de novo e ele tinha virado Premium. **A falha era minha.** O nome interno que escolhi para o tipo (`treino_avulso`, 13 letras) **não cabe** na coluna `plans.journey_type`, que aceita **10 letras**. O MariaDB do XAMPP corta o texto sem avisar (ficava `treino_avu`), e o sistema, sem reconhecer o pedaço, usava Premium. No meu teste (SQLite) isso não aparecia, porque o SQLite não confere o tamanho da coluna.
@@ -1072,6 +1072,8 @@ Ordem dos SQL do banco, para quem ainda não fez todos: 05 → 06 → 07 → 08 
 1. **Cadastros › Planos** › abra o plano do Treino avulso › em *Jornada do paciente* escolha **Treino avulso** › **Salvar**.
 2. Abra o plano de novo e confira que continua **Treino avulso** (e que as consultas ficaram em 0).
 3. **Cadastre um paciente novo** nesse plano para testar. Os pacientes que já foram criados nele antes da correção ficaram com a jornada Premium e podem ser apagados do teste.
+
+**Atualização 25.2 (pequena, no mesmo pacote de correção):** o Gabriel estranhou ver **dieta** no Treino avulso. Quase tudo isso veio do mesmo erro: com o plano virando Premium, o paciente recebia a Entrada completa (1ª consulta, plano/dieta, dossiê). Mas havia um resto de verdade: a tarefa de aprovação se chamava *"Aprovação do Gabriel (plano, dieta ou treino)"* também no avulso. Agora ela se chama só **"Aprovação do Gabriel"**, e a explicação embaixo diz *"plano ou dieta; no Treino avulso, só o treino"*. A Entrada do Treino avulso cria apenas: **grupo VIP, cadastro no Welts, treino montado, aprovação do Gabriel, liberar o acesso e confirmar o acesso** (e o contato de renovação perto do fim do plano).
 
 **Regra para o futuro:** o código de qualquer tipo novo de jornada tem de ter **no máximo 10 letras**. Isso está escrito no `app/Services/Journey.php` e o teste automático avisa se alguém esquecer.
 
